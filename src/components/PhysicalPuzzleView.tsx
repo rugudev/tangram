@@ -21,6 +21,7 @@ interface PhysicalPuzzleViewProps {
   readonly onRevealAllPieces: () => void;
   readonly onHideHints: () => void;
   readonly onMarkPhysicalSolved: () => void;
+  readonly onOpenPhotoVerify: () => void;
   readonly onOpenStlExport: () => void;
   readonly onSelectNextPuzzle: () => void;
 }
@@ -49,6 +50,7 @@ export function PhysicalPuzzleView({
   onRevealAllPieces,
   onHideHints,
   onMarkPhysicalSolved,
+  onOpenPhotoVerify,
   onOpenStlExport,
   onSelectNextPuzzle,
 }: PhysicalPuzzleViewProps) {
@@ -91,14 +93,24 @@ export function PhysicalPuzzleView({
             <span className="meta-chip">Theme: {themeName}</span>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-stl"
-            onClick={onOpenStlExport}
-            title="Generate a parametric 3D-printable STL tray, stencil, or piece set"
-          >
-            ⬡ Export 3D STL
-          </button>
+          <div className="physical-top-actions">
+            <button
+              type="button"
+              className="btn btn-photo"
+              onClick={onOpenPhotoVerify}
+              title="Take or upload a photo of your physical puzzle to verify it automatically"
+            >
+              📷 Verify Photo
+            </button>
+            <button
+              type="button"
+              className="btn btn-stl"
+              onClick={onOpenStlExport}
+              title="Generate a parametric 3D-printable STL tray, stencil, or piece set"
+            >
+              ⬡ 3D Print
+            </button>
+          </div>
         </div>
 
         <div className="physical-canvas-area">

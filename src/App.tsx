@@ -6,6 +6,7 @@ import {
   resolveActiveTheme,
 } from './core';
 import { ControlBar } from './components/ControlBar';
+import { PhotoVerifyModal } from './components/PhotoVerifyModal';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
 import { PuzzleList } from './components/PuzzleList';
 import { StlExportModal } from './components/StlExportModal';
@@ -30,6 +31,7 @@ export function App() {
   );
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
   // Persist completions, custom themes, active theme, mode, and STL preferences locally.
   useEffect(() => {
@@ -67,7 +69,9 @@ export function App() {
 
   // Keyboard shortcuts for smooth desktop manipulation (paused in Physical mode or when a modal is open)
   useEffect(() => {
-    if (isThemeStudioOpen || isStlModalOpen || state.solveMode !== 'digital') return;
+    if (isThemeStudioOpen || isStlModalOpen || isPhotoModalOpen || state.solveMode !== 'digital') {
+      return;
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -136,6 +140,7 @@ export function App() {
   }, [
     isThemeStudioOpen,
     isStlModalOpen,
+    isPhotoModalOpen,
     state.solveMode,
     state.rotationStepDeg,
     state.selectedPieceId,
@@ -258,6 +263,7 @@ export function App() {
             onRevealAllPieces={() => dispatch({ type: 'REVEAL_ALL_PHYSICAL_PIECES' })}
             onHideHints={() => dispatch({ type: 'HIDE_PHYSICAL_HINTS' })}
             onMarkPhysicalSolved={() => dispatch({ type: 'MARK_PHYSICAL_SOLVED' })}
+            onOpenPhotoVerify={() => setIsPhotoModalOpen(true)}
             onOpenStlExport={() => setIsStlModalOpen(true)}
             onSelectNextPuzzle={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
           />
@@ -396,6 +402,13 @@ export function App() {
         parameters={state.stlParameters}
         onUpdateParameters={(patch) => dispatch({ type: 'UPDATE_STL_PARAMETERS', patch })}
         onClose={() => setIsStlModalOpen(false)}
+      />
+
+      <PhotoVerifyModal
+        isOpen={isPhotoModalOpen}
+        puzzle={activePuzzle}
+        onVerifiedSolve={() => dispatch({ type: 'MARK_PHYSICAL_SOLVED' })}
+        onClose={() => setIsPhotoModalOpen(false)}
       />
 
       <ThemeStudioModal
