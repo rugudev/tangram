@@ -1,10 +1,13 @@
 import {
   applyUniformColor,
+  computeNextHint,
   createCustomTheme,
   createInitialBoardPlacements,
   DEFAULT_THEME,
   findSnapAdjustment,
+  getPieceDefinition,
   getPuzzleById,
+  isHintSatisfied,
   normalizeAngleDeg,
   PUZZLE_CATALOG,
   renameTheme,
@@ -13,6 +16,7 @@ import {
   validateSolution,
   type CompiledPuzzle,
   type CompletionMap,
+  type PieceHint,
   type PieceId,
   type PiecePlacement,
   type TangramTheme,
@@ -29,6 +33,8 @@ export interface GameState {
   readonly rotationStepDeg: 15 | 45;
   readonly lastSnapPoint: Vec2 | null;
   readonly validation: ValidationResult;
+  readonly activeHint: PieceHint | null;
+  readonly hintsUsedCount: number;
   readonly completions: CompletionMap;
   readonly activeThemeId: string;
   readonly customThemes: readonly TangramTheme[];
@@ -59,7 +65,10 @@ export type GameAction =
   | { readonly type: 'APPLY_UNIFORM_THEME_COLOR'; readonly color: string }
   | { readonly type: 'RENAME_CUSTOM_THEME'; readonly themeId: string; readonly name: string }
   | { readonly type: 'DELETE_CUSTOM_THEME'; readonly themeId: string }
-  | { readonly type: 'RESET_PROGRESS' };
+  | { readonly type: 'RESET_PROGRESS' }
+  | { readonly type: 'REQUEST_HINT' }
+  | { readonly type: 'APPLY_HINT_PLACEMENT' }
+  | { readonly type: 'DISMISS_HINT' };
 
 function getActivePuzzle(puzzleId: string): CompiledPuzzle {
   return getPuzzleById(puzzleId) ?? PUZZLE_CATALOG[0]!;
@@ -125,6 +134,27 @@ function ensureEditableTheme(state: GameState): {
   };
 }
 
+function reconcileActiveHint(
+  activeHint: PieceHint | null,
+  placements: readonly PiecePlacement[],
+  isSolved: boolean,
+): PieceHint | null {
+  if (!activeHint || isSolved) return null;
+  if (isHintSatisfied(placements, activeHint)) return null;
+
+  const current = placements.find((p) => p.pieceId === activeHint.pieceId);
+  if (!current) return activeHint;
+
+  const def = getPieceDefinition(activeHint.pieceId);
+  const needsFlip = def.isChiral && current.flipped !== activeHint.targetPlacement.flipped;
+  if (needsFlip === activeHint.needsFlip) return activeHint;
+
+  return {
+    ...activeHint,
+    needsFlip,
+  };
+}
+
 export function createInitialGameState(
   persisted?: PersistedUserData,
   overridePuzzleId?: string,
@@ -143,6 +173,8 @@ export function createInitialGameState(
     rotationStepDeg: data.preferences.rotationStepDeg,
     lastSnapPoint: null,
     validation,
+    activeHint: null,
+    hintsUsedCount: 0,
     completions: data.completions,
     activeThemeId: activeTheme.id,
     customThemes: data.customThemes,
@@ -178,6 +210,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         selectedPieceId: null,
         lastSnapPoint: null,
         validation,
+        activeHint: null,
+        hintsUsedCount: 0,
       };
     }
 
@@ -229,6 +263,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
+        activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
       };
     }
@@ -272,6 +307,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
+        activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
       };
     }
@@ -311,6 +347,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
+        activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
       };
     }
@@ -336,6 +373,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         selectedPieceId: null,
         lastSnapPoint: null,
         validation,
+        activeHint: null,
+        hintsUsedCount: 0,
       };
     }
 
@@ -422,5 +461,60 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         completions: {},
       };
+
+    case 'REQUEST_HINT': {
+      if (state.validation.isSolved) return state;
+
+      // If no hint is active, issue Level 1 (region nudge). If Level 1 is active, escalate to Level 2 (outline).
+      const nextLevel = state.activeHint ? 2 : 1;
+      const lockedPieceId = state.activeHint?.pieceId ?? null;
+      const hint = computeNextHint(state.placements, puzzle, {
+        level: nextLevel,
+        lockedPieceId,
+        selectedPieceId: state.selectedPieceId,
+      });
+      if (!hint) return state;
+
+      const isAlreadyAtSameLevel =
+        state.activeHint !== null &&
+        state.activeHint.pieceId === hint.pieceId &&
+        state.activeHint.level === hint.level;
+
+      return {
+        ...state,
+        activeHint: hint,
+        selectedPieceId: hint.pieceId,
+        placements: bringToFront(state.placements, hint.pieceId),
+        hintsUsedCount: isAlreadyAtSameLevel ? state.hintsUsedCount : state.hintsUsedCount + 1,
+      };
+    }
+
+    case 'APPLY_HINT_PLACEMENT': {
+      if (!state.activeHint || state.validation.isSolved) return state;
+
+      const target = state.activeHint.targetPlacement;
+      const others = state.placements.filter((p) => p.pieceId !== target.pieceId);
+      const nextPlacements = [...others, target];
+      const { validation, completions } = evaluateBoard(
+        puzzle,
+        nextPlacements,
+        state.validation.isSolved,
+        state.completions,
+      );
+
+      return {
+        ...state,
+        selectedPieceId: target.pieceId,
+        placements: nextPlacements,
+        lastSnapPoint: { x: target.x, y: target.y },
+        validation,
+        activeHint: null,
+        hintsUsedCount: state.hintsUsedCount + 1,
+        completions,
+      };
+    }
+
+    case 'DISMISS_HINT':
+      return state.activeHint ? { ...state, activeHint: null } : state;
   }
 }
