@@ -5,20 +5,20 @@ import {
   getPieceWorldPolygon,
   type PiecePlacement,
 } from '../tangram/pieces';
+import { expandValidSolutions } from './solutions';
 import type { CompiledPuzzle, PuzzleDefinition } from './types';
 
 const S2 = Math.SQRT2;
 
-function centerSolution(placements: readonly PiecePlacement[]): readonly PiecePlacement[] {
-  const polys = placements.map(getPieceWorldPolygon);
-  const bounds = combinedBounds(polys);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-
+function shiftSolution(
+  placements: readonly PiecePlacement[],
+  dx: number,
+  dy: number,
+): readonly PiecePlacement[] {
   return placements.map((p) => ({
     ...p,
-    x: p.x - cx,
-    y: p.y - cy,
+    x: p.x + dx,
+    y: p.y + dy,
   }));
 }
 
@@ -45,8 +45,20 @@ function rotateSolutionAround(
 }
 
 function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
-  const centeredSolution = centerSolution(def.referenceSolution);
+  const rawPolys = def.referenceSolution.map(getPieceWorldPolygon);
+  const rawBounds = combinedBounds(rawPolys);
+  const cx = (rawBounds.minX + rawBounds.maxX) / 2;
+  const cy = (rawBounds.minY + rawBounds.maxY) / 2;
+
+  const centeredSolution = shiftSolution(def.referenceSolution, -cx, -cy);
+  const centeredAlternatives = (def.alternativeSolutions ?? []).map((alt) =>
+    shiftSolution(alt, -cx, -cy),
+  );
   const referencePolygons = centeredSolution.map(getPieceWorldPolygon);
+  const validSolutions = expandValidSolutions(
+    [centeredSolution, ...centeredAlternatives],
+    referencePolygons,
+  );
   const silhouetteContour = extractSilhouetteContour(referencePolygons);
   const silhouettePath = contourToSvgPath(silhouetteContour);
   const bounds = combinedBounds(referencePolygons);
@@ -54,7 +66,9 @@ function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
   return {
     ...def,
     referenceSolution: centeredSolution,
+    alternativeSolutions: centeredAlternatives,
     referencePolygons,
+    validSolutions,
     silhouetteContour,
     silhouettePath,
     bounds,
@@ -153,6 +167,18 @@ const RAW_PUZZLES: readonly PuzzleDefinition[] = [
       createPlacementFromVertex('medium-triangle', 1, { x: 0, y: -S2 }, 225),
       createPlacementFromVertex('parallelogram', 0, { x: 0, y: -S2 }, 315, true),
       createPlacementFromVertex('square', 0, { x: S2, y: -2 * S2 }, 45),
+    ],
+    // Distinct internal tiling: split the 2*sqrt(2) square house walls along the opposite diagonal
+    alternativeSolutions: [
+      [
+        createPlacementFromVertex('large-triangle-1', 2, { x: S2, y: 0 }, 225),
+        createPlacementFromVertex('large-triangle-2', 2, { x: -S2, y: 2 * S2 }, 45),
+        createPlacementFromVertex('small-triangle-1', 1, { x: -S2, y: 0 }, 135),
+        createPlacementFromVertex('small-triangle-2', 1, { x: -S2, y: -S2 }, 315),
+        createPlacementFromVertex('medium-triangle', 1, { x: 0, y: -S2 }, 225),
+        createPlacementFromVertex('parallelogram', 0, { x: 0, y: -S2 }, 315, true),
+        createPlacementFromVertex('square', 0, { x: S2, y: -2 * S2 }, 45),
+      ],
     ],
   },
   {

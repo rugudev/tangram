@@ -19,10 +19,14 @@ export interface PuzzleDefinition {
   readonly description: string;
   /** Exact non-overlapping placement of all 7 pieces forming the puzzle silhouette. */
   readonly referenceSolution: readonly PiecePlacement[];
+  /** Optional additional distinct valid tilings (in the same coordinate frame as referenceSolution). */
+  readonly alternativeSolutions?: readonly (readonly PiecePlacement[])[];
 }
 
 export interface CompiledPuzzle extends PuzzleDefinition {
   readonly referencePolygons: readonly Polygon[];
+  /** All distinct valid solutions discovered from referenceSolution, alternativeSolutions, and silhouette symmetries. */
+  readonly validSolutions: readonly (readonly PiecePlacement[])[];
   readonly silhouetteContour: SilhouetteContour;
   readonly silhouettePath: string;
   readonly bounds: BoundingBox;
