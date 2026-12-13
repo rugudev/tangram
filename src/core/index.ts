@@ -10,3 +10,5 @@ export * from './puzzles/solutions';
 export * from './puzzles/catalog';
 export * from './themes/themes';
 export * from './hints/hintEngine';
+export * from './stl/polygonOps';
+export * from './stl/stlGenerator';
