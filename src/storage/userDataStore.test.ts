@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { createCustomTheme, DEFAULT_THEME } from '../core';
+import {
+  createDefaultUserData,
+  createLocalUserDataRepository,
+  parsePersistedUserData,
+  type KeyValueStorage,
+  type PersistedUserData,
+} from './userDataStore';
+
+function createMemoryStorage(): KeyValueStorage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+describe('local user data repository', () => {
+  it('returns sensible defaults when storage is empty or unavailable', () => {
+    const emptyRepo = createLocalUserDataRepository(createMemoryStorage());
+    expect(emptyRepo.load()).toEqual(createDefaultUserData());
+
+    const nullRepo = createLocalUserDataRepository(null);
+    expect(nullRepo.load()).toEqual(createDefaultUserData());
+  });
+
+  it('persists and reloads completions, custom themes, active theme, and preferences', () => {
+    const storage = createMemoryStorage();
+    const repo = createLocalUserDataRepository(storage);
+    const customTheme = createCustomTheme('My Maple Set', DEFAULT_THEME.colors, 'custom-maple');
+
+    const toSave: PersistedUserData = {
+      version: 1,
+      completions: {
+        'classic-square': {
+          puzzleId: 'classic-square',
+          completedAt: '2026-12-14T00:00:00.000Z',
+          solveCount: 3,
+        },
+      },
+      activeThemeId: customTheme.id,
+      customThemes: [customTheme],
+      preferences: {
+        snapEnabled: false,
+        rotationStepDeg: 15,
+        lastPuzzleId: 'sailing-boat',
+      },
+    };
+
+    repo.save(toSave);
+    expect(repo.load()).toEqual(toSave);
+
+    repo.clear();
+    expect(repo.load()).toEqual(createDefaultUserData());
+  });
+
+  it('recovers gracefully from corrupted JSON or unknown puzzle IDs', () => {
+    expect(parsePersistedUserData('{not valid json')).toEqual(createDefaultUserData());
+
+    const partial = parsePersistedUserData(
+      JSON.stringify({
+        version: 1,
+        completions: {
+          'classic-square': { puzzleId: 'classic-square', completedAt: '2026-12-14T01:00:00Z', solveCount: 1 },
+          'deleted-puzzle-id': { puzzleId: 'deleted-puzzle-id', completedAt: '2026-12-14T01:00:00Z', solveCount: 1 },
+        },
+        customThemes: [
+          { id: 'studio-classic', name: 'Bad BuiltIn Override', colors: {} },
+          { id: 'custom-ok', name: 'My Acrylic Set', colors: { square: '#ff00aa' } },
+        ],
+        preferences: {
+          snapEnabled: true,
+          rotationStepDeg: 99,
+          lastPuzzleId: 'nonexistent',
+        },
+      }),
+    );
+
+    expect(Object.keys(partial.completions)).toEqual(['classic-square']);
+    expect(partial.customThemes).toHaveLength(1);
+    expect(partial.customThemes[0]!.id).toBe('custom-ok');
+    expect(partial.customThemes[0]!.colors.square).toBe('#FF00AA');
+    expect(partial.preferences.rotationStepDeg).toBe(45);
+    expect(partial.preferences.lastPuzzleId).toBe('classic-square');
+  });
+});
