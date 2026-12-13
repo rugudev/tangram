@@ -138,4 +138,32 @@ describe('gameReducer', () => {
     });
     expect(state.activeHint).toBeNull();
   });
+
+  it('supports Physical mode completions, progressive physical hints, and clamped STL parameters', () => {
+    let state = createInitialGameState(undefined, 'cozy-house');
+    expect(state.solveMode).toBe('digital');
+
+    state = gameReducer(state, { type: 'SET_SOLVE_MODE', mode: 'physical' });
+    expect(state.solveMode).toBe('physical');
+
+    state = gameReducer(state, { type: 'REVEAL_PHYSICAL_HINT' });
+    state = gameReducer(state, { type: 'REVEAL_PHYSICAL_HINT' });
+    expect(state.physicalRevealedCount).toBe(2);
+
+    state = gameReducer(state, { type: 'MARK_PHYSICAL_SOLVED' });
+    expect(state.completions['cozy-house']?.physicalSolveCount).toBe(1);
+    expect(state.completions['cozy-house']?.solveCount).toBe(1);
+
+    state = gameReducer(state, {
+      type: 'UPDATE_STL_PARAMETERS',
+      patch: { baseSquareSizeMm: 135, clearanceMm: 0.45, style: 'stencil' },
+    });
+    expect(state.stlParameters.baseSquareSizeMm).toBe(135);
+    expect(state.stlParameters.clearanceMm).toBe(0.45);
+    expect(state.stlParameters.style).toBe('stencil');
+
+    const persisted = extractPersistedUserData(state);
+    expect(persisted.preferences.solveMode).toBe('physical');
+    expect(persisted.preferences.stlParameters.baseSquareSizeMm).toBe(135);
+  });
 });

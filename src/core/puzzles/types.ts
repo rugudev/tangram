@@ -32,10 +32,14 @@ export interface CompiledPuzzle extends PuzzleDefinition {
   readonly bounds: BoundingBox;
 }
 
+export type SolveMode = 'digital' | 'physical';
+
 export interface PuzzleCompletionRecord {
   readonly puzzleId: string;
   readonly completedAt: string;
   readonly solveCount: number;
+  readonly digitalSolveCount?: number;
+  readonly physicalSolveCount?: number;
 }
 
 export type CompletionMap = Readonly<Record<string, PuzzleCompletionRecord>>;

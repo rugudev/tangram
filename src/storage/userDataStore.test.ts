@@ -42,6 +42,8 @@ describe('local user data repository', () => {
           puzzleId: 'classic-square',
           completedAt: '2026-12-14T00:00:00.000Z',
           solveCount: 3,
+          digitalSolveCount: 2,
+          physicalSolveCount: 1,
         },
       },
       activeThemeId: customTheme.id,
@@ -50,6 +52,15 @@ describe('local user data repository', () => {
         snapEnabled: false,
         rotationStepDeg: 15,
         lastPuzzleId: 'sailing-boat',
+        solveMode: 'physical',
+        stlParameters: {
+          style: 'stencil',
+          baseSquareSizeMm: 120,
+          pocketDepthMm: 5,
+          baseThicknessMm: 2.5,
+          wallWidthMm: 12,
+          clearanceMm: 0.4,
+        },
       },
     };
 

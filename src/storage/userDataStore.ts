@@ -1,10 +1,15 @@
 import {
+  clampStlParameters,
+  DEFAULT_STL_PARAMETERS,
   DEFAULT_THEME,
   getPuzzleById,
   PUZZLE_CATALOG,
   sanitizeCustomTheme,
   type CompletionMap,
   type PuzzleCompletionRecord,
+  type SolveMode,
+  type StlExportStyle,
+  type StlParameters,
   type TangramTheme,
 } from '../core';
 
@@ -18,6 +23,8 @@ export interface UserPreferences {
   readonly snapEnabled: boolean;
   readonly rotationStepDeg: 15 | 45;
   readonly lastPuzzleId: string;
+  readonly solveMode: SolveMode;
+  readonly stlParameters: StlParameters;
 }
 
 export interface PersistedUserData {
@@ -46,6 +53,8 @@ export function createDefaultUserData(): PersistedUserData {
       snapEnabled: true,
       rotationStepDeg: 45,
       lastPuzzleId: PUZZLE_CATALOG[0]!.id,
+      solveMode: 'digital',
+      stlParameters: DEFAULT_STL_PARAMETERS,
     },
   };
 }
@@ -67,14 +76,57 @@ function sanitizeCompletions(raw: unknown): CompletionMap {
       typeof record.solveCount === 'number' && Number.isFinite(record.solveCount) && record.solveCount >= 1
         ? Math.floor(record.solveCount)
         : 1;
+    const digitalSolveCount =
+      typeof record.digitalSolveCount === 'number' && Number.isFinite(record.digitalSolveCount) && record.digitalSolveCount >= 0
+        ? Math.floor(record.digitalSolveCount)
+        : undefined;
+    const physicalSolveCount =
+      typeof record.physicalSolveCount === 'number' && Number.isFinite(record.physicalSolveCount) && record.physicalSolveCount >= 0
+        ? Math.floor(record.physicalSolveCount)
+        : undefined;
 
     result[key] = {
       puzzleId: key,
       completedAt,
       solveCount,
+      ...(digitalSolveCount !== undefined ? { digitalSolveCount } : {}),
+      ...(physicalSolveCount !== undefined ? { physicalSolveCount } : {}),
     };
   }
   return result;
+}
+
+function sanitizeStlParameters(raw: unknown): StlParameters {
+  if (!raw || typeof raw !== 'object') return DEFAULT_STL_PARAMETERS;
+  const obj = raw as Record<string, unknown>;
+  const style: StlExportStyle =
+    obj.style === 'tray' || obj.style === 'stencil' || obj.style === 'pieces'
+      ? obj.style
+      : DEFAULT_STL_PARAMETERS.style;
+
+  return clampStlParameters({
+    style,
+    baseSquareSizeMm:
+      typeof obj.baseSquareSizeMm === 'number'
+        ? obj.baseSquareSizeMm
+        : DEFAULT_STL_PARAMETERS.baseSquareSizeMm,
+    pocketDepthMm:
+      typeof obj.pocketDepthMm === 'number'
+        ? obj.pocketDepthMm
+        : DEFAULT_STL_PARAMETERS.pocketDepthMm,
+    baseThicknessMm:
+      typeof obj.baseThicknessMm === 'number'
+        ? obj.baseThicknessMm
+        : DEFAULT_STL_PARAMETERS.baseThicknessMm,
+    wallWidthMm:
+      typeof obj.wallWidthMm === 'number'
+        ? obj.wallWidthMm
+        : DEFAULT_STL_PARAMETERS.wallWidthMm,
+    clearanceMm:
+      typeof obj.clearanceMm === 'number'
+        ? obj.clearanceMm
+        : DEFAULT_STL_PARAMETERS.clearanceMm,
+  });
 }
 
 function sanitizePreferences(raw: unknown): UserPreferences {
@@ -91,8 +143,13 @@ function sanitizePreferences(raw: unknown): UserPreferences {
     typeof obj.lastPuzzleId === 'string' && getPuzzleById(obj.lastPuzzleId)
       ? obj.lastPuzzleId
       : defaults.lastPuzzleId;
+  const solveMode: SolveMode =
+    obj.solveMode === 'physical' || obj.solveMode === 'digital'
+      ? obj.solveMode
+      : defaults.solveMode;
+  const stlParameters = sanitizeStlParameters(obj.stlParameters);
 
-  return { snapEnabled, rotationStepDeg, lastPuzzleId };
+  return { snapEnabled, rotationStepDeg, lastPuzzleId, solveMode, stlParameters };
 }
 
 export function parsePersistedUserData(rawJson: string | null): PersistedUserData {

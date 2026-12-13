@@ -1,5 +1,6 @@
 import {
   applyUniformColor,
+  clampStlParameters,
   computeNextHint,
   createCustomTheme,
   createInitialBoardPlacements,
@@ -19,6 +20,8 @@ import {
   type PieceHint,
   type PieceId,
   type PiecePlacement,
+  type SolveMode,
+  type StlParameters,
   type TangramTheme,
   type ValidationResult,
   type Vec2,
@@ -35,6 +38,9 @@ export interface GameState {
   readonly validation: ValidationResult;
   readonly activeHint: PieceHint | null;
   readonly hintsUsedCount: number;
+  readonly solveMode: SolveMode;
+  readonly physicalRevealedCount: number;
+  readonly stlParameters: StlParameters;
   readonly completions: CompletionMap;
   readonly activeThemeId: string;
   readonly customThemes: readonly TangramTheme[];
@@ -68,7 +74,13 @@ export type GameAction =
   | { readonly type: 'RESET_PROGRESS' }
   | { readonly type: 'REQUEST_HINT' }
   | { readonly type: 'APPLY_HINT_PLACEMENT' }
-  | { readonly type: 'DISMISS_HINT' };
+  | { readonly type: 'DISMISS_HINT' }
+  | { readonly type: 'SET_SOLVE_MODE'; readonly mode: SolveMode }
+  | { readonly type: 'MARK_PHYSICAL_SOLVED' }
+  | { readonly type: 'REVEAL_PHYSICAL_HINT' }
+  | { readonly type: 'REVEAL_ALL_PHYSICAL_PIECES' }
+  | { readonly type: 'HIDE_PHYSICAL_HINTS' }
+  | { readonly type: 'UPDATE_STL_PARAMETERS'; readonly patch: Partial<StlParameters> };
 
 function getActivePuzzle(puzzleId: string): CompiledPuzzle {
   return getPuzzleById(puzzleId) ?? PUZZLE_CATALOG[0]!;
@@ -94,12 +106,16 @@ function evaluateBoard(
 
   if (validation.isSolved && !wasAlreadySolved) {
     const existing = completions[puzzle.id];
+    const prevDigital = existing?.digitalSolveCount ?? existing?.solveCount ?? 0;
+    const prevPhysical = existing?.physicalSolveCount ?? 0;
     const nextCompletions: CompletionMap = {
       ...completions,
       [puzzle.id]: {
         puzzleId: puzzle.id,
         completedAt: new Date().toISOString(),
         solveCount: (existing?.solveCount ?? 0) + 1,
+        digitalSolveCount: prevDigital + 1,
+        physicalSolveCount: prevPhysical,
       },
     };
     return { validation, completions: nextCompletions };
@@ -175,6 +191,9 @@ export function createInitialGameState(
     validation,
     activeHint: null,
     hintsUsedCount: 0,
+    solveMode: data.preferences.solveMode,
+    physicalRevealedCount: 0,
+    stlParameters: data.preferences.stlParameters,
     completions: data.completions,
     activeThemeId: activeTheme.id,
     customThemes: data.customThemes,
@@ -191,6 +210,8 @@ export function extractPersistedUserData(state: GameState): PersistedUserData {
       snapEnabled: state.snapEnabled,
       rotationStepDeg: state.rotationStepDeg,
       lastPuzzleId: state.puzzleId,
+      solveMode: state.solveMode,
+      stlParameters: state.stlParameters,
     },
   };
 }
@@ -212,6 +233,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         validation,
         activeHint: null,
         hintsUsedCount: 0,
+        physicalRevealedCount: 0,
       };
     }
 
@@ -375,6 +397,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         validation,
         activeHint: null,
         hintsUsedCount: 0,
+        physicalRevealedCount: 0,
       };
     }
 
@@ -516,5 +539,58 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'DISMISS_HINT':
       return state.activeHint ? { ...state, activeHint: null } : state;
+
+    case 'SET_SOLVE_MODE':
+      return {
+        ...state,
+        solveMode: action.mode,
+      };
+
+    case 'MARK_PHYSICAL_SOLVED': {
+      const existing = state.completions[puzzle.id];
+      const prevDigital = existing?.digitalSolveCount ?? existing?.solveCount ?? 0;
+      const prevPhysical = existing?.physicalSolveCount ?? 0;
+      const nextCompletions: CompletionMap = {
+        ...state.completions,
+        [puzzle.id]: {
+          puzzleId: puzzle.id,
+          completedAt: new Date().toISOString(),
+          solveCount: (existing?.solveCount ?? 0) + 1,
+          digitalSolveCount: prevDigital,
+          physicalSolveCount: prevPhysical + 1,
+        },
+      };
+      return {
+        ...state,
+        completions: nextCompletions,
+      };
+    }
+
+    case 'REVEAL_PHYSICAL_HINT':
+      return {
+        ...state,
+        physicalRevealedCount: Math.min(7, state.physicalRevealedCount + 1),
+      };
+
+    case 'REVEAL_ALL_PHYSICAL_PIECES':
+      return {
+        ...state,
+        physicalRevealedCount: 7,
+      };
+
+    case 'HIDE_PHYSICAL_HINTS':
+      return {
+        ...state,
+        physicalRevealedCount: 0,
+      };
+
+    case 'UPDATE_STL_PARAMETERS':
+      return {
+        ...state,
+        stlParameters: clampStlParameters({
+          ...state.stlParameters,
+          ...action.patch,
+        }),
+      };
   }
 }
