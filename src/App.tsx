@@ -1,16 +1,59 @@
-import { useEffect, useMemo, useReducer } from 'react';
-import { getPuzzleById, PHASE1_PUZZLES } from './core';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  DIFFICULTY_LABELS,
+  getAllThemes,
+  getPuzzleById,
+  PUZZLE_CATALOG,
+  resolveActiveTheme,
+} from './core';
 import { ControlBar } from './components/ControlBar';
 import { PuzzleList } from './components/PuzzleList';
 import { TangramBoard } from './components/TangramBoard';
-import { createInitialGameState, gameReducer } from './state/gameReducer';
+import { ThemePreviewIcon } from './components/ThemePreviewIcon';
+import { ThemeStudioModal } from './components/ThemeStudioModal';
+import {
+  createInitialGameState,
+  extractPersistedUserData,
+  gameReducer,
+} from './state/gameReducer';
+import {
+  createLocalUserDataRepository,
+  getBrowserLocalStorage,
+} from './storage/userDataStore';
+
+const userDataRepository = createLocalUserDataRepository(getBrowserLocalStorage());
 
 export function App() {
-  const [state, dispatch] = useReducer(gameReducer, undefined, () => createInitialGameState());
+  const [state, dispatch] = useReducer(gameReducer, undefined, () =>
+    createInitialGameState(userDataRepository.load()),
+  );
+  const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
+
+  // Persist completions, custom themes, active theme, and preferences locally.
+  useEffect(() => {
+    userDataRepository.save(extractPersistedUserData(state));
+  }, [
+    state.completions,
+    state.activeThemeId,
+    state.customThemes,
+    state.snapEnabled,
+    state.rotationStepDeg,
+    state.puzzleId,
+  ]);
 
   const activePuzzle = useMemo(
-    () => getPuzzleById(state.puzzleId) ?? PHASE1_PUZZLES[0]!,
+    () => getPuzzleById(state.puzzleId) ?? PUZZLE_CATALOG[0]!,
     [state.puzzleId],
+  );
+
+  const activeTheme = useMemo(
+    () => resolveActiveTheme(state.activeThemeId, state.customThemes),
+    [state.activeThemeId, state.customThemes],
+  );
+
+  const allThemes = useMemo(
+    () => getAllThemes(state.customThemes),
+    [state.customThemes],
   );
 
   const selectedPlacement = useMemo(
@@ -19,15 +62,22 @@ export function App() {
   );
 
   const nextPuzzle = useMemo(() => {
-    const idx = PHASE1_PUZZLES.findIndex((p) => p.id === activePuzzle.id);
-    return PHASE1_PUZZLES[(idx + 1) % PHASE1_PUZZLES.length]!;
+    const idx = PUZZLE_CATALOG.findIndex((p) => p.id === activePuzzle.id);
+    return PUZZLE_CATALOG[(idx + 1) % PUZZLE_CATALOG.length]!;
   }, [activePuzzle.id]);
 
-  // Keyboard shortcuts for smooth desktop manipulation
+  // Keyboard shortcuts for smooth desktop manipulation (paused when modal is open)
   useEffect(() => {
+    if (isThemeStudioOpen) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
         return;
       }
 
@@ -73,7 +123,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [state.rotationStepDeg, state.selectedPieceId]);
+  }, [isThemeStudioOpen, state.rotationStepDeg, state.selectedPieceId]);
 
   const coveragePercent = Math.round(state.validation.coverageRatio * 100);
   const hasOverlap = state.validation.overlappingPairs.length > 0;
@@ -83,24 +133,21 @@ export function App() {
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24">
-              <polygon points="2,2 22,2 12,12" fill="#D95D39" />
-              <polygon points="2,2 12,12 2,22" fill="#2E6F95" />
-              <polygon points="12,12 22,2 22,12 17,17" fill="#3D9991" />
-              <polygon points="12,12 17,17 12,22 7,17" fill="#C97B63" />
-              <polygon points="2,22 7,17 12,22" fill="#4A8B6F" />
-              <polygon points="22,12 22,22 12,22" fill="#E8A838" />
-            </svg>
+            <ThemePreviewIcon colors={activeTheme.colors} size={26} />
           </span>
           <div>
             <h1>Tangram Studio</h1>
-            <p className="brand-subtitle">Phase 1 · Interactive MVP</p>
+            <p className="brand-subtitle">Digital &amp; Physical Tangram Companion</p>
           </div>
         </div>
 
-        <div className="active-puzzle-info">
+        <div className="header-center-info">
           <div className="puzzle-title-row">
+            <span className="header-puzzle-code">{activePuzzle.code}</span>
             <h2>{activePuzzle.name}</h2>
+            <span className={`difficulty-badge diff-${activePuzzle.difficulty}`}>
+              {DIFFICULTY_LABELS[activePuzzle.difficulty]}
+            </span>
             <span
               className={[
                 'status-pill',
@@ -118,14 +165,42 @@ export function App() {
           </div>
           <p className="puzzle-description">{activePuzzle.description}</p>
         </div>
+
+        <div className="header-theme-controls">
+          <label className="sr-only" htmlFor="quick-theme-select">
+            Active Tangram color theme
+          </label>
+          <select
+            id="quick-theme-select"
+            className="theme-quick-select"
+            value={activeTheme.id}
+            onChange={(e) => dispatch({ type: 'SELECT_THEME', themeId: e.target.value })}
+            title="Switch Tangram color theme"
+          >
+            {allThemes.map((theme) => (
+              <option key={theme.id} value={theme.id}>
+                {theme.builtIn ? theme.name : `★ ${theme.name}`}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-theme-trigger"
+            onClick={() => setIsThemeStudioOpen(true)}
+            title="Customize piece colors and save physical Tangram sets"
+          >
+            Customize Colors
+          </button>
+        </div>
       </header>
 
       <main className="workspace">
         <PuzzleList
-          puzzles={PHASE1_PUZZLES}
+          puzzles={PUZZLE_CATALOG}
           activePuzzleId={activePuzzle.id}
-          solvedIds={state.sessionSolvedIds}
+          completions={state.completions}
           onSelectPuzzle={(puzzleId) => dispatch({ type: 'SELECT_PUZZLE', puzzleId })}
+          onResetProgress={() => dispatch({ type: 'RESET_PROGRESS' })}
         />
 
         <section className="stage-column">
@@ -133,6 +208,7 @@ export function App() {
             <TangramBoard
               puzzle={activePuzzle}
               placements={state.placements}
+              pieceColors={activeTheme.colors}
               selectedPieceId={state.selectedPieceId}
               rotationStepDeg={state.rotationStepDeg}
               lastSnapPoint={state.lastSnapPoint}
@@ -150,8 +226,10 @@ export function App() {
             {state.validation.isSolved && (
               <div className="victory-banner" role="alert">
                 <div className="victory-text">
-                  <strong>Solved: {activePuzzle.name}!</strong>
-                  <span>All 7 pieces fit cleanly with zero overlap.</span>
+                  <strong>
+                    Solved: {activePuzzle.code} {activePuzzle.name}!
+                  </strong>
+                  <span>Progress saved locally · All 7 pieces fit cleanly with zero overlap.</span>
                 </div>
                 <div className="victory-actions">
                   <button
@@ -175,6 +253,7 @@ export function App() {
 
           <ControlBar
             selectedPlacement={selectedPlacement}
+            pieceColors={activeTheme.colors}
             rotationStepDeg={state.rotationStepDeg}
             snapEnabled={state.snapEnabled}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
@@ -190,6 +269,23 @@ export function App() {
           </p>
         </section>
       </main>
+
+      <ThemeStudioModal
+        isOpen={isThemeStudioOpen}
+        activeTheme={activeTheme}
+        customThemes={state.customThemes}
+        onClose={() => setIsThemeStudioOpen(false)}
+        onSelectTheme={(themeId) => dispatch({ type: 'SELECT_THEME', themeId })}
+        onCreateCustomTheme={(name) => dispatch({ type: 'CREATE_CUSTOM_THEME', name })}
+        onUpdatePieceColor={(pieceId, color) =>
+          dispatch({ type: 'UPDATE_THEME_PIECE_COLOR', pieceId, color })
+        }
+        onApplyUniformColor={(color) => dispatch({ type: 'APPLY_UNIFORM_THEME_COLOR', color })}
+        onRenameCustomTheme={(themeId, name) =>
+          dispatch({ type: 'RENAME_CUSTOM_THEME', themeId, name })
+        }
+        onDeleteCustomTheme={(themeId) => dispatch({ type: 'DELETE_CUSTOM_THEME', themeId })}
+      />
     </div>
   );
 }

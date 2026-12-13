@@ -1,7 +1,12 @@
-import { getPieceDefinition, type PiecePlacement } from '../core';
+import {
+  getPieceDefinition,
+  type PieceColorMap,
+  type PiecePlacement,
+} from '../core';
 
 interface ControlBarProps {
   readonly selectedPlacement: PiecePlacement | null;
+  readonly pieceColors: PieceColorMap;
   readonly rotationStepDeg: 15 | 45;
   readonly snapEnabled: boolean;
   readonly onRotate: (deltaDeg: number) => void;
@@ -13,6 +18,7 @@ interface ControlBarProps {
 
 export function ControlBar({
   selectedPlacement,
+  pieceColors,
   rotationStepDeg,
   snapEnabled,
   onRotate,
@@ -30,7 +36,7 @@ export function ControlBar({
           <div className="selected-piece-chip">
             <span
               className="piece-swatch"
-              style={{ backgroundColor: selectedDef.defaultColor }}
+              style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
               aria-hidden="true"
             />
             <span className="selected-piece-name">{selectedDef.label}</span>

@@ -5,6 +5,7 @@ import {
   normalizeAngleDeg,
   polygonBounds,
   type CompiledPuzzle,
+  type PieceColorMap,
   type PieceId,
   type PiecePlacement,
   type ValidationResult,
@@ -14,6 +15,7 @@ import {
 interface TangramBoardProps {
   readonly puzzle: CompiledPuzzle;
   readonly placements: readonly PiecePlacement[];
+  readonly pieceColors: PieceColorMap;
   readonly selectedPieceId: PieceId | null;
   readonly rotationStepDeg: 15 | 45;
   readonly lastSnapPoint: Vec2 | null;
@@ -55,6 +57,7 @@ function polygonToSvgPoints(vertices: readonly Vec2[]): string {
 export function TangramBoard({
   puzzle,
   placements,
+  pieceColors,
   selectedPieceId,
   rotationStepDeg,
   lastSnapPoint,
@@ -301,7 +304,7 @@ export function TangramBoard({
               >
                 <polygon
                   points={polygonToSvgPoints(worldPoly)}
-                  fill={def.defaultColor}
+                  fill={pieceColors[placement.pieceId]}
                   className="tangram-piece-polygon"
                 />
               </g>
