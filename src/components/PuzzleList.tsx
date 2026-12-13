@@ -216,9 +216,14 @@ export function PuzzleList({
                   {isSolved && (
                     <span className="puzzle-solved-badge" aria-label="Solved">
                       ✓ Solved
-                      {completionRecord && completionRecord.solveCount > 1
-                        ? ` ×${completionRecord.solveCount}`
-                        : ''}
+                      {(completionRecord?.physicalSolveCount ?? 0) > 0 &&
+                      (completionRecord?.digitalSolveCount ?? 0) > 0
+                        ? ' · Digital & Physical'
+                        : (completionRecord?.physicalSolveCount ?? 0) > 0
+                          ? ' · Physical'
+                          : completionRecord && completionRecord.solveCount > 1
+                            ? ` ×${completionRecord.solveCount}`
+                            : ''}
                     </span>
                   )}
                 </div>
