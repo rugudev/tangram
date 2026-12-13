@@ -1,0 +1,659 @@
+:root {
+  --bg-page: #f2eee6;
+  --bg-surface: #fbf9f5;
+  --bg-board: #f7f4ec;
+  --bg-elevated: #ffffff;
+  --border-subtle: #e2dacb;
+  --border-strong: #c8beac;
+  --text-primary: #1f2429;
+  --text-secondary: #5c636a;
+  --text-muted: #7f868d;
+  --accent: #2e6f95;
+  --accent-soft: #e6f0f5;
+  --success: #2a7f62;
+  --success-soft: #e3f4ec;
+  --warning: #b85c27;
+  --warning-soft: #fdf0e6;
+  --silhouette-fill: #272d34;
+  --silhouette-stroke: #181c20;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(31, 36, 41, 0.08);
+  --shadow-md: 0 6px 20px rgba(31, 36, 41, 0.1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px 16px 14px;
+  gap: 12px;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--bg-board);
+  border: 1px solid var(--border-subtle);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand-subtitle {
+  margin: 1px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.active-puzzle-info {
+  text-align: right;
+  min-width: 0;
+}
+
+.puzzle-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.active-puzzle-info h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+
+.puzzle-description {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-pill.progress {
+  background: var(--bg-page);
+  color: var(--text-secondary);
+}
+
+.status-pill.overlap {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.status-pill.solved {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* Main workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Sidebar */
+.puzzle-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+  min-height: 0;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 10px;
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.solved-counter {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+}
+
+.puzzle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+}
+
+.puzzle-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.puzzle-card:hover {
+  background: var(--bg-page);
+  border-color: var(--border-subtle);
+}
+
+.puzzle-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.puzzle-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.puzzle-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.puzzle-thumb-shape {
+  fill: var(--silhouette-fill);
+}
+
+.puzzle-card.solved .puzzle-thumb-shape {
+  fill: var(--success);
+}
+
+.puzzle-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.puzzle-card-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.puzzle-solved-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+/* Stage column */
+.stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-stage {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-wrapper {
+  flex: 1;
+  background: var(--bg-board);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.board-wrapper.board-solved {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px rgba(42, 127, 98, 0.16);
+}
+
+.tangram-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.silhouette-shape {
+  fill: var(--silhouette-fill);
+  stroke: var(--silhouette-stroke);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  opacity: 0.92;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+
+.silhouette-shape.solved {
+  fill: #1f5c47;
+  stroke: var(--success);
+  stroke-width: 0.09;
+}
+
+.tangram-piece {
+  cursor: grab;
+  outline: none;
+}
+
+.tangram-piece.dragging {
+  cursor: grabbing;
+}
+
+.tangram-piece-polygon {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.04;
+  stroke-linejoin: round;
+  transition: opacity 120ms ease;
+}
+
+.tangram-piece:hover .tangram-piece-polygon {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 0.055;
+}
+
+.tangram-piece.selected .tangram-piece-polygon {
+  stroke: #ffffff;
+  stroke-width: 0.085;
+}
+
+.tangram-piece.overlapping .tangram-piece-polygon {
+  stroke: #ffb347;
+  stroke-width: 0.085;
+  opacity: 0.9;
+}
+
+/* Rotation gizmo */
+.rotation-orbit {
+  fill: none;
+  stroke: rgba(46, 111, 149, 0.35);
+  stroke-width: 0.035;
+  stroke-dasharray: 0.14 0.12;
+}
+
+.rotation-stem {
+  stroke: rgba(46, 111, 149, 0.55);
+  stroke-width: 0.035;
+}
+
+.rotation-pivot {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 0.04;
+}
+
+.rotation-handle {
+  cursor: grab;
+}
+
+.rotation-handle:active {
+  cursor: grabbing;
+}
+
+.rotation-knob {
+  fill: var(--accent);
+  stroke: #ffffff;
+  stroke-width: 0.05;
+}
+
+/* Magnetic snap indicator */
+.snap-ring {
+  fill: none;
+  stroke: #2e6f95;
+  stroke-width: 0.045;
+  opacity: 0.75;
+}
+
+.snap-dot {
+  fill: #2e6f95;
+}
+
+/* Victory overlay banner */
+.victory-banner {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--success);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+}
+
+.victory-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.victory-text strong {
+  color: var(--success);
+  font-size: 0.96rem;
+}
+
+.victory-text span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.victory-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Controls dock */
+.control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selected-piece-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+
+.piece-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.selected-piece-name {
+  font-weight: 600;
+}
+
+.selected-piece-angle {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.selection-hint {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.piece-action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-page);
+  border-color: var(--border-strong);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #236c53;
+  border-color: #236c53;
+}
+
+.btn-highlight {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.btn-toggle.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.seg-btn {
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.shortcuts-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+.shortcuts-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+/* Responsive layout for tablets & phones */
+@media (max-width: 860px) {
+  .app-shell {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .active-puzzle-info {
+    text-align: left;
+    width: 100%;
+  }
+
+  .puzzle-title-row {
+    justify-content: flex-start;
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .puzzle-sidebar {
+    padding: 10px;
+  }
+
+  .sidebar-header {
+    padding: 0 2px 8px;
+    margin-bottom: 8px;
+  }
+
+  .puzzle-list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .puzzle-card {
+    width: auto;
+    flex-shrink: 0;
+    padding: 6px 10px;
+  }
+
+  .puzzle-thumb {
+    width: 34px;
+    height: 34px;
+  }
+
+  .board-stage,
+  .tangram-svg {
+    min-height: 340px;
+  }
+
+  .shortcuts-hint {
+    display: none;
+  }
+}

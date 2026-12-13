@@ -1,0 +1,375 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  getPieceDefinition,
+  getPieceWorldPolygon,
+  normalizeAngleDeg,
+  polygonBounds,
+  type CompiledPuzzle,
+  type PieceId,
+  type PiecePlacement,
+  type ValidationResult,
+  type Vec2,
+} from '../core';
+
+interface TangramBoardProps {
+  readonly puzzle: CompiledPuzzle;
+  readonly placements: readonly PiecePlacement[];
+  readonly selectedPieceId: PieceId | null;
+  readonly rotationStepDeg: 15 | 45;
+  readonly lastSnapPoint: Vec2 | null;
+  readonly validation: ValidationResult;
+  readonly onSelectPiece: (pieceId: PieceId | null) => void;
+  readonly onUpdatePiece: (
+    pieceId: PieceId,
+    x: number,
+    y: number,
+    rotationDeg?: number,
+    applySnap?: boolean,
+  ) => void;
+  readonly onRotatePiece: (pieceId: PieceId, deltaDeg: number) => void;
+  readonly onClearSnapIndicator: () => void;
+}
+
+type DragMode =
+  | {
+      readonly kind: 'move';
+      readonly pieceId: PieceId;
+      readonly pointerId: number;
+      readonly offsetX: number;
+      readonly offsetY: number;
+    }
+  | {
+      readonly kind: 'rotate';
+      readonly pieceId: PieceId;
+      readonly pointerId: number;
+      readonly centerX: number;
+      readonly centerY: number;
+      readonly startPointerAngleDeg: number;
+      readonly startPieceAngleDeg: number;
+    };
+
+function polygonToSvgPoints(vertices: readonly Vec2[]): string {
+  return vertices.map((v) => `${v.x.toFixed(4)},${v.y.toFixed(4)}`).join(' ');
+}
+
+export function TangramBoard({
+  puzzle,
+  placements,
+  selectedPieceId,
+  rotationStepDeg,
+  lastSnapPoint,
+  validation,
+  onSelectPiece,
+  onUpdatePiece,
+  onRotatePiece,
+  onClearSnapIndicator,
+}: TangramBoardProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragRef = useRef<DragMode | null>(null);
+  const [draggingPieceId, setDraggingPieceId] = useState<PieceId | null>(null);
+
+  // Compute responsive viewBox ensuring the silhouette and left/right staging areas fit cleanly.
+  const viewBox = useMemo(() => {
+    const halfW = Math.max(puzzle.bounds.width / 2 + 5.3, 8.2);
+    const halfH = Math.max(puzzle.bounds.height / 2 + 2.4, 5.4);
+    return {
+      x: -halfW,
+      y: -halfH,
+      width: halfW * 2,
+      height: halfH * 2,
+    };
+  }, [puzzle.bounds]);
+
+  const clientToSvg = useCallback((clientX: number, clientY: number): Vec2 | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const transformed = pt.matrixTransform(ctm.inverse());
+    return { x: transformed.x, y: transformed.y };
+  }, []);
+
+  const overlappingPieceIds = useMemo(() => {
+    const set = new Set<PieceId>();
+    for (const [a, b] of validation.overlappingPairs) {
+      set.add(a);
+      set.add(b);
+    }
+    return set;
+  }, [validation.overlappingPairs]);
+
+  const handlePiecePointerDown = (
+    event: React.PointerEvent<SVGGElement>,
+    placement: PiecePlacement,
+  ) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    event.stopPropagation();
+
+    const point = clientToSvg(event.clientX, event.clientY);
+    if (!point) return;
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+    onSelectPiece(placement.pieceId);
+    setDraggingPieceId(placement.pieceId);
+
+    dragRef.current = {
+      kind: 'move',
+      pieceId: placement.pieceId,
+      pointerId: event.pointerId,
+      offsetX: placement.x - point.x,
+      offsetY: placement.y - point.y,
+    };
+  };
+
+  const handleRotateHandlePointerDown = (
+    event: React.PointerEvent<SVGGElement>,
+    placement: PiecePlacement,
+  ) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    event.stopPropagation();
+
+    const point = clientToSvg(event.clientX, event.clientY);
+    if (!point) return;
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDraggingPieceId(placement.pieceId);
+
+    const startPointerAngleDeg =
+      (Math.atan2(point.y - placement.y, point.x - placement.x) * 180) / Math.PI;
+
+    dragRef.current = {
+      kind: 'rotate',
+      pieceId: placement.pieceId,
+      pointerId: event.pointerId,
+      centerX: placement.x,
+      centerY: placement.y,
+      startPointerAngleDeg,
+      startPieceAngleDeg: placement.rotationDeg,
+    };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const point = clientToSvg(event.clientX, event.clientY);
+    if (!point) return;
+
+    if (drag.kind === 'move') {
+      const rawX = point.x + drag.offsetX;
+      const rawY = point.y + drag.offsetY;
+      // Clamp generously within the visible board so pieces cannot be lost off-screen.
+      const clampedX = Math.max(viewBox.x + 0.4, Math.min(viewBox.x + viewBox.width - 0.4, rawX));
+      const clampedY = Math.max(viewBox.y + 0.4, Math.min(viewBox.y + viewBox.height - 0.4, rawY));
+      onUpdatePiece(drag.pieceId, clampedX, clampedY, undefined, true);
+    } else if (drag.kind === 'rotate') {
+      const currentAngleDeg =
+        (Math.atan2(point.y - drag.centerY, point.x - drag.centerX) * 180) / Math.PI;
+      const rawAngle = drag.startPieceAngleDeg + (currentAngleDeg - drag.startPointerAngleDeg);
+      const step = event.shiftKey ? 15 : rotationStepDeg;
+      const snappedAngle = normalizeAngleDeg(Math.round(rawAngle / step) * step);
+      onUpdatePiece(drag.pieceId, drag.centerX, drag.centerY, snappedAngle, false);
+    }
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDraggingPieceId(null);
+    window.setTimeout(onClearSnapIndicator, 350);
+  };
+
+  const handlePieceWheel = (
+    event: React.WheelEvent<SVGGElement>,
+    pieceId: PieceId,
+  ) => {
+    if (pieceId !== selectedPieceId) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 15 : rotationStepDeg;
+    const direction = event.deltaY > 0 ? 1 : -1;
+    onRotatePiece(pieceId, direction * step);
+  };
+
+  const selectedPlacement = useMemo(
+    () => placements.find((p) => p.pieceId === selectedPieceId) ?? null,
+    [placements, selectedPieceId],
+  );
+
+  const rotateHandlePos = useMemo(() => {
+    if (!selectedPlacement) return null;
+    const poly = getPieceWorldPolygon(selectedPlacement);
+    const bounds = polygonBounds(poly);
+    const radius = Math.max(bounds.width, bounds.height) / 2 + 0.52;
+    const rad = ((selectedPlacement.rotationDeg - 90) * Math.PI) / 180;
+    return {
+      radius,
+      x: selectedPlacement.x + Math.cos(rad) * radius,
+      y: selectedPlacement.y + Math.sin(rad) * radius,
+    };
+  }, [selectedPlacement]);
+
+  return (
+    <div className={`board-wrapper ${validation.isSolved ? 'board-solved' : ''}`}>
+      <svg
+        ref={svgRef}
+        className="tangram-svg"
+        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
+        preserveAspectRatio="xMidYMid meet"
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerDown={(e) => {
+          if (e.target === svgRef.current || (e.target as Element).hasAttribute('data-board-bg')) {
+            onSelectPiece(null);
+          }
+        }}
+        role="application"
+        aria-label={`Tangram puzzle board: ${puzzle.name}`}
+      >
+        <defs>
+          <pattern
+            id="board-dot-grid"
+            width="0.5"
+            height="0.5"
+            patternUnits="userSpaceOnUse"
+          >
+            <circle cx="0.25" cy="0.25" r="0.025" fill="#D5CEC2" />
+          </pattern>
+          <filter id="piece-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0.06" stdDeviation="0.07" floodColor="#1E242B" floodOpacity="0.18" />
+          </filter>
+          <filter id="piece-shadow-lifted" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="0.14" stdDeviation="0.13" floodColor="#1E242B" floodOpacity="0.28" />
+          </filter>
+        </defs>
+
+        {/* Subtle drafting dot-grid background */}
+        <rect
+          data-board-bg="true"
+          x={viewBox.x}
+          y={viewBox.y}
+          width={viewBox.width}
+          height={viewBox.height}
+          fill="url(#board-dot-grid)"
+        />
+
+        {/* Target puzzle silhouette */}
+        <g className="silhouette-layer" data-board-bg="true">
+          <path
+            data-board-bg="true"
+            d={puzzle.silhouettePath}
+            fillRule="evenodd"
+            className={`silhouette-shape ${validation.isSolved ? 'solved' : ''}`}
+          />
+        </g>
+
+        {/* The 7 interactive Tangram pieces */}
+        <g className="pieces-layer">
+          {placements.map((placement) => {
+            const def = getPieceDefinition(placement.pieceId);
+            const worldPoly = getPieceWorldPolygon(placement);
+            const isSelected = placement.pieceId === selectedPieceId;
+            const isDragging = placement.pieceId === draggingPieceId;
+            const isOverlapping = overlappingPieceIds.has(placement.pieceId);
+
+            return (
+              <g
+                key={placement.pieceId}
+                className={[
+                  'tangram-piece',
+                  isSelected ? 'selected' : '',
+                  isDragging ? 'dragging' : '',
+                  isOverlapping ? 'overlapping' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                filter={isDragging ? 'url(#piece-shadow-lifted)' : 'url(#piece-shadow)'}
+                onPointerDown={(e) => handlePiecePointerDown(e, placement)}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  onRotatePiece(placement.pieceId, rotationStepDeg);
+                }}
+                onWheel={(e) => handlePieceWheel(e, placement.pieceId)}
+                role="button"
+                tabIndex={0}
+                aria-label={`${def.label}, angle ${Math.round(placement.rotationDeg)} degrees${placement.flipped ? ', flipped' : ''}`}
+                onFocus={() => onSelectPiece(placement.pieceId)}
+              >
+                <polygon
+                  points={polygonToSvgPoints(worldPoly)}
+                  fill={def.defaultColor}
+                  className="tangram-piece-polygon"
+                />
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Magnetic snap indicator */}
+        {lastSnapPoint && (
+          <g className="snap-indicator" pointerEvents="none">
+            <circle cx={lastSnapPoint.x} cy={lastSnapPoint.y} r="0.16" className="snap-ring" />
+            <circle cx={lastSnapPoint.x} cy={lastSnapPoint.y} r="0.06" className="snap-dot" />
+          </g>
+        )}
+
+        {/* On-canvas rotation handle for the selected piece */}
+        {selectedPlacement && rotateHandlePos && !validation.isSolved && (
+          <g className="rotation-gizmo">
+            <circle
+              cx={selectedPlacement.x}
+              cy={selectedPlacement.y}
+              r={rotateHandlePos.radius}
+              className="rotation-orbit"
+              pointerEvents="none"
+            />
+            <line
+              x1={selectedPlacement.x}
+              y1={selectedPlacement.y}
+              x2={rotateHandlePos.x}
+              y2={rotateHandlePos.y}
+              className="rotation-stem"
+              pointerEvents="none"
+            />
+            <circle
+              cx={selectedPlacement.x}
+              cy={selectedPlacement.y}
+              r="0.09"
+              className="rotation-pivot"
+              pointerEvents="none"
+            />
+            <g
+              className="rotation-handle"
+              onPointerDown={(e) => handleRotateHandlePointerDown(e, selectedPlacement)}
+              role="slider"
+              aria-label="Drag to rotate selected piece"
+              aria-valuemin={0}
+              aria-valuemax={359}
+              aria-valuenow={Math.round(selectedPlacement.rotationDeg)}
+            >
+              <circle cx={rotateHandlePos.x} cy={rotateHandlePos.y} r="0.34" fill="transparent" />
+              <circle
+                cx={rotateHandlePos.x}
+                cy={rotateHandlePos.y}
+                r="0.2"
+                className="rotation-knob"
+              />
+              <path
+                d={`M ${(rotateHandlePos.x - 0.07).toFixed(3)} ${(rotateHandlePos.y - 0.02).toFixed(3)} A 0.08 0.08 0 1 1 ${(rotateHandlePos.x + 0.07).toFixed(3)} ${(rotateHandlePos.y - 0.02).toFixed(3)}`}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="0.035"
+                strokeLinecap="round"
+                pointerEvents="none"
+              />
+            </g>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
