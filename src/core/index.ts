@@ -12,3 +12,7 @@ export * from './themes/themes';
 export * from './hints/hintEngine';
 export * from './stl/polygonOps';
 export * from './stl/stlGenerator';
+export * from './vision/types';
+export * from './vision/homography';
+export * from './vision/segmentation';
+export * from './vision/matcher';
