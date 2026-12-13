@@ -27,12 +27,12 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with live 2D blueprint preview and instant download.
 - Strict 2-manifold watertightness & volume tests across all 15 puzzles.
 
-## Phase 5: Photo-Based Solution Verification *(Next)*
-- Camera capture (`getUserMedia` / mobile file input) and image upload flow.
-- Client-side computer vision pipeline: background/table separation, perspective correction, silhouette extraction, and rotation/scale-invariant geometric matching against the target puzzle.
-- Visual overlay showing detected shape vs. target silhouette with confidence feedback.
+## Phase 5: Photo-Based Solution Verification *(Completed)*
+- Dual mobile/desktop capture: live rear camera viewfinder (`getUserMedia`, `playsInline`) + universal native camera/gallery file input (`capture="environment"`).
+- Pure client-side computer vision pipeline (`src/core/vision/`): optional 4-corner perspective homography, lighting-gradient-resistant CIE Lab tabletop segmentation, morphological seam sealing, and rotation/scale/translation/mirror-invariant silhouette IoU matching.
+- Live alignment overlay (detected mask tint + aligned target puzzle silhouette), sensitivity slider, and one-tap verified completion logging.
 
-## Phase 6: Android Application
+## Phase 6: Android Application *(Next)*
 - Evaluate Capacitor (wrapping the web app + native camera plugins) vs. React Native vs. native Kotlin based on Phase 5 camera/CV performance and UX findings.
 - Reuse `src/core/` domain logic and puzzle catalog.
 - Mobile-tuned gestures (multi-touch rotation, haptic feedback on snap, streamlined camera workflow).

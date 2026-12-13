@@ -92,5 +92,14 @@ Both experiences share the exact same **canonical Tangram domain**:
 - **3D Preview Strategy**: Render the generated binary STL buffer directly in an interactive Three.js WebGL viewport (`src/components/StlPreview3D.tsx`) with `OrbitControls`, millimeter build-plate grid, crisp edge lines, camera presets (`3D Iso`, `Top`, `Side`), and filament color swatches. Loaded lazily via `React.lazy` so the main puzzle app bundle stays lightweight (~95 KB gzipped) while giving users full 3D inspection before printing.
 - **Verification**: Automated Vitest half-edge manifoldness and signed-volume tests verify every puzzle (`TG-001`–`TG-015`) across `tray`, `stencil`, and `pieces` export styles has 0 duplicate edges, 0 unmatched edges (strictly watertight 2-manifold), and exact positive volume.
 
+### ADR-010: Client-Side Silhouette Photo Verification (Phase 5)
+- **Decision**: Implement photo verification entirely on-device in pure TypeScript (`src/core/vision/`) operating on plain RGBA pixel arrays (`RgbaImage`) with zero external CV/WASM dependencies.
+- **Pipeline**:
+  1. **Perspective Rectification (`homography.ts`)**: Optional 4-corner tabletop homography (8×8 DLT solver + bilinear resampling) downscales to a ~180 px working image and removes camera tilt.
+  2. **Gradient-Resistant CIE Lab Segmentation (`segmentation.ts`)**: Fits a 4-corner bilinear background field from border medians in CIE $L^*a^*b^*$, computes a shadow-tolerant distance map (weighting luminance below chroma), applies Otsu adaptive thresholding (tunable via user sensitivity slider), seals inter-piece seams with morphological closing/opening, and isolates the primary puzzle component(s).
+  3. **Invariant Coarse-to-Fine Silhouette Matching (`matcher.ts`)**: Normalizes the detected mask by exact centroid and rotation-invariant $\sqrt{\text{Area}}$ scale ($\sqrt{16} / \sqrt{A_{\text{det}}}$), performs a 6° coarse angular scan × mirror flip, and refines to 1° + micro translation/scale via inverse pixel-to-pixel IoU against the canonical 96×96 puzzle raster.
+- **Mobile & Privacy Benefits**: Runs in ~30–100 ms directly in phone and desktop browsers, works offline with zero photo uploads, supports any physical piece colors and alternative tilings, and pairs live rear `getUserMedia` camera capture with a universal native `<input type="file" capture="environment">` fallback.
+
+
 
 

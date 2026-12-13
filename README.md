@@ -22,13 +22,15 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
 - [x] **Phase 3: Progressive Hint System** *(Completed)*
   - Multi-level progressive guidance for one piece at a time (**Level 1** region beacon → **Level 2** exact ghost outline + flip indicator → optional **Place Piece** assist).
   - Multi-solution & board-aware hint engine (`src/core/hints/`) supporting $D_4$ silhouette symmetry expansion, explicit alternative tilings, and congruent piece swaps.
-- [x] **Phase 4: Physical Tangram Experience & Parametric STL Export** *(Completed — awaiting review)*
-  - Dedicated **Physical Mode** (`Digital` | `Physical` header switcher, persisted locally) with distraction-free silhouette reference, estimated millimeter dimensions, progressive theme-colored piece reveals, and physical completion tracking.
-  - Client-side parametric binary STL generator (`src/core/stl/`) with three export styles: **Recessed Puzzle Tray**, **Flat Stencil Frame**, and **Printable 7-Piece Set**.
-  - Configurable base square size (mm), pocket depth/piece thickness, floor thickness, border wall width, and XY clearance tolerance with a lazy-loaded interactive **Three.js 3D preview** (orbit, zoom, camera presets, 10 mm build-plate grid, filament swatches) and one-click `.stl` download.
-  - 97 automated tests passing via Vitest (including strict 2-manifold watertightness and exact volume checks across all 15 puzzles).
-- [ ] **Phase 5: Photo-Based Solution Verification** *(Next)*
-- [ ] **Phase 6: Android Application**
+- [x] **Phase 4: Physical Tangram Experience & Parametric STL Export** *(Completed)*
+  - Dedicated **Physical Mode** (`Digital` | `Physical` header switcher, persisted locally) with silhouette reference, millimeter dimensions, progressive theme-colored piece reveals, and physical completion tracking.
+  - Client-side parametric binary STL generator (`src/core/stl/`) with **Recessed Tray**, **Flat Stencil**, and **7-Piece Set** styles, plus a lazy-loaded interactive **Three.js 3D preview** and one-click `.stl` download.
+- [x] **Phase 5: Photo-Based Solution Verification** *(Completed — awaiting review)*
+  - Works directly on phones (Android Chrome / iOS Safari) and desktop via both native camera/gallery capture (`capture="environment"`) and live rear-camera viewfinder (`getUserMedia`).
+  - Pure on-device computer vision pipeline (`src/core/vision/`): 4-corner perspective rectification, 4-corner bilinear CIE Lab background model (resistant to uneven lighting & shadows), morphological inter-piece seam closing, and rotation/scale/translation/mirror-invariant silhouette IoU matching (handles any piece colors & alternative valid tilings).
+  - Live alignment overlay canvas, sensitivity slider, interactive corner straightener, and one-tap verified physical solve logging.
+  - 103 automated tests passing via Vitest (including 6 synthetic multi-condition photo verification tests).
+- [ ] **Phase 6: Android Application** *(Next)*
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full phased roadmap and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical analysis and Architectural Decision Records (ADRs).
 
@@ -67,7 +69,7 @@ npm run build
 - **Flip**: Click `⇄ Flip` or press `F` / `Space` (essential for the chiral parallelogram).
 - **Magnetic Snap**: Toggle `Snap: On/Off` to snap pieces cleanly to other pieces and the visible outer silhouette boundary (never to hidden internal solution edges).
 - **Hints**: Click `✦ Hint` or press `H` for a Level 1 target zone nudge; press `H` again (or click **Show Exact Outline**) for a Level 2 ghost outline; optionally click **Place Piece** to snap that single piece into place.
-- **Physical Mode**: Switch to **Physical** in the header to solve puzzles on your desk with real pieces, reveal progressive theme-colored piece hints, and log physical completions.
+- **Physical Mode & Photo Verification**: Switch to **Physical** in the header to solve puzzles on your desk with real pieces, reveal progressive theme-colored piece hints, and click **📷 Verify Photo** to photograph and verify your assembled solution directly on your phone or computer.
 - **3D Print Export**: Click **⬡ 3D Print** (or **⬡ Export 3D STL** in Physical Mode) to customize millimeter dimensions and clearance tolerances, inspect the model interactively in 3D, and download a watertight binary `.stl` file for your 3D printer.
 - **Themes**: Click the theme pill in the header to switch presets or customize individual piece colors to match your physical Tangram sets.
 - **Reset Board**: Click `Reset` or press `R`.
@@ -87,14 +89,16 @@ src/
     themes/             # Built-in physical-set presets & custom theme operations
     hints/              # Multi-solution board-aware progressive hint engine
     stl/                # Pure 2D offset/union, hole-bridged triangulation, binary STL export
+    vision/             # Pure client-side homography, CIE Lab segmentation, invariant photo matcher
   storage/              # Versioned localStorage repository with safe fallback & tests
   state/                # Pure game state reducer + tests
   components/           # Interactive SVG board, puzzle library, controls, Theme Studio
   styles/               # Responsive styling and design tokens
 ```
 
-## Known Phase 4 Limitations
+## Known Phase 5 Limitations
 
+- Photo verification relies on reasonable contrast between your Tangram pieces and the table surface; heavily patterned tablecloths or pieces matching the table color may require nudging the **Background Sensitivity** slider or placing a plain sheet of paper underneath.
+- Live `getUserMedia` camera preview requires HTTPS (or `localhost`); over plain HTTP LAN dev URLs, use the built-in **Take / Choose Photo** button, which opens the phone's native camera everywhere.
 - Progress, custom themes, mode choice, and STL settings are stored locally in the browser (`localStorage`), with no backend required.
-- Physical Mode completion is currently self-reported (automatic photo-based physical solution verification arrives in Phase 5).
-- Single-touch drag + rotation handle works on mobile; two-finger pinch/twist rotation is deferred to mobile polish.
+- Dedicated Android packaging and mobile-native polish arrive in Phase 6.
