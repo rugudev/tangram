@@ -15,6 +15,7 @@ import {
   resolveActiveTheme,
   updateThemePieceColor,
   validateSolution,
+  type BoardLayoutMode,
   type CompiledPuzzle,
   type CompletionMap,
   type PieceHint,
@@ -30,6 +31,7 @@ import { createDefaultUserData, type PersistedUserData } from '../storage/userDa
 
 export interface GameState {
   readonly puzzleId: string;
+  readonly boardLayout: BoardLayoutMode;
   readonly placements: readonly PiecePlacement[];
   readonly selectedPieceId: PieceId | null;
   readonly snapEnabled: boolean;
@@ -48,6 +50,7 @@ export interface GameState {
 
 export type GameAction =
   | { readonly type: 'SELECT_PUZZLE'; readonly puzzleId: string }
+  | { readonly type: 'SET_BOARD_LAYOUT'; readonly layout: BoardLayoutMode; readonly restage?: boolean }
   | { readonly type: 'SELECT_PIECE'; readonly pieceId: PieceId | null }
   | {
       readonly type: 'UPDATE_PIECE';
@@ -174,15 +177,17 @@ function reconcileActiveHint(
 export function createInitialGameState(
   persisted?: PersistedUserData,
   overridePuzzleId?: string,
+  boardLayout: BoardLayoutMode = 'landscape',
 ): GameState {
   const data = persisted ?? createDefaultUserData();
   const puzzle = getActivePuzzle(overridePuzzleId ?? data.preferences.lastPuzzleId);
-  const placements = createInitialBoardPlacements(puzzle);
+  const placements = createInitialBoardPlacements(puzzle, boardLayout);
   const validation = validateSolution(placements, puzzle.referencePolygons);
   const activeTheme = resolveActiveTheme(data.activeThemeId, data.customThemes);
 
   return {
     puzzleId: puzzle.id,
+    boardLayout,
     placements,
     selectedPieceId: null,
     snapEnabled: data.preferences.snapEnabled,
@@ -222,7 +227,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'SELECT_PUZZLE': {
       const nextPuzzle = getActivePuzzle(action.puzzleId);
-      const placements = createInitialBoardPlacements(nextPuzzle);
+      const placements = createInitialBoardPlacements(nextPuzzle, state.boardLayout);
       const validation = validateSolution(placements, nextPuzzle.referencePolygons);
       return {
         ...state,
@@ -234,6 +239,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         activeHint: null,
         hintsUsedCount: 0,
         physicalRevealedCount: 0,
+      };
+    }
+
+    case 'SET_BOARD_LAYOUT': {
+      if (action.layout === state.boardLayout) return state;
+      if (!action.restage) {
+        return { ...state, boardLayout: action.layout };
+      }
+      const placements = createInitialBoardPlacements(puzzle, action.layout);
+      const validation = validateSolution(placements, puzzle.referencePolygons);
+      return {
+        ...state,
+        boardLayout: action.layout,
+        placements,
+        selectedPieceId: null,
+        lastSnapPoint: null,
+        validation,
       };
     }
 
@@ -387,7 +409,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'RESET_BOARD': {
-      const placements = createInitialBoardPlacements(puzzle);
+      const placements = createInitialBoardPlacements(puzzle, state.boardLayout);
       const validation = validateSolution(placements, puzzle.referencePolygons);
       return {
         ...state,

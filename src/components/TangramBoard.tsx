@@ -4,6 +4,7 @@ import {
   getPieceWorldPolygon,
   normalizeAngleDeg,
   polygonBounds,
+  type BoardLayoutMode,
   type CompiledPuzzle,
   type PieceColorMap,
   type PieceHint,
@@ -15,6 +16,7 @@ import {
 
 interface TangramBoardProps {
   readonly puzzle: CompiledPuzzle;
+  readonly boardLayout: BoardLayoutMode;
   readonly placements: readonly PiecePlacement[];
   readonly pieceColors: PieceColorMap;
   readonly selectedPieceId: PieceId | null;
@@ -58,6 +60,7 @@ function polygonToSvgPoints(vertices: readonly Vec2[]): string {
 
 export function TangramBoard({
   puzzle,
+  boardLayout,
   placements,
   pieceColors,
   selectedPieceId,
@@ -72,10 +75,31 @@ export function TangramBoard({
 }: TangramBoardProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragMode | null>(null);
+  const activeTouchesRef = useRef<Map<number, Vec2>>(new Map());
+  const pinchStartRef = useRef<{
+    readonly pieceId: PieceId;
+    readonly startTouchAngleDeg: number;
+    readonly startPieceAngleDeg: number;
+    readonly centerX: number;
+    readonly centerY: number;
+  } | null>(null);
   const [draggingPieceId, setDraggingPieceId] = useState<PieceId | null>(null);
 
-  // Compute responsive viewBox ensuring the silhouette and left/right staging areas fit cleanly.
+  // Compute responsive viewBox: landscape puts pieces left/right; portrait puts pieces below silhouette
+  // so every piece is ~65% larger and far easier to grab on phones.
   const viewBox = useMemo(() => {
+    if (boardLayout === 'portrait') {
+      const halfW = Math.max(puzzle.bounds.width / 2 + 0.9, 5.1);
+      const minY = Math.min(puzzle.bounds.minY - 0.85, -3.4);
+      const maxY = Math.max(puzzle.bounds.maxY, 2.2) + 6.1;
+      return {
+        x: -halfW,
+        y: minY,
+        width: halfW * 2,
+        height: maxY - minY,
+      };
+    }
+
     const halfW = Math.max(puzzle.bounds.width / 2 + 5.3, 8.2);
     const halfH = Math.max(puzzle.bounds.height / 2 + 2.4, 5.4);
     return {
@@ -84,7 +108,7 @@ export function TangramBoard({
       width: halfW * 2,
       height: halfH * 2,
     };
-  }, [puzzle.bounds]);
+  }, [boardLayout, puzzle.bounds]);
 
   const clientToSvg = useCallback((clientX: number, clientY: number): Vec2 | null => {
     const svg = svgRef.current;
@@ -114,6 +138,10 @@ export function TangramBoard({
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     event.stopPropagation();
 
+    if (event.pointerType === 'touch') {
+      activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+
     const point = clientToSvg(event.clientX, event.clientY);
     if (!point) return;
 
@@ -137,6 +165,10 @@ export function TangramBoard({
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     event.stopPropagation();
 
+    if (event.pointerType === 'touch') {
+      activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+
     const point = clientToSvg(event.clientX, event.clientY);
     if (!point) return;
 
@@ -157,7 +189,62 @@ export function TangramBoard({
     };
   };
 
+  const handleSvgPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === 'touch') {
+      activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      // Start two-finger twist-to-rotate whenever a second finger touches the board with a piece selected
+      if (activeTouchesRef.current.size === 2 && selectedPieceId) {
+        const selected = placements.find((p) => p.pieceId === selectedPieceId);
+        if (selected) {
+          const pts = [...activeTouchesRef.current.values()];
+          const a = pts[0]!;
+          const b = pts[1]!;
+          const angleDeg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+          dragRef.current = null;
+          pinchStartRef.current = {
+            pieceId: selected.pieceId,
+            startTouchAngleDeg: angleDeg,
+            startPieceAngleDeg: selected.rotationDeg,
+            centerX: selected.x,
+            centerY: selected.y,
+          };
+          return;
+        }
+      }
+    }
+
+    if (event.target === svgRef.current || (event.target as Element).hasAttribute('data-board-bg')) {
+      onSelectPiece(null);
+    }
+  };
+
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === 'touch' && activeTouchesRef.current.has(event.pointerId)) {
+      activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pinchStartRef.current && activeTouchesRef.current.size === 2) {
+        const pts = [...activeTouchesRef.current.values()];
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const currentTouchAngleDeg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+        const rawAngle =
+          pinchStartRef.current.startPieceAngleDeg +
+          (currentTouchAngleDeg - pinchStartRef.current.startTouchAngleDeg);
+        const snappedAngle = normalizeAngleDeg(
+          Math.round(rawAngle / rotationStepDeg) * rotationStepDeg,
+        );
+        onUpdatePiece(
+          pinchStartRef.current.pieceId,
+          pinchStartRef.current.centerX,
+          pinchStartRef.current.centerY,
+          snappedAngle,
+          false,
+        );
+        return;
+      }
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
 
@@ -182,6 +269,13 @@ export function TangramBoard({
   };
 
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === 'touch') {
+      activeTouchesRef.current.delete(event.pointerId);
+      if (activeTouchesRef.current.size < 2) {
+        pinchStartRef.current = null;
+      }
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
@@ -228,11 +322,7 @@ export function TangramBoard({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onPointerDown={(e) => {
-          if (e.target === svgRef.current || (e.target as Element).hasAttribute('data-board-bg')) {
-            onSelectPiece(null);
-          }
-        }}
+        onPointerDown={handleSvgPointerDown}
         role="application"
         aria-label={`Tangram puzzle board: ${puzzle.name}`}
       >
@@ -394,11 +484,11 @@ export function TangramBoard({
               aria-valuemax={359}
               aria-valuenow={Math.round(selectedPlacement.rotationDeg)}
             >
-              <circle cx={rotateHandlePos.x} cy={rotateHandlePos.y} r="0.34" fill="transparent" />
+              <circle cx={rotateHandlePos.x} cy={rotateHandlePos.y} r="0.52" fill="transparent" />
               <circle
                 cx={rotateHandlePos.x}
                 cy={rotateHandlePos.y}
-                r="0.2"
+                r={boardLayout === 'portrait' ? '0.25' : '0.2'}
                 className="rotation-knob"
               />
               <path

@@ -88,15 +88,17 @@ describe('puzzle catalog integrity', () => {
         expect(solved.coverageRatio).toBeCloseTo(1, 6);
         expect(solved.totalOverlapArea).toBeLessThan(1e-6);
 
-        const initial = createInitialBoardPlacements(puzzle);
-        const initialPolys = initial.map(getPieceWorldPolygon);
-        for (let i = 0; i < initialPolys.length; i++) {
-          for (let j = i + 1; j < initialPolys.length; j++) {
-            expect(convexIntersectionArea(initialPolys[i]!, initialPolys[j]!)).toBeLessThan(1e-4);
+        for (const layout of ['landscape', 'portrait'] as const) {
+          const initial = createInitialBoardPlacements(puzzle, layout);
+          const initialPolys = initial.map(getPieceWorldPolygon);
+          for (let i = 0; i < initialPolys.length; i++) {
+            for (let j = i + 1; j < initialPolys.length; j++) {
+              expect(convexIntersectionArea(initialPolys[i]!, initialPolys[j]!)).toBeLessThan(1e-4);
+            }
           }
+          const initialValidation = validateSolution(initial, puzzle.referencePolygons);
+          expect(initialValidation.isSolved).toBe(false);
         }
-        const initialValidation = validateSolution(initial, puzzle.referencePolygons);
-        expect(initialValidation.isSolved).toBe(false);
       });
     });
   }

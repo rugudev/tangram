@@ -392,11 +392,32 @@ export function getPuzzleById(id: string): CompiledPuzzle | undefined {
   return PUZZLE_CATALOG.find((puzzle) => puzzle.id === id);
 }
 
+export type BoardLayoutMode = 'landscape' | 'portrait';
+
 /**
  * Generates a neat, non-overlapping starting layout of the 7 pieces arranged
- * around the left and right staging margins beside the puzzle silhouette.
+ * either in left/right staging margins (desktop landscape) or in a compact
+ * two-row tray directly below the silhouette (mobile portrait) for larger touch targets.
  */
-export function createInitialBoardPlacements(puzzle: CompiledPuzzle): PiecePlacement[] {
+export function createInitialBoardPlacements(
+  puzzle: CompiledPuzzle,
+  layout: BoardLayoutMode = 'landscape',
+): PiecePlacement[] {
+  if (layout === 'portrait') {
+    const baseY = Math.max(puzzle.bounds.maxY, 2.2) + 0.7;
+    return [
+      // Row 1: Two large triangles side-by-side
+      { pieceId: 'large-triangle-1', x: -2.45, y: baseY + 1.15, rotationDeg: 0, flipped: false },
+      { pieceId: 'large-triangle-2', x: 2.45, y: baseY + 1.85, rotationDeg: 180, flipped: false },
+      // Row 2: Five smaller pieces neatly spaced across the width
+      { pieceId: 'medium-triangle', x: -3.2, y: baseY + 4.15, rotationDeg: 0, flipped: false },
+      { pieceId: 'square', x: -1.45, y: baseY + 3.9, rotationDeg: 45, flipped: false },
+      { pieceId: 'parallelogram', x: 0.95, y: baseY + 3.65, rotationDeg: 90, flipped: false },
+      { pieceId: 'small-triangle-1', x: 3.55, y: baseY + 3.5, rotationDeg: 0, flipped: false },
+      { pieceId: 'small-triangle-2', x: 3.55, y: baseY + 4.6, rotationDeg: 180, flipped: false },
+    ];
+  }
+
   const halfW = Math.max(puzzle.bounds.width / 2, 2.5);
   const leftX = -halfW - 2.6;
   const rightX = halfW + 2.6;
