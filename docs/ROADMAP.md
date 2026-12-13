@@ -32,9 +32,8 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Pure client-side computer vision pipeline (`src/core/vision/`): optional 4-corner perspective homography, lighting-gradient-resistant CIE Lab tabletop segmentation, morphological seam sealing, and rotation/scale/translation/mirror-invariant silhouette IoU matching.
 - Live alignment overlay (detected mask tint + aligned target puzzle silhouette), sensitivity slider, and one-tap verified completion logging.
 
-## Phase 6: Android Application *(Next)*
-- Evaluate Capacitor (wrapping the web app + native camera plugins) vs. React Native vs. native Kotlin based on Phase 5 camera/CV performance and UX findings.
-- Reuse `src/core/` domain logic and puzzle catalog.
-- Mobile-tuned gestures (multi-touch rotation, haptic feedback on snap, streamlined camera workflow).
+---
 
-*(Optional user accounts and cloud sync are intentionally out of scope for now; the platform remains local-first with zero registration required.)*
+### Deferred / Out of Scope
+- **Optional user accounts & cloud sync:** Deferred — the platform remains local-first with zero registration required.
+- **Dedicated Android application:** Dropped — the responsive web application (with touch controls, native mobile camera capture, and local persistence) serves both desktop and mobile browser users directly without requiring app installation.

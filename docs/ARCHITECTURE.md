@@ -25,7 +25,7 @@ Both experiences share the exact same **canonical Tangram domain**:
 | **Silhouette Rendering & STL Contours** | Rendering 7 adjacent reference polygons directly causes hairline SVG anti-aliasing seams and cannot drive clean 3D extrusion for STL trays. | Derive the exact outer boundary (and any interior hole loops) of the silhouette by planar edge cancellation across the interior-disjoint reference pieces. |
 | **Parametric STL Export (Phase 4)** | Physical Tangram sets vary in base unit size (e.g., 80mm–150mm square), piece thickness, and printer clearance tolerances (0.2–0.5mm). | Because silhouette boundaries are exact closed 2D polygon rings in canonical units, scaling to millimeters, applying outward polygon offset for clearance, and extruding watertight triangle meshes (binary STL) can run entirely client-side. |
 | **Photo-Based Verification (Phase 5)** | Camera perspective distortion, shadows, varying table backgrounds, and custom piece colors make naive color segmentation brittle. | Focus on silhouette contour extraction + perspective rectification (homography) + rotation/scale-invariant shape matching (e.g., Hu moments / Fourier descriptors / IoU after ICP alignment), potentially backed by OpenCV.js/WASM or a lightweight vision endpoint—evaluated in depth before Phase 5. |
-| **Future Android Portability (Phase 7)** | Reimplementing geometry, snapping, validation, and puzzle catalogs in another language increases maintenance cost and risks divergence. | Keep `src/core/` strictly pure TypeScript with zero browser/DOM/React imports. This supports direct reuse via Capacitor/React Native/WebView or clean 1:1 porting to Kotlin without premature monorepo overhead. |
+| **Core Portability & Maintainability** | Coupling geometric math, validation, hints, STL generation, or computer vision to React/DOM makes testing harder and limits reuse. | Keep `src/core/` strictly pure TypeScript with zero browser/DOM/React imports, making all domain engines independently testable and portable. |
 
 ---
 
@@ -34,7 +34,7 @@ Both experiences share the exact same **canonical Tangram domain**:
 ### ADR-001: Single Vite + React + TypeScript App with Strict `src/core` Boundary
 - **Decision**: Use a single Vite + React + TypeScript repository with an explicit internal boundary: `src/core/` contains all geometry, Tangram piece models, snapping, validation, and puzzle data with **zero React/DOM/browser dependencies**; `src/state/` and `src/components/` handle presentation and interaction.
 - **Alternatives Considered**:
-  - *Turborepo / pnpm workspace monorepo from Day 1*: Rejected as premature complexity for Phase 1; `src/core/` can be extracted into a standalone package in minutes if/when a backend (Phase 6) or React Native app (Phase 7) needs it.
+  - *Turborepo / pnpm workspace monorepo from Day 1*: Rejected as premature complexity; `src/core/` can be extracted into a standalone package at any time if ever needed.
   - *Vanilla TypeScript without React*: Viable for Phase 1, but upcoming phases introduce rich UI state (puzzle browser/filters, theme editor, STL parameter controls, photo upload/review, account sync) where React improves clarity and maintainability.
 - **Consequences**: Fast local iteration, zero monorepo tooling friction, while preserving full portability of domain logic.
 

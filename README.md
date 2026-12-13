@@ -25,12 +25,11 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
 - [x] **Phase 4: Physical Tangram Experience & Parametric STL Export** *(Completed)*
   - Dedicated **Physical Mode** (`Digital` | `Physical` header switcher, persisted locally) with silhouette reference, millimeter dimensions, progressive theme-colored piece reveals, and physical completion tracking.
   - Client-side parametric binary STL generator (`src/core/stl/`) with **Recessed Tray**, **Flat Stencil**, and **7-Piece Set** styles, plus a lazy-loaded interactive **Three.js 3D preview** and one-click `.stl` download.
-- [x] **Phase 5: Photo-Based Solution Verification** *(Completed — awaiting review)*
+- [x] **Phase 5: Photo-Based Solution Verification** *(Completed)*
   - Works directly on phones (Android Chrome / iOS Safari) and desktop via both native camera/gallery capture (`capture="environment"`) and live rear-camera viewfinder (`getUserMedia`).
   - Pure on-device computer vision pipeline (`src/core/vision/`): 4-corner perspective rectification, 4-corner bilinear CIE Lab background model (resistant to uneven lighting & shadows), morphological inter-piece seam closing, and rotation/scale/translation/mirror-invariant silhouette IoU matching (handles any piece colors & alternative valid tilings).
   - Live alignment overlay canvas, sensitivity slider, interactive corner straightener, and one-tap verified physical solve logging.
   - 103 automated tests passing via Vitest (including 6 synthetic multi-condition photo verification tests).
-- [ ] **Phase 6: Android Application** *(Next)*
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full phased roadmap and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical analysis and Architectural Decision Records (ADRs).
 
@@ -96,9 +95,8 @@ src/
   styles/               # Responsive styling and design tokens
 ```
 
-## Known Phase 5 Limitations
+## Known Limitations
 
 - Photo verification relies on reasonable contrast between your Tangram pieces and the table surface; heavily patterned tablecloths or pieces matching the table color may require nudging the **Background Sensitivity** slider or placing a plain sheet of paper underneath.
-- Live `getUserMedia` camera preview requires HTTPS (or `localhost`); over plain HTTP LAN dev URLs, use the built-in **Take / Choose Photo** button, which opens the phone's native camera everywhere.
-- Progress, custom themes, mode choice, and STL settings are stored locally in the browser (`localStorage`), with no backend required.
-- Dedicated Android packaging and mobile-native polish arrive in Phase 6.
+- Live `getUserMedia` camera preview requires HTTPS (or `localhost`); over plain HTTP LAN dev URLs (`npm run dev -- --host`), use the built-in **Take / Choose Photo** button, which opens the phone's native camera everywhere.
+- Progress, custom themes, mode choice, and STL settings are stored locally in the browser (`localStorage`), with no backend or account required.
