@@ -23,8 +23,7 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
 - [ ] **Phase 3: Progressive Hint System** *(Next)*
 - [ ] **Phase 4: Physical Tangram Experience & Parametric STL Export**
 - [ ] **Phase 5: Photo-Based Solution Verification**
-- [ ] **Phase 6: Optional Accounts & Cloud Synchronization**
-- [ ] **Phase 7: Android Application**
+- [ ] **Phase 6: Android Application**
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full phased roadmap and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical analysis and Architectural Decision Records (ADRs).
 
@@ -86,6 +85,6 @@ src/
 
 ## Known Phase 2 Limitations
 
-- Progress and custom themes are stored locally in the browser (`localStorage`); cross-device synchronization arrives in Phase 6.
+- Progress and custom themes are stored locally in the browser (`localStorage`), with no backend required.
 - No progressive hints yet (Phase 3), physical-only solving mode or parametric STL export (Phase 4), or photo-based verification (Phase 5).
 - Single-touch drag + rotation handle works on mobile; two-finger pinch/twist rotation is deferred to mobile polish.

@@ -29,15 +29,12 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 
 ## Phase 5: Photo-Based Solution Verification
 - Camera capture (`getUserMedia` / mobile file input) and image upload flow.
-- Client-side (or optional server-assisted) computer vision pipeline: background/table separation, perspective correction, silhouette extraction, and rotation/scale-invariant geometric matching against the target puzzle.
+- Client-side computer vision pipeline: background/table separation, perspective correction, silhouette extraction, and rotation/scale-invariant geometric matching against the target puzzle.
 - Visual overlay showing detected shape vs. target silhouette with confidence feedback.
 
-## Phase 6: Optional Accounts & Cloud Synchronization
-- Optional authentication (no forced sign-up; anonymous local play always works).
-- Sync completed puzzles, timestamps, custom color themes, and photo proof gallery across devices.
-- Backend storage abstraction preserving the client repository interfaces introduced in Phase 2.
-
-## Phase 7: Android Application
+## Phase 6: Android Application
 - Evaluate Capacitor (wrapping the web app + native camera plugins) vs. React Native vs. native Kotlin based on Phase 5 camera/CV performance and UX findings.
 - Reuse `src/core/` domain logic and puzzle catalog.
 - Mobile-tuned gestures (multi-touch rotation, haptic feedback on snap, streamlined camera workflow).
+
+*(Optional user accounts and cloud sync are intentionally out of scope for now; the platform remains local-first with zero registration required.)*

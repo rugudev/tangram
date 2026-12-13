@@ -70,8 +70,8 @@ Both experiences share the exact same **canonical Tangram domain**:
 ### ADR-006: Testing Strategy
 - **Decision**: Use Vitest for automated unit and invariant tests covering geometry primitives, transformations, silhouette union extraction, snapping, solution validation (including alternative tilings and edge cases), and structural integrity of every puzzle in the catalog.
 
-### ADR-007: Local Persistence Behind a Versioned Repository Abstraction (Phase 2)
-- **Decision**: Persist puzzle completions, custom Tangram themes, active theme ID, and user preferences (`snapEnabled`, `rotationStepDeg`, `lastPuzzleId`) in browser `localStorage` via a versioned `UserDataRepository` interface (`src/storage/userDataStore.ts`) accepting an injected `KeyValueStorage`.
+### ADR-007: Local-First Persistence Behind a Versioned Storage Module (Phase 2)
+- **Decision**: Persist puzzle completions, custom Tangram themes, active theme ID, and user preferences (`snapEnabled`, `rotationStepDeg`, `lastPuzzleId`) locally in browser `localStorage` via a versioned `UserDataRepository` (`src/storage/userDataStore.ts`) accepting an injected `KeyValueStorage`.
 - **Theme Editing Trade-off**: Built-in presets (`Studio Classic`, `Natural Wood`, `Rainbow Set`, `Nordic Pastel`, `Monochrome Slate`) remain immutable; editing any piece color while a built-in preset is active automatically forks it into a new editable custom theme so users never encounter a read-only dead end.
-- **Rationale**: Keeps `src/core/` completely free of browser storage globals, makes persistence resilience testable in Node with an in-memory adapter, and provides a clean swap/sync seam for Phase 6 optional user accounts.
+- **Rationale**: Keeps `src/core/` free of browser storage globals, keeps the app fully local-first with zero backend complexity, and makes persistence resilience easy to test in Node with an in-memory adapter.
 
