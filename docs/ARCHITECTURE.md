@@ -83,4 +83,13 @@ Both experiences share the exact same **canonical Tangram domain**:
   3. **Optional Level 3 (Place Piece)**: Explicit user-triggered snap of that single piece into place.
 - **Trade-off**: Pre-enumerating dihedral symmetries plus explicit non-symmetric alternatives is deterministic, instantaneous (<1 ms), and 100% pure TypeScript. Truly exotic, non-enumerated alternative partial tilings could still be solved freely (the validator accepts *all* geometric tilings), though hints will steer toward the closest known valid solution.
 
+### ADR-009: Client-Side Parametric Binary STL Generation (Phase 4)
+- **Decision**: Generate slicer-ready little-endian binary STL meshes entirely client-side in pure TypeScript (`src/core/stl/polygonOps.ts`, `src/core/stl/stlGenerator.ts`) with zero external CAD or geometry libraries.
+- **Geometry Pipeline**:
+  1. Convert the puzzle's merged silhouette contour rings from SVG Y-down to 3D-printer build-plate Y-up coordinates scaled by `baseSquareSizeMm / 4`.
+  2. Apply outward mitered polygon offsetting (`clearanceMm >= 0.05 mm`) with miter-limit beveling, then run a 2D planar union (with outward-normal winding probes) so pinch-point contacts and enclosed courtyards fuse cleanly into non-self-intersecting outer and hole rings.
+  3. Triangulate horizontal caps (outer box minus pockets, pocket floors minus interior islands) via Eberly hole bridging + ear-clipping using shared bit-identical vertex coordinates with vertical extrusion walls.
+- **Verification**: Automated Vitest half-edge manifoldness and signed-volume tests verify every puzzle (`TG-001`–`TG-015`) across `tray`, `stencil`, and `pieces` export styles has 0 duplicate edges, 0 unmatched edges (strictly watertight 2-manifold), and exact positive volume.
+
+
 

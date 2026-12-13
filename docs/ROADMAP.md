@@ -21,13 +21,13 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Board-aware hint selection that respects pieces the player has already placed cleanly inside the silhouette.
 - Multi-solution support via automatic $D_4$ symmetry expansion, explicit non-symmetric alternative tilings, and congruent piece-swap matching (`LT1↔LT2`, `ST1↔ST2`).
 
-## Phase 4: Physical Tangram Experience & Parametric STL Export *(Next)*
-- Dedicated Physical Mode: clean reference view, timer/completion toggle, physical set theme preview, no forced digital solving.
-- Client-side parametric binary STL generator for 3D-printable puzzle boards/trays and piece templates.
-- Configurable physical parameters: base square size (mm), piece thickness, base plate thickness, border wall width, and XY printing clearance/tolerance.
-- Interactive 2D/3D dimension preview before download.
+## Phase 4: Physical Tangram Experience & Parametric STL Export *(Completed)*
+- Dedicated **Physical Mode** toggle (`Digital` | `Physical`, persisted locally): distraction-free reference silhouette with millimeter size readout, theme-colored progressive piece reveals (0–7), and physical completion tracking.
+- Client-side parametric binary STL generator (`src/core/stl/`) supporting **Recessed Puzzle Trays**, **Flat Stencil Frames**, and a printable **7-Piece Tangram Set**.
+- Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with live 2D blueprint preview and instant download.
+- Strict 2-manifold watertightness & volume tests across all 15 puzzles.
 
-## Phase 5: Photo-Based Solution Verification
+## Phase 5: Photo-Based Solution Verification *(Next)*
 - Camera capture (`getUserMedia` / mobile file input) and image upload flow.
 - Client-side computer vision pipeline: background/table separation, perspective correction, silhouette extraction, and rotation/scale-invariant geometric matching against the target puzzle.
 - Visual overlay showing detected shape vs. target silhouette with confidence feedback.
