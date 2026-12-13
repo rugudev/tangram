@@ -16,12 +16,12 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Local progress and preference persistence (`localStorage` behind `UserDataRepository` for future sync).
 - Customizable Tangram piece colors with 5 built-in presets, interactive 7-piece color studio, single-color set helper, and persistent multi-set custom themes.
 
-## Phase 3: Progressive Hint System *(Next)*
-- Multi-level hints (e.g., highlight a target region -> reveal ghost outline of a single next piece -> place a piece).
-- Context-aware hint selection that respects pieces the player has already placed correctly.
-- Support for puzzles with multiple valid solutions (matching against known valid tilings or finding compatible placements for the remaining uncovered silhouette).
+## Phase 3: Progressive Hint System *(Completed)*
+- Multi-level progressive hints: Level 1 region nudge -> Level 2 exact color-tinted ghost outline (+ flip guidance for chiral parallelogram) -> optional single-piece placement.
+- Board-aware hint selection that respects pieces the player has already placed cleanly inside the silhouette.
+- Multi-solution support via automatic $D_4$ symmetry expansion, explicit non-symmetric alternative tilings, and congruent piece-swap matching (`LT1↔LT2`, `ST1↔ST2`).
 
-## Phase 4: Physical Tangram Experience & Parametric STL Export
+## Phase 4: Physical Tangram Experience & Parametric STL Export *(Next)*
 - Dedicated Physical Mode: clean reference view, timer/completion toggle, physical set theme preview, no forced digital solving.
 - Client-side parametric binary STL generator for 3D-printable puzzle boards/trays and piece templates.
 - Configurable physical parameters: base square size (mm), piece thickness, base plate thickness, border wall width, and XY printing clearance/tolerance.

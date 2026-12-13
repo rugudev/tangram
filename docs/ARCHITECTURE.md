@@ -75,3 +75,12 @@ Both experiences share the exact same **canonical Tangram domain**:
 - **Theme Editing Trade-off**: Built-in presets (`Studio Classic`, `Natural Wood`, `Rainbow Set`, `Nordic Pastel`, `Monochrome Slate`) remain immutable; editing any piece color while a built-in preset is active automatically forks it into a new editable custom theme so users never encounter a read-only dead end.
 - **Rationale**: Keeps `src/core/` free of browser storage globals, keeps the app fully local-first with zero backend complexity, and makes persistence resilience easy to test in Node with an in-memory adapter.
 
+### ADR-008: Multi-Solution Progressive Hint Engine (Phase 3)
+- **Decision**: Expand each puzzle's seed solution(s) (`referenceSolution` + optional `alternativeSolutions`) across all 8 $D_4$ dihedral symmetries at puzzle compilation time, validating and geometrically deduplicating them into `puzzle.validSolutions` (`src/core/puzzles/solutions.ts`).
+- **Board-Aware Matching**: When computing a hint (`src/core/hints/hintEngine.ts`), score every `(validSolution, congruentPieceAssignment)` pair using exact convex-polygon Intersection-over-Union (IoU) against the player's current placements. Select the valid solution most compatible with what the player has already placed inside the silhouette, then guide one unplaced piece progressively:
+  1. **Level 1 (Region Nudge)**: Highlights the target piece and a soft region beacon without spoiling exact orientation.
+  2. **Level 2 (Ghost Outline)**: Reveals the exact color-tinted dashed polygon and flags when the chiral parallelogram requires flipping.
+  3. **Optional Level 3 (Place Piece)**: Explicit user-triggered snap of that single piece into place.
+- **Trade-off**: Pre-enumerating dihedral symmetries plus explicit non-symmetric alternatives is deterministic, instantaneous (<1 ms), and 100% pure TypeScript. Truly exotic, non-enumerated alternative partial tilings could still be solved freely (the validator accepts *all* geometric tilings), though hints will steer toward the closest known valid solution.
+
+
