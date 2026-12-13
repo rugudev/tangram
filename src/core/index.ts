@@ -7,3 +7,4 @@ export * from './validation/validator';
 export * from './puzzles/types';
 export * from './puzzles/library';
 export * from './puzzles/catalog';
+export * from './themes/themes';
