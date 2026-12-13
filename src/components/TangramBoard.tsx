@@ -6,6 +6,7 @@ import {
   polygonBounds,
   type CompiledPuzzle,
   type PieceColorMap,
+  type PieceHint,
   type PieceId,
   type PiecePlacement,
   type ValidationResult,
@@ -17,6 +18,7 @@ interface TangramBoardProps {
   readonly placements: readonly PiecePlacement[];
   readonly pieceColors: PieceColorMap;
   readonly selectedPieceId: PieceId | null;
+  readonly activeHint: PieceHint | null;
   readonly rotationStepDeg: 15 | 45;
   readonly lastSnapPoint: Vec2 | null;
   readonly validation: ValidationResult;
@@ -59,6 +61,7 @@ export function TangramBoard({
   placements,
   pieceColors,
   selectedPieceId,
+  activeHint,
   rotationStepDeg,
   lastSnapPoint,
   validation,
@@ -270,6 +273,41 @@ export function TangramBoard({
           />
         </g>
 
+        {/* Progressive Hint Overlay (Level 1: region beacon, Level 2: exact ghost outline) */}
+        {activeHint && !validation.isSolved && (
+          <g className="hint-layer" pointerEvents="none">
+            {activeHint.level === 1 ? (
+              <g className="hint-region-beacon">
+                <circle
+                  cx={activeHint.regionCenter.x}
+                  cy={activeHint.regionCenter.y}
+                  r={activeHint.regionRadius}
+                  fill={pieceColors[activeHint.pieceId]}
+                  className="hint-region-fill"
+                />
+                <circle
+                  cx={activeHint.regionCenter.x}
+                  cy={activeHint.regionCenter.y}
+                  r={activeHint.regionRadius}
+                  className="hint-region-ring"
+                />
+                <circle
+                  cx={activeHint.regionCenter.x}
+                  cy={activeHint.regionCenter.y}
+                  r="0.11"
+                  className="hint-region-center"
+                />
+              </g>
+            ) : (
+              <polygon
+                points={polygonToSvgPoints(activeHint.targetPolygon)}
+                fill={pieceColors[activeHint.pieceId]}
+                className="hint-ghost-polygon"
+              />
+            )}
+          </g>
+        )}
+
         {/* The 7 interactive Tangram pieces */}
         <g className="pieces-layer">
           {placements.map((placement) => {
@@ -278,6 +316,7 @@ export function TangramBoard({
             const isSelected = placement.pieceId === selectedPieceId;
             const isDragging = placement.pieceId === draggingPieceId;
             const isOverlapping = overlappingPieceIds.has(placement.pieceId);
+            const isHinted = activeHint?.pieceId === placement.pieceId;
 
             return (
               <g
@@ -287,6 +326,7 @@ export function TangramBoard({
                   isSelected ? 'selected' : '',
                   isDragging ? 'dragging' : '',
                   isOverlapping ? 'overlapping' : '',
+                  isHinted ? 'hinted' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}

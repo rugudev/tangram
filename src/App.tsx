@@ -108,6 +108,13 @@ export function App() {
             dispatch({ type: 'FLIP_SELECTED' });
           }
           break;
+        case 'h':
+        case 'H':
+          if (!event.metaKey && !event.ctrlKey) {
+            event.preventDefault();
+            dispatch({ type: 'REQUEST_HINT' });
+          }
+          break;
         case 'r':
         case 'R':
           if (!event.metaKey && !event.ctrlKey) {
@@ -116,14 +123,18 @@ export function App() {
           }
           break;
         case 'Escape':
-          dispatch({ type: 'SELECT_PIECE', pieceId: null });
+          if (state.activeHint) {
+            dispatch({ type: 'DISMISS_HINT' });
+          } else {
+            dispatch({ type: 'SELECT_PIECE', pieceId: null });
+          }
           break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isThemeStudioOpen, state.rotationStepDeg, state.selectedPieceId]);
+  }, [isThemeStudioOpen, state.rotationStepDeg, state.selectedPieceId, state.activeHint]);
 
   const coveragePercent = Math.round(state.validation.coverageRatio * 100);
   const hasOverlap = state.validation.overlappingPairs.length > 0;
@@ -210,6 +221,7 @@ export function App() {
               placements={state.placements}
               pieceColors={activeTheme.colors}
               selectedPieceId={state.selectedPieceId}
+              activeHint={state.activeHint}
               rotationStepDeg={state.rotationStepDeg}
               lastSnapPoint={state.lastSnapPoint}
               validation={state.validation}
@@ -223,13 +235,68 @@ export function App() {
               onClearSnapIndicator={() => dispatch({ type: 'CLEAR_SNAP_INDICATOR' })}
             />
 
+            {state.activeHint && !state.validation.isSolved && (
+              <div className="hint-banner" role="status" aria-live="polite">
+                <div className="hint-banner-info">
+                  <span
+                    className="piece-swatch"
+                    style={{ backgroundColor: activeTheme.colors[state.activeHint.pieceId] }}
+                    aria-hidden="true"
+                  />
+                  <div className="hint-banner-copy">
+                    <strong>
+                      Hint {state.activeHint.level}/2 · {state.activeHint.pieceLabel}
+                    </strong>
+                    <span>
+                      {state.activeHint.level === 1
+                        ? 'Try moving this piece into the highlighted region.'
+                        : 'Align this piece with the dashed outline.'}
+                      {state.activeHint.needsFlip ? ' Flip needed (F).' : ''}
+                    </span>
+                  </div>
+                </div>
+                <div className="hint-banner-actions">
+                  {state.activeHint.level === 1 ? (
+                    <button
+                      type="button"
+                      className="btn btn-hint"
+                      onClick={() => dispatch({ type: 'REQUEST_HINT' })}
+                    >
+                      Show Exact Outline
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-hint"
+                      onClick={() => dispatch({ type: 'APPLY_HINT_PLACEMENT' })}
+                    >
+                      Place Piece
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => dispatch({ type: 'DISMISS_HINT' })}
+                    aria-label="Dismiss hint"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+
             {state.validation.isSolved && (
               <div className="victory-banner" role="alert">
                 <div className="victory-text">
                   <strong>
                     Solved: {activePuzzle.code} {activePuzzle.name}!
                   </strong>
-                  <span>Progress saved locally · All 7 pieces fit cleanly with zero overlap.</span>
+                  <span>
+                    Progress saved locally ·{' '}
+                    {state.hintsUsedCount === 0
+                      ? 'Solved without hints!'
+                      : `Solved using ${state.hintsUsedCount} hint step${state.hintsUsedCount === 1 ? '' : 's'}.`}
+                  </span>
                 </div>
                 <div className="victory-actions">
                   <button
@@ -256,16 +323,20 @@ export function App() {
             pieceColors={activeTheme.colors}
             rotationStepDeg={state.rotationStepDeg}
             snapEnabled={state.snapEnabled}
+            activeHint={state.activeHint}
+            isSolved={state.validation.isSolved}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
             onFlip={() => dispatch({ type: 'FLIP_SELECTED' })}
             onToggleSnap={() => dispatch({ type: 'TOGGLE_SNAP' })}
             onSetRotationStep={(stepDeg) => dispatch({ type: 'SET_ROTATION_STEP', stepDeg })}
+            onRequestHint={() => dispatch({ type: 'REQUEST_HINT' })}
             onReset={() => dispatch({ type: 'RESET_BOARD' })}
           />
 
           <p className="shortcuts-hint">
             Tip: Drag pieces to move · Double-click or use the ring handle to rotate · Keys:{' '}
-            <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>F</kbd> flip, <kbd>R</kbd> reset
+            <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>F</kbd> flip, <kbd>H</kbd> hint, <kbd>R</kbd>{' '}
+            reset
           </p>
         </section>
       </main>

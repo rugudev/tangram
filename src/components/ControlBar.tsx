@@ -1,6 +1,7 @@
 import {
   getPieceDefinition,
   type PieceColorMap,
+  type PieceHint,
   type PiecePlacement,
 } from '../core';
 
@@ -9,10 +10,13 @@ interface ControlBarProps {
   readonly pieceColors: PieceColorMap;
   readonly rotationStepDeg: 15 | 45;
   readonly snapEnabled: boolean;
+  readonly activeHint: PieceHint | null;
+  readonly isSolved: boolean;
   readonly onRotate: (deltaDeg: number) => void;
   readonly onFlip: () => void;
   readonly onToggleSnap: () => void;
   readonly onSetRotationStep: (step: 15 | 45) => void;
+  readonly onRequestHint: () => void;
   readonly onReset: () => void;
 }
 
@@ -21,10 +25,13 @@ export function ControlBar({
   pieceColors,
   rotationStepDeg,
   snapEnabled,
+  activeHint,
+  isSolved,
   onRotate,
   onFlip,
   onToggleSnap,
   onSetRotationStep,
+  onRequestHint,
   onReset,
 }: ControlBarProps) {
   const selectedDef = selectedPlacement ? getPieceDefinition(selectedPlacement.pieceId) : null;
@@ -108,6 +115,20 @@ export function ControlBar({
           title="Toggle magnetic snapping to pieces and outer silhouette boundary"
         >
           Snap: {snapEnabled ? 'On' : 'Off'}
+        </button>
+
+        <button
+          type="button"
+          className={`btn btn-hint ${activeHint ? 'active' : ''}`}
+          disabled={isSolved}
+          onClick={onRequestHint}
+          title="Request a progressive hint for one piece (H)"
+        >
+          {activeHint?.level === 1
+            ? '✦ Reveal Outline'
+            : activeHint?.level === 2
+              ? '✦ Hint Active'
+              : '✦ Hint'}
         </button>
 
         <button
