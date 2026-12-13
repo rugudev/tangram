@@ -2,21 +2,21 @@
 
 Development progresses in incremental, testable phases. Each phase produces a working application and concludes with verification, documentation, and review before starting the next phase.
 
-## Phase 1: Playable Browser-Based MVP *(Current)*
+## Phase 1: Playable Browser-Based MVP *(Completed)*
 - Canonical 7-piece Tangram domain model (`src/core/`) decoupled from React/DOM.
 - Interactive SVG board: drag to move, rotate (handle, buttons, keyboard, 45° / 15° steps), flip (especially for the chiral parallelogram), and non-spoiling magnetic snapping.
 - Exact geometric solution validator supporting interchangeable pieces, symmetries, and alternative valid solutions.
-- Curated collection of verified classic puzzles (e.g., Classic Square, House, Boat, Swan, Cat, Rocket, Twin Peaks).
+- Curated collection of verified classic puzzles.
 - Responsive browser layout with no backend or authentication required.
 - Automated unit and puzzle-integrity test suite (Vitest).
 
-## Phase 2: Puzzle Library, Themes & Local Progress
-- Human-readable unique puzzle identifiers (e.g., `classic-square`, `TG-001`) and difficulty tiers (Beginner, Intermediate, Advanced).
-- Expanded, searchable/filterable puzzle library.
-- Local progress persistence (`localStorage` behind a clean repository interface for future sync).
-- Customizable Tangram piece colors: create, save, rename, and switch between multiple themes matching users' physical sets.
+## Phase 2: Puzzle Library, Themes & Local Progress *(Completed)*
+- Human-readable unique puzzle identifiers (`TG-001`..`TG-015`) and difficulty tiers (Beginner, Intermediate, Advanced).
+- Expanded, searchable/filterable 15-puzzle library with overall and per-difficulty progress breakdown.
+- Local progress and preference persistence (`localStorage` behind `UserDataRepository` for future sync).
+- Customizable Tangram piece colors with 5 built-in presets, interactive 7-piece color studio, single-color set helper, and persistent multi-set custom themes.
 
-## Phase 3: Progressive Hint System
+## Phase 3: Progressive Hint System *(Next)*
 - Multi-level hints (e.g., highlight a target region -> reveal ghost outline of a single next piece -> place a piece).
 - Context-aware hint selection that respects pieces the player has already placed correctly.
 - Support for puzzles with multiple valid solutions (matching against known valid tilings or finding compatible placements for the remaining uncovered silhouette).
