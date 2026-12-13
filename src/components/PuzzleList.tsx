@@ -14,6 +14,8 @@ interface PuzzleListProps {
   readonly completions: CompletionMap;
   readonly onSelectPuzzle: (puzzleId: string) => void;
   readonly onResetProgress: () => void;
+  readonly isMobileDrawer?: boolean;
+  readonly onCloseDrawer?: () => void;
 }
 
 export function PuzzleList({
@@ -22,6 +24,8 @@ export function PuzzleList({
   completions,
   onSelectPuzzle,
   onResetProgress,
+  isMobileDrawer = false,
+  onCloseDrawer,
 }: PuzzleListProps) {
   const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
   const [hideSolved, setHideSolved] = useState(false);
@@ -46,7 +50,11 @@ export function PuzzleList({
   const progressPercent = Math.round(progress.completionRatio * 100);
 
   return (
-    <aside className="puzzle-sidebar" aria-label="Puzzle library">
+    <aside
+      className={`puzzle-sidebar ${isMobileDrawer ? 'in-drawer' : ''}`}
+      aria-label="Puzzle library"
+    >
+      {isMobileDrawer && <div className="sheet-grab-handle" aria-hidden="true" />}
       <div className="sidebar-header">
         <div>
           <h2>Puzzles</h2>
@@ -54,40 +62,51 @@ export function PuzzleList({
             {progress.totalSolved}/{progress.totalPuzzles} solved
           </p>
         </div>
-        {progress.totalSolved > 0 && (
-          <div className="progress-reset-wrap">
-            {confirmReset ? (
-              <div className="confirm-reset-row">
-                <button
-                  type="button"
-                  className="mini-btn danger"
-                  onClick={() => {
-                    onResetProgress();
-                    setConfirmReset(false);
-                  }}
-                >
-                  Reset
-                </button>
+        <div className="sidebar-header-actions">
+          {progress.totalSolved > 0 && (
+            <div className="progress-reset-wrap">
+              {confirmReset ? (
+                <div className="confirm-reset-row">
+                  <button
+                    type="button"
+                    className="mini-btn danger"
+                    onClick={() => {
+                      onResetProgress();
+                      setConfirmReset(false);
+                    }}
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-btn"
+                    onClick={() => setConfirmReset(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   className="mini-btn"
-                  onClick={() => setConfirmReset(false)}
+                  onClick={() => setConfirmReset(true)}
+                  title="Clear locally saved progress"
                 >
-                  Cancel
+                  Clear
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="mini-btn"
-                onClick={() => setConfirmReset(true)}
-                title="Clear locally saved progress"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+          {isMobileDrawer && onCloseDrawer && (
+            <button
+              type="button"
+              className="btn btn-secondary drawer-close-btn"
+              onClick={onCloseDrawer}
+            >
+              Done
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Progress bar */}

@@ -38,7 +38,7 @@ export function ControlBar({
 
   return (
     <div className="control-bar" role="toolbar" aria-label="Piece and board controls">
-      <div className="control-group piece-controls">
+      <div className={`control-group piece-controls ${selectedPlacement ? 'has-selection' : 'no-selection'}`}>
         {selectedDef && selectedPlacement ? (
           <div className="selected-piece-chip">
             <span

@@ -146,24 +146,34 @@ export function PhysicalPuzzleView({
         </div>
 
         <div className="physical-footer-bar">
-          <div className="physical-hint-controls">
+          <div className="physical-primary-mobile-row">
+            <button
+              type="button"
+              className="btn btn-primary physical-verify-cta"
+              onClick={onOpenPhotoVerify}
+            >
+              📷 Verify with Photo
+            </button>
             <button
               type="button"
               className="btn btn-hint"
               disabled={revealedCount >= 7}
               onClick={onRevealOnePiece}
             >
-              ✦ Reveal Piece Hint ({revealedCount}/7)
+              ✦ Hint ({revealedCount}/7)
             </button>
-            {revealedCount < 7 ? (
+          </div>
+
+          <div className="physical-secondary-row">
+            {revealedCount < 7 && (
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={onRevealAllPieces}
               >
-                Show Solution
+                Solution
               </button>
-            ) : null}
+            )}
             {revealedCount > 0 && (
               <button
                 type="button"
@@ -173,24 +183,20 @@ export function PhysicalPuzzleView({
                 Hide Hints
               </button>
             )}
-          </div>
-
-          <div className="physical-solve-controls">
             <button
               type="button"
-              className={`btn ${isSolvedPhysically ? 'btn-toggle active' : 'btn-primary'}`}
+              className={`btn ${isSolvedPhysically ? 'btn-toggle active' : 'btn-secondary'}`}
               onClick={onMarkPhysicalSolved}
             >
               {isSolvedPhysically
-                ? `✓ Solved Physically (×${completionRecord?.physicalSolveCount}) · Log Again`
+                ? `✓ Solved (×${completionRecord?.physicalSolveCount})`
                 : isSolvedAny
-                  ? '✓ Mark Solved Physically'
-                  : '✓ Mark Puzzle Solved'}
+                  ? '✓ Log Physical Solve'
+                  : '✓ Mark Solved'}
             </button>
-
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary physical-next-btn"
               onClick={onSelectNextPuzzle}
             >
               Next: {nextPuzzle.name} →

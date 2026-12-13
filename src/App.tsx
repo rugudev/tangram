@@ -25,13 +25,42 @@ import {
 
 const userDataRepository = createLocalUserDataRepository(getBrowserLocalStorage());
 
+function detectCompactMobile(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth <= 900;
+}
+
 export function App() {
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
   const [state, dispatch] = useReducer(gameReducer, undefined, () =>
-    createInitialGameState(userDataRepository.load()),
+    createInitialGameState(
+      userDataRepository.load(),
+      undefined,
+      detectCompactMobile() ? 'portrait' : 'landscape',
+    ),
   );
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [isMobilePuzzleDrawerOpen, setIsMobilePuzzleDrawerOpen] = useState(false);
+
+  // Track viewport size so phones automatically use portrait piece staging & bottom-sheet puzzle drawer
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)');
+    const handleChange = () => {
+      const mobile = mq.matches;
+      setIsMobileViewport(mobile);
+      if (!mobile) setIsMobilePuzzleDrawerOpen(false);
+      // Restage pieces cleanly if the user hasn't started filling the current puzzle yet
+      dispatch({
+        type: 'SET_BOARD_LAYOUT',
+        layout: mobile ? 'portrait' : 'landscape',
+        restage: state.validation.coverageRatio < 0.08,
+      });
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [state.validation.coverageRatio]);
 
   // Persist completions, custom themes, active theme, mode, and STL preferences locally.
   useEffect(() => {
@@ -62,14 +91,24 @@ export function App() {
     [state.placements, state.selectedPieceId],
   );
 
-  const nextPuzzle = useMemo(() => {
+  const { prevPuzzle, nextPuzzle } = useMemo(() => {
     const idx = PUZZLE_CATALOG.findIndex((p) => p.id === activePuzzle.id);
-    return PUZZLE_CATALOG[(idx + 1) % PUZZLE_CATALOG.length]!;
+    const total = PUZZLE_CATALOG.length;
+    return {
+      prevPuzzle: PUZZLE_CATALOG[(idx - 1 + total) % total]!,
+      nextPuzzle: PUZZLE_CATALOG[(idx + 1) % total]!,
+    };
   }, [activePuzzle.id]);
 
   // Keyboard shortcuts for smooth desktop manipulation (paused in Physical mode or when a modal is open)
   useEffect(() => {
-    if (isThemeStudioOpen || isStlModalOpen || isPhotoModalOpen || state.solveMode !== 'digital') {
+    if (
+      isThemeStudioOpen ||
+      isStlModalOpen ||
+      isPhotoModalOpen ||
+      isMobilePuzzleDrawerOpen ||
+      state.solveMode !== 'digital'
+    ) {
       return;
     }
 
@@ -141,6 +180,7 @@ export function App() {
     isThemeStudioOpen,
     isStlModalOpen,
     isPhotoModalOpen,
+    isMobilePuzzleDrawerOpen,
     state.solveMode,
     state.rotationStepDeg,
     state.selectedPieceId,
@@ -227,7 +267,7 @@ export function App() {
             title="Switch or customize Tangram piece colors"
           >
             <ThemePreviewIcon colors={activeTheme.colors} size={18} />
-            <span>{activeTheme.name}</span>
+            <span className="hide-on-compact-mobile">{activeTheme.name}</span>
           </button>
 
           <button
@@ -236,19 +276,82 @@ export function App() {
             onClick={() => setIsStlModalOpen(true)}
             title="Preview in 3D and export printable STL files"
           >
-            ⬡ 3D Print
+            ⬡ <span className="hide-on-compact-mobile">3D Print</span>
+            <span className="show-on-compact-mobile">STL</span>
           </button>
         </div>
       </header>
 
+      {/* Mobile-only compact 1-row puzzle switcher bar (opens full Puzzle Drawer on tap) */}
+      {isMobileViewport && (
+        <div className="mobile-puzzle-bar">
+          <button
+            type="button"
+            className="mobile-nav-arrow"
+            onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: prevPuzzle.id })}
+            aria-label={`Previous puzzle: ${prevPuzzle.name}`}
+          >
+            ‹
+          </button>
+
+          <button
+            type="button"
+            className="mobile-puzzle-selector-pill"
+            onClick={() => setIsMobilePuzzleDrawerOpen(true)}
+            aria-label="Open puzzle library"
+          >
+            <span className="header-puzzle-code">{activePuzzle.code}</span>
+            <span className="mobile-puzzle-name">{activePuzzle.name}</span>
+            <span
+              className={[
+                'status-pill',
+                state.solveMode === 'digital'
+                  ? state.validation.isSolved
+                    ? 'solved'
+                    : hasOverlap
+                      ? 'overlap'
+                      : 'progress'
+                  : state.completions[activePuzzle.id]
+                    ? 'solved'
+                    : 'progress',
+              ].join(' ')}
+            >
+              {state.solveMode === 'digital'
+                ? state.validation.isSolved
+                  ? '✓'
+                  : hasOverlap
+                    ? '!'
+                    : `${coveragePercent}%`
+                : state.completions[activePuzzle.id]
+                  ? '✓'
+                  : DIFFICULTY_LABELS[activePuzzle.difficulty].slice(0, 3)}
+            </span>
+            <span className="mobile-chevron" aria-hidden="true">
+              ▾
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="mobile-nav-arrow"
+            onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
+            aria-label={`Next puzzle: ${nextPuzzle.name}`}
+          >
+            ›
+          </button>
+        </div>
+      )}
+
       <main className="workspace">
-        <PuzzleList
-          puzzles={PUZZLE_CATALOG}
-          activePuzzleId={activePuzzle.id}
-          completions={state.completions}
-          onSelectPuzzle={(puzzleId) => dispatch({ type: 'SELECT_PUZZLE', puzzleId })}
-          onResetProgress={() => dispatch({ type: 'RESET_PROGRESS' })}
-        />
+        {!isMobileViewport && (
+          <PuzzleList
+            puzzles={PUZZLE_CATALOG}
+            activePuzzleId={activePuzzle.id}
+            completions={state.completions}
+            onSelectPuzzle={(puzzleId) => dispatch({ type: 'SELECT_PUZZLE', puzzleId })}
+            onResetProgress={() => dispatch({ type: 'RESET_PROGRESS' })}
+          />
+        )}
 
         {state.solveMode === 'physical' ? (
           <PhysicalPuzzleView
@@ -272,6 +375,7 @@ export function App() {
           <div className="board-stage">
             <TangramBoard
               puzzle={activePuzzle}
+              boardLayout={state.boardLayout}
               placements={state.placements}
               pieceColors={activeTheme.colors}
               selectedPieceId={state.selectedPieceId}
@@ -427,6 +531,34 @@ export function App() {
         }
         onDeleteCustomTheme={(themeId) => dispatch({ type: 'DELETE_CUSTOM_THEME', themeId })}
       />
+
+      {/* Mobile Bottom-Sheet Puzzle Library Drawer */}
+      {isMobileViewport && isMobilePuzzleDrawerOpen && (
+        <div
+          className="modal-backdrop sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose a Tangram puzzle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsMobilePuzzleDrawerOpen(false);
+          }}
+        >
+          <div className="mobile-puzzle-sheet">
+            <PuzzleList
+              puzzles={PUZZLE_CATALOG}
+              activePuzzleId={activePuzzle.id}
+              completions={state.completions}
+              onSelectPuzzle={(puzzleId) => {
+                dispatch({ type: 'SELECT_PUZZLE', puzzleId });
+                setIsMobilePuzzleDrawerOpen(false);
+              }}
+              onResetProgress={() => dispatch({ type: 'RESET_PROGRESS' })}
+              isMobileDrawer
+              onCloseDrawer={() => setIsMobilePuzzleDrawerOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
