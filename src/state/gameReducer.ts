@@ -1,16 +1,25 @@
 import {
+  applyUniformColor,
+  createCustomTheme,
   createInitialBoardPlacements,
+  DEFAULT_THEME,
   findSnapAdjustment,
   getPuzzleById,
   normalizeAngleDeg,
-  PHASE1_PUZZLES,
+  PUZZLE_CATALOG,
+  renameTheme,
+  resolveActiveTheme,
+  updateThemePieceColor,
   validateSolution,
   type CompiledPuzzle,
+  type CompletionMap,
   type PieceId,
   type PiecePlacement,
+  type TangramTheme,
   type ValidationResult,
   type Vec2,
 } from '../core';
+import { createDefaultUserData, type PersistedUserData } from '../storage/userDataStore';
 
 export interface GameState {
   readonly puzzleId: string;
@@ -20,7 +29,9 @@ export interface GameState {
   readonly rotationStepDeg: 15 | 45;
   readonly lastSnapPoint: Vec2 | null;
   readonly validation: ValidationResult;
-  readonly sessionSolvedIds: readonly string[];
+  readonly completions: CompletionMap;
+  readonly activeThemeId: string;
+  readonly customThemes: readonly TangramTheme[];
 }
 
 export type GameAction =
@@ -41,10 +52,17 @@ export type GameAction =
   | { readonly type: 'RESET_BOARD' }
   | { readonly type: 'TOGGLE_SNAP' }
   | { readonly type: 'SET_ROTATION_STEP'; readonly stepDeg: 15 | 45 }
-  | { readonly type: 'CLEAR_SNAP_INDICATOR' };
+  | { readonly type: 'CLEAR_SNAP_INDICATOR' }
+  | { readonly type: 'SELECT_THEME'; readonly themeId: string }
+  | { readonly type: 'CREATE_CUSTOM_THEME'; readonly name: string; readonly baseThemeId?: string }
+  | { readonly type: 'UPDATE_THEME_PIECE_COLOR'; readonly pieceId: PieceId; readonly color: string }
+  | { readonly type: 'APPLY_UNIFORM_THEME_COLOR'; readonly color: string }
+  | { readonly type: 'RENAME_CUSTOM_THEME'; readonly themeId: string; readonly name: string }
+  | { readonly type: 'DELETE_CUSTOM_THEME'; readonly themeId: string }
+  | { readonly type: 'RESET_PROGRESS' };
 
 function getActivePuzzle(puzzleId: string): CompiledPuzzle {
-  return getPuzzleById(puzzleId) ?? PHASE1_PUZZLES[0]!;
+  return getPuzzleById(puzzleId) ?? PUZZLE_CATALOG[0]!;
 }
 
 function bringToFront(
@@ -60,32 +78,88 @@ function bringToFront(
 function evaluateBoard(
   puzzle: CompiledPuzzle,
   placements: readonly PiecePlacement[],
-  sessionSolvedIds: readonly string[],
-): { validation: ValidationResult; sessionSolvedIds: readonly string[] } {
+  wasAlreadySolved: boolean,
+  completions: CompletionMap,
+): { validation: ValidationResult; completions: CompletionMap } {
   const validation = validateSolution(placements, puzzle.referencePolygons);
-  if (validation.isSolved && !sessionSolvedIds.includes(puzzle.id)) {
-    return {
-      validation,
-      sessionSolvedIds: [...sessionSolvedIds, puzzle.id],
+
+  if (validation.isSolved && !wasAlreadySolved) {
+    const existing = completions[puzzle.id];
+    const nextCompletions: CompletionMap = {
+      ...completions,
+      [puzzle.id]: {
+        puzzleId: puzzle.id,
+        completedAt: new Date().toISOString(),
+        solveCount: (existing?.solveCount ?? 0) + 1,
+      },
     };
+    return { validation, completions: nextCompletions };
   }
-  return { validation, sessionSolvedIds };
+
+  return { validation, completions };
 }
 
-export function createInitialGameState(initialPuzzleId?: string): GameState {
-  const puzzle = getActivePuzzle(initialPuzzleId ?? PHASE1_PUZZLES[0]!.id);
+/**
+ * Ensures there is an editable custom theme active. If the active theme is built-in,
+ * forks it into a new custom theme so built-in presets remain pristine.
+ */
+function ensureEditableTheme(state: GameState): {
+  theme: TangramTheme;
+  customThemes: readonly TangramTheme[];
+  activeThemeId: string;
+} {
+  const current = resolveActiveTheme(state.activeThemeId, state.customThemes);
+  if (!current.builtIn) {
+    return {
+      theme: current,
+      customThemes: state.customThemes,
+      activeThemeId: current.id,
+    };
+  }
+
+  const forked = createCustomTheme(`${current.name} (Custom)`, current.colors);
+  return {
+    theme: forked,
+    customThemes: [...state.customThemes, forked],
+    activeThemeId: forked.id,
+  };
+}
+
+export function createInitialGameState(
+  persisted?: PersistedUserData,
+  overridePuzzleId?: string,
+): GameState {
+  const data = persisted ?? createDefaultUserData();
+  const puzzle = getActivePuzzle(overridePuzzleId ?? data.preferences.lastPuzzleId);
   const placements = createInitialBoardPlacements(puzzle);
   const validation = validateSolution(placements, puzzle.referencePolygons);
+  const activeTheme = resolveActiveTheme(data.activeThemeId, data.customThemes);
 
   return {
     puzzleId: puzzle.id,
     placements,
     selectedPieceId: null,
-    snapEnabled: true,
-    rotationStepDeg: 45,
+    snapEnabled: data.preferences.snapEnabled,
+    rotationStepDeg: data.preferences.rotationStepDeg,
     lastSnapPoint: null,
     validation,
-    sessionSolvedIds: [],
+    completions: data.completions,
+    activeThemeId: activeTheme.id,
+    customThemes: data.customThemes,
+  };
+}
+
+export function extractPersistedUserData(state: GameState): PersistedUserData {
+  return {
+    version: 1,
+    completions: state.completions,
+    activeThemeId: state.activeThemeId,
+    customThemes: state.customThemes,
+    preferences: {
+      snapEnabled: state.snapEnabled,
+      rotationStepDeg: state.rotationStepDeg,
+      lastPuzzleId: state.puzzleId,
+    },
   };
 }
 
@@ -142,10 +216,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
 
       const nextPlacements = [...others, updated];
-      const { validation, sessionSolvedIds } = evaluateBoard(
+      const { validation, completions } = evaluateBoard(
         puzzle,
         nextPlacements,
-        state.sessionSolvedIds,
+        state.validation.isSolved,
+        state.completions,
       );
 
       return {
@@ -154,7 +229,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
-        sessionSolvedIds,
+        completions,
       };
     }
 
@@ -184,10 +259,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
 
       const nextPlacements = [...others, updated];
-      const { validation, sessionSolvedIds } = evaluateBoard(
+      const { validation, completions } = evaluateBoard(
         puzzle,
         nextPlacements,
-        state.sessionSolvedIds,
+        state.validation.isSolved,
+        state.completions,
       );
 
       return {
@@ -196,7 +272,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
-        sessionSolvedIds,
+        completions,
       };
     }
 
@@ -223,10 +299,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
 
       const nextPlacements = [...others, updated];
-      const { validation, sessionSolvedIds } = evaluateBoard(
+      const { validation, completions } = evaluateBoard(
         puzzle,
         nextPlacements,
-        state.sessionSolvedIds,
+        state.validation.isSolved,
+        state.completions,
       );
 
       return {
@@ -234,7 +311,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,
-        sessionSolvedIds,
+        completions,
       };
     }
 
@@ -277,5 +354,73 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'CLEAR_SNAP_INDICATOR':
       return state.lastSnapPoint ? { ...state, lastSnapPoint: null } : state;
+
+    case 'SELECT_THEME': {
+      const resolved = resolveActiveTheme(action.themeId, state.customThemes);
+      return {
+        ...state,
+        activeThemeId: resolved.id,
+      };
+    }
+
+    case 'CREATE_CUSTOM_THEME': {
+      const base = resolveActiveTheme(action.baseThemeId ?? state.activeThemeId, state.customThemes);
+      const created = createCustomTheme(action.name, base.colors);
+      return {
+        ...state,
+        customThemes: [...state.customThemes, created],
+        activeThemeId: created.id,
+      };
+    }
+
+    case 'UPDATE_THEME_PIECE_COLOR': {
+      const editable = ensureEditableTheme(state);
+      const updatedTheme = updateThemePieceColor(editable.theme, action.pieceId, action.color);
+      return {
+        ...state,
+        activeThemeId: editable.activeThemeId,
+        customThemes: editable.customThemes.map((t) =>
+          t.id === updatedTheme.id ? updatedTheme : t,
+        ),
+      };
+    }
+
+    case 'APPLY_UNIFORM_THEME_COLOR': {
+      const editable = ensureEditableTheme(state);
+      const updatedTheme = applyUniformColor(editable.theme, action.color);
+      return {
+        ...state,
+        activeThemeId: editable.activeThemeId,
+        customThemes: editable.customThemes.map((t) =>
+          t.id === updatedTheme.id ? updatedTheme : t,
+        ),
+      };
+    }
+
+    case 'RENAME_CUSTOM_THEME': {
+      return {
+        ...state,
+        customThemes: state.customThemes.map((t) =>
+          t.id === action.themeId ? renameTheme(t, action.name) : t,
+        ),
+      };
+    }
+
+    case 'DELETE_CUSTOM_THEME': {
+      const remaining = state.customThemes.filter((t) => t.id !== action.themeId);
+      const nextActiveId =
+        state.activeThemeId === action.themeId ? DEFAULT_THEME.id : state.activeThemeId;
+      return {
+        ...state,
+        customThemes: remaining,
+        activeThemeId: nextActiveId,
+      };
+    }
+
+    case 'RESET_PROGRESS':
+      return {
+        ...state,
+        completions: {},
+      };
   }
 }
