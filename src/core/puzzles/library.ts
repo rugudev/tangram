@@ -1,0 +1,55 @@
+import {
+  DIFFICULTIES,
+  type CompiledPuzzle,
+  type CompletionMap,
+  type DifficultyProgress,
+  type ProgressSummary,
+  type PuzzleFilterCriteria,
+} from './types';
+
+export function computeProgressSummary(
+  puzzles: readonly CompiledPuzzle[],
+  completions: CompletionMap,
+): ProgressSummary {
+  const byDifficulty: DifficultyProgress[] = DIFFICULTIES.map((difficulty) => {
+    const group = puzzles.filter((p) => p.difficulty === difficulty);
+    const solved = group.filter((p) => Boolean(completions[p.id])).length;
+    return { difficulty, solved, total: group.length };
+  });
+
+  const totalPuzzles = puzzles.length;
+  const totalSolved = byDifficulty.reduce((sum, item) => sum + item.solved, 0);
+  const completionRatio = totalPuzzles === 0 ? 0 : totalSolved / totalPuzzles;
+
+  return {
+    totalSolved,
+    totalPuzzles,
+    completionRatio,
+    byDifficulty,
+  };
+}
+
+export function filterPuzzles(
+  puzzles: readonly CompiledPuzzle[],
+  criteria: PuzzleFilterCriteria,
+  completions: CompletionMap,
+): readonly CompiledPuzzle[] {
+  const normalizedQuery = criteria.query.trim().toLowerCase();
+
+  return puzzles.filter((puzzle) => {
+    if (criteria.difficulty !== 'all' && puzzle.difficulty !== criteria.difficulty) {
+      return false;
+    }
+
+    const isSolved = Boolean(completions[puzzle.id]);
+    if (criteria.completion === 'solved' && !isSolved) return false;
+    if (criteria.completion === 'unsolved' && isSolved) return false;
+
+    if (normalizedQuery.length > 0) {
+      const haystack = `${puzzle.code} ${puzzle.name} ${puzzle.id} ${puzzle.description}`.toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
+
+    return true;
+  });
+}

@@ -5,4 +5,5 @@ export * from './tangram/pieces';
 export * from './tangram/snapping';
 export * from './validation/validator';
 export * from './puzzles/types';
+export * from './puzzles/library';
 export * from './puzzles/catalog';
