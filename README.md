@@ -15,7 +15,7 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
   - Exact geometric solution validation via Sutherland-Hodgman convex polygon intersection.
   - Automatic planar edge-cancellation silhouette contour extraction.
 - [x] **Phase 2: Puzzle Library, Themes & Local Progress** *(Completed)*
-  - 15 mathematically verified puzzles (`TG-001`–`TG-015`) organized across **Beginner**, **Intermediate**, and **Advanced** tiers.
+  - **36 mathematically verified puzzles** (`TG-001`–`TG-036`) organized evenly across **Beginner (12)**, **Intermediate (12)**, and **Advanced (12)** tiers.
   - Searchable & filterable puzzle library (by difficulty, completion status, name, or code) with overall and per-difficulty progress tracking.
   - Versioned local persistence (`localStorage` via `UserDataRepository`) for completions, solve counts, custom themes, active theme, and board preferences—no account required.
   - Interactive **Tangram Theme Studio** for matching physical Tangram sets.
@@ -29,7 +29,7 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
   - Works directly on phones (Android Chrome / iOS Safari) and desktop via both native camera/gallery capture (`capture="environment"`) and live rear-camera viewfinder (`getUserMedia`).
   - Pure on-device computer vision pipeline (`src/core/vision/`): 4-corner perspective rectification, 4-corner bilinear CIE Lab background model (resistant to uneven lighting & shadows), morphological inter-piece seam closing, and rotation/scale/translation/mirror-invariant silhouette IoU matching (handles any piece colors & alternative valid tilings).
   - Live alignment overlay canvas, sensitivity slider, interactive corner straightener, and one-tap verified physical solve logging.
-  - 103 automated tests passing via Vitest (including 6 synthetic multi-condition photo verification tests).
+  - 187 automated tests passing via Vitest (covering all 36 puzzles' geometry, connectivity, symmetry expansion, 2-manifold STL watertightness, and 6 synthetic photo verification scenarios).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full phased roadmap and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical analysis and Architectural Decision Records (ADRs).
 
@@ -84,7 +84,7 @@ src/
     geometry/           # 2D vectors, transforms, convex clipping, silhouette union
     tangram/            # Standard 7-piece definitions, placement helpers, snapping
     validation/         # Exact geometric solution validator
-    puzzles/            # 15 verified puzzles (TG-001..TG-015), symmetry expansion, filtering
+    puzzles/            # 36 verified puzzles (TG-001..TG-036), symmetry expansion, filtering
     themes/             # Built-in physical-set presets & custom theme operations
     hints/              # Multi-solution board-aware progressive hint engine
     stl/                # Pure 2D offset/union, hole-bridged triangulation, binary STL export
