@@ -53,7 +53,7 @@ export function ControlBar({
             </span>
           </div>
         ) : (
-          <span className="selection-hint">Select a piece to rotate or flip</span>
+          <span className="selection-hint">Drag any piece to move · Click to rotate or flip</span>
         )}
 
         <div className="piece-action-buttons">

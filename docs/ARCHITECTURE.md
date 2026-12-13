@@ -89,6 +89,7 @@ Both experiences share the exact same **canonical Tangram domain**:
   1. Convert the puzzle's merged silhouette contour rings from SVG Y-down to 3D-printer build-plate Y-up coordinates scaled by `baseSquareSizeMm / 4`.
   2. Apply outward mitered polygon offsetting (`clearanceMm >= 0.05 mm`) with miter-limit beveling, then run a 2D planar union (with outward-normal winding probes) so pinch-point contacts and enclosed courtyards fuse cleanly into non-self-intersecting outer and hole rings.
   3. Triangulate horizontal caps (outer box minus pockets, pocket floors minus interior islands) via Eberly hole bridging + ear-clipping using shared bit-identical vertex coordinates with vertical extrusion walls.
+- **3D Preview Strategy**: Render the generated binary STL buffer directly in an interactive Three.js WebGL viewport (`src/components/StlPreview3D.tsx`) with `OrbitControls`, millimeter build-plate grid, crisp edge lines, camera presets (`3D Iso`, `Top`, `Side`), and filament color swatches. Loaded lazily via `React.lazy` so the main puzzle app bundle stays lightweight (~95 KB gzipped) while giving users full 3D inspection before printing.
 - **Verification**: Automated Vitest half-edge manifoldness and signed-volume tests verify every puzzle (`TG-001`–`TG-015`) across `tray`, `stencil`, and `pieces` export styles has 0 duplicate edges, 0 unmatched edges (strictly watertight 2-manifold), and exact positive volume.
 
 

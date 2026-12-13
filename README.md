@@ -25,7 +25,7 @@ A browser-based Tangram puzzle platform designed to bridge digital and physical 
 - [x] **Phase 4: Physical Tangram Experience & Parametric STL Export** *(Completed — awaiting review)*
   - Dedicated **Physical Mode** (`Digital` | `Physical` header switcher, persisted locally) with distraction-free silhouette reference, estimated millimeter dimensions, progressive theme-colored piece reveals, and physical completion tracking.
   - Client-side parametric binary STL generator (`src/core/stl/`) with three export styles: **Recessed Puzzle Tray**, **Flat Stencil Frame**, and **Printable 7-Piece Set**.
-  - Configurable base square size (mm), pocket depth/piece thickness, floor thickness, border wall width, and XY clearance tolerance with live 2D blueprint preview and one-click `.stl` download.
+  - Configurable base square size (mm), pocket depth/piece thickness, floor thickness, border wall width, and XY clearance tolerance with a lazy-loaded interactive **Three.js 3D preview** (orbit, zoom, camera presets, 10 mm build-plate grid, filament swatches) and one-click `.stl` download.
   - 97 automated tests passing via Vitest (including strict 2-manifold watertightness and exact volume checks across all 15 puzzles).
 - [ ] **Phase 5: Photo-Based Solution Verification** *(Next)*
 - [ ] **Phase 6: Android Application**
@@ -68,8 +68,8 @@ npm run build
 - **Magnetic Snap**: Toggle `Snap: On/Off` to snap pieces cleanly to other pieces and the visible outer silhouette boundary (never to hidden internal solution edges).
 - **Hints**: Click `✦ Hint` or press `H` for a Level 1 target zone nudge; press `H` again (or click **Show Exact Outline**) for a Level 2 ghost outline; optionally click **Place Piece** to snap that single piece into place.
 - **Physical Mode**: Switch to **Physical** in the header to solve puzzles on your desk with real pieces, reveal progressive theme-colored piece hints, and log physical completions.
-- **3D STL Export**: Click **⬡ STL** (or **⬡ Export 3D STL** in Physical Mode) to customize millimeter dimensions and clearance tolerances and download a watertight binary `.stl` file for your 3D printer.
-- **Themes**: Use the header theme selector to switch sets quickly, or click **Colors** to open the Theme Studio and match your physical Tangram sets.
+- **3D Print Export**: Click **⬡ 3D Print** (or **⬡ Export 3D STL** in Physical Mode) to customize millimeter dimensions and clearance tolerances, inspect the model interactively in 3D, and download a watertight binary `.stl` file for your 3D printer.
+- **Themes**: Click the theme pill in the header to switch presets or customize individual piece colors to match your physical Tangram sets.
 - **Reset Board**: Click `Reset` or press `R`.
 
 ## Project Structure
@@ -97,5 +97,4 @@ src/
 
 - Progress, custom themes, mode choice, and STL settings are stored locally in the browser (`localStorage`), with no backend required.
 - Physical Mode completion is currently self-reported (automatic photo-based physical solution verification arrives in Phase 5).
-- STL export provides a crisp live 2D blueprint preview (with exact X × Y × Z dimensions and facet count) rather than a heavy WebGL 3D viewport to keep the bundle lightweight (~95 KB gzipped).
 - Single-touch drag + rotation handle works on mobile; two-finger pinch/twist rotation is deferred to mobile polish.

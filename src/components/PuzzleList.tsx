@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
   computeProgressSummary,
-  DIFFICULTIES,
   DIFFICULTY_LABELS,
   filterPuzzles,
   type CompiledPuzzle,
-  type CompletionFilter,
   type CompletionMap,
   type Difficulty,
 } from '../core';
@@ -26,7 +24,7 @@ export function PuzzleList({
   onResetProgress,
 }: PuzzleListProps) {
   const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
-  const [completion, setCompletion] = useState<CompletionFilter>('all');
+  const [hideSolved, setHideSolved] = useState(false);
   const [query, setQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -36,8 +34,13 @@ export function PuzzleList({
   );
 
   const filteredPuzzles = useMemo(
-    () => filterPuzzles(puzzles, { difficulty, completion, query }, completions),
-    [puzzles, difficulty, completion, query, completions],
+    () =>
+      filterPuzzles(
+        puzzles,
+        { difficulty, completion: hideSolved ? 'unsolved' : 'all', query },
+        completions,
+      ),
+    [puzzles, difficulty, hideSolved, query, completions],
   );
 
   const progressPercent = Math.round(progress.completionRatio * 100);
@@ -46,9 +49,9 @@ export function PuzzleList({
     <aside className="puzzle-sidebar" aria-label="Puzzle library">
       <div className="sidebar-header">
         <div>
-          <h2>Puzzle Library</h2>
+          <h2>Puzzles</h2>
           <p className="progress-caption">
-            {progress.totalSolved} of {progress.totalPuzzles} solved ({progressPercent}%)
+            {progress.totalSolved}/{progress.totalPuzzles} solved
           </p>
         </div>
         {progress.totalSolved > 0 && (
@@ -63,7 +66,7 @@ export function PuzzleList({
                     setConfirmReset(false);
                   }}
                 >
-                  Clear
+                  Reset
                 </button>
                 <button
                   type="button"
@@ -78,7 +81,7 @@ export function PuzzleList({
                 type="button"
                 className="mini-btn"
                 onClick={() => setConfirmReset(true)}
-                title="Clear locally saved completion progress"
+                title="Clear locally saved progress"
               >
                 Clear
               </button>
@@ -87,35 +90,44 @@ export function PuzzleList({
         )}
       </div>
 
-      {/* Overall & per-difficulty progress bar */}
-      <div className="progress-overview" aria-label="Completion progress">
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
-        </div>
-        <div className="difficulty-progress-row">
-          {progress.byDifficulty.map((item) => (
-            <button
-              key={item.difficulty}
-              type="button"
-              className={`diff-stat-chip diff-${item.difficulty} ${
-                difficulty === item.difficulty ? 'selected' : ''
-              }`}
-              onClick={() =>
-                setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
-              }
-              title={`Filter by ${DIFFICULTY_LABELS[item.difficulty]}`}
-            >
-              <span>{DIFFICULTY_LABELS[item.difficulty].slice(0, 3)}</span>
-              <strong>
-                {item.solved}/{item.total}
-              </strong>
-            </button>
-          ))}
-        </div>
+      {/* Progress bar */}
+      <div className="progress-track" aria-label={`${progressPercent}% completed`}>
+        <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
       </div>
 
-      {/* Search & filters */}
-      <div className="library-filters">
+      {/* Unified difficulty filter + progress pills */}
+      <div className="unified-diff-grid" role="group" aria-label="Filter by difficulty">
+        <button
+          type="button"
+          className={`unified-diff-btn ${difficulty === 'all' ? 'active' : ''}`}
+          onClick={() => setDifficulty('all')}
+        >
+          <span>All</span>
+          <small>
+            {progress.totalSolved}/{progress.totalPuzzles}
+          </small>
+        </button>
+        {progress.byDifficulty.map((item) => (
+          <button
+            key={item.difficulty}
+            type="button"
+            className={`unified-diff-btn diff-${item.difficulty} ${
+              difficulty === item.difficulty ? 'active' : ''
+            }`}
+            onClick={() =>
+              setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
+            }
+          >
+            <span>{DIFFICULTY_LABELS[item.difficulty].slice(0, 3)}</span>
+            <small>
+              {item.solved}/{item.total}
+            </small>
+          </button>
+        ))}
+      </div>
+
+      {/* Compact search + unsolved toggle */}
+      <div className="library-search-row">
         <input
           type="search"
           className="library-search"
@@ -124,56 +136,32 @@ export function PuzzleList({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-
-        <div className="filter-pills-row" role="group" aria-label="Filter by difficulty">
-          <button
-            type="button"
-            className={`filter-pill ${difficulty === 'all' ? 'active' : ''}`}
-            onClick={() => setDifficulty('all')}
-          >
-            All
-          </button>
-          {DIFFICULTIES.map((diff) => (
-            <button
-              key={diff}
-              type="button"
-              className={`filter-pill ${difficulty === diff ? 'active' : ''}`}
-              onClick={() => setDifficulty(diff)}
-            >
-              {DIFFICULTY_LABELS[diff]}
-            </button>
-          ))}
-        </div>
-
-        <div className="completion-filter-row" role="group" aria-label="Filter by completion status">
-          {(['all', 'unsolved', 'solved'] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`status-tab ${completion === status ? 'active' : ''}`}
-              onClick={() => setCompletion(status)}
-            >
-              {status === 'all' ? 'Any' : status === 'unsolved' ? 'Unsolved' : 'Solved'}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className={`mini-btn ${hideSolved ? 'active-preset' : ''}`}
+          aria-pressed={hideSolved}
+          onClick={() => setHideSolved((v) => !v)}
+          title="Show only unsolved puzzles"
+        >
+          To Do
+        </button>
       </div>
 
       {/* Puzzle cards */}
       <div className="puzzle-list" role="listbox" aria-label="Filtered puzzles">
         {filteredPuzzles.length === 0 ? (
           <div className="empty-library-state">
-            <p>No puzzles match your filters.</p>
+            <p>No puzzles match your filter.</p>
             <button
               type="button"
               className="mini-btn"
               onClick={() => {
                 setDifficulty('all');
-                setCompletion('all');
+                setHideSolved(false);
                 setQuery('');
               }}
             >
-              Reset filters
+              Show All
             </button>
           </div>
         ) : (

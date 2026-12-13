@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import {
   DIFFICULTY_LABELS,
-  getAllThemes,
   getPuzzleById,
   PUZZLE_CATALOG,
   resolveActiveTheme,
@@ -54,11 +53,6 @@ export function App() {
   const activeTheme = useMemo(
     () => resolveActiveTheme(state.activeThemeId, state.customThemes),
     [state.activeThemeId, state.customThemes],
-  );
-
-  const allThemes = useMemo(
-    () => getAllThemes(state.customThemes),
-    [state.customThemes],
   );
 
   const selectedPlacement = useMemo(
@@ -154,13 +148,31 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <ThemePreviewIcon colors={activeTheme.colors} size={26} />
-          </span>
-          <div>
+        <div className="header-left-group">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              <ThemePreviewIcon colors={activeTheme.colors} size={26} />
+            </span>
             <h1>Tangram Studio</h1>
-            <p className="brand-subtitle">Digital &amp; Physical Tangram Companion</p>
+          </div>
+
+          <div className="mode-switcher" role="group" aria-label="Solving mode">
+            <button
+              type="button"
+              className={`mode-btn ${state.solveMode === 'digital' ? 'active' : ''}`}
+              aria-pressed={state.solveMode === 'digital'}
+              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'digital' })}
+            >
+              Digital
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${state.solveMode === 'physical' ? 'active' : ''}`}
+              aria-pressed={state.solveMode === 'physical'}
+              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'physical' })}
+            >
+              Physical
+            </button>
           </div>
         </div>
 
@@ -181,10 +193,10 @@ export function App() {
                 aria-live="polite"
               >
                 {state.validation.isSolved
-                  ? '✓ Puzzle Solved'
+                  ? '✓ Solved'
                   : hasOverlap
-                    ? 'Overlap detected'
-                    : `${coveragePercent}% filled`}
+                    ? 'Overlap'
+                    : `${coveragePercent}%`}
               </span>
             ) : (
               <span
@@ -195,65 +207,31 @@ export function App() {
                 role="status"
                 aria-live="polite"
               >
-                {state.completions[activePuzzle.id] ? '✓ Completed' : 'Physical Mode'}
+                {state.completions[activePuzzle.id] ? '✓ Solved' : 'Desk Mode'}
               </span>
             )}
           </div>
           <p className="puzzle-description">{activePuzzle.description}</p>
         </div>
 
-        <div className="header-theme-controls">
-          <div className="mode-switcher" role="group" aria-label="Solving mode">
-            <button
-              type="button"
-              className={`mode-btn ${state.solveMode === 'digital' ? 'active' : ''}`}
-              aria-pressed={state.solveMode === 'digital'}
-              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'digital' })}
-            >
-              Digital
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${state.solveMode === 'physical' ? 'active' : ''}`}
-              aria-pressed={state.solveMode === 'physical'}
-              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'physical' })}
-            >
-              Physical
-            </button>
-          </div>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn btn-theme-pill"
+            onClick={() => setIsThemeStudioOpen(true)}
+            title="Switch or customize Tangram piece colors"
+          >
+            <ThemePreviewIcon colors={activeTheme.colors} size={18} />
+            <span>{activeTheme.name}</span>
+          </button>
 
           <button
             type="button"
             className="btn btn-stl"
             onClick={() => setIsStlModalOpen(true)}
-            title="Export parametric 3D-printable STL tray, stencil, or piece set"
+            title="Preview in 3D and export printable STL files"
           >
-            ⬡ STL
-          </button>
-
-          <label className="sr-only" htmlFor="quick-theme-select">
-            Active Tangram color theme
-          </label>
-          <select
-            id="quick-theme-select"
-            className="theme-quick-select"
-            value={activeTheme.id}
-            onChange={(e) => dispatch({ type: 'SELECT_THEME', themeId: e.target.value })}
-            title="Switch Tangram color theme"
-          >
-            {allThemes.map((theme) => (
-              <option key={theme.id} value={theme.id}>
-                {theme.builtIn ? theme.name : `★ ${theme.name}`}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="btn btn-theme-trigger"
-            onClick={() => setIsThemeStudioOpen(true)}
-            title="Customize piece colors and save physical Tangram sets"
-          >
-            Colors
+            ⬡ 3D Print
           </button>
         </div>
       </header>

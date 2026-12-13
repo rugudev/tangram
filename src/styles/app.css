@@ -84,10 +84,17 @@ body,
   box-shadow: var(--shadow-sm);
 }
 
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -153,29 +160,24 @@ body,
   text-overflow: ellipsis;
 }
 
-.header-theme-controls {
+.header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.theme-quick-select {
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+.btn-theme-pill {
   background: var(--bg-surface);
+  border-color: var(--border-subtle);
   color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  max-width: 165px;
-  cursor: pointer;
+  max-width: 170px;
 }
 
-.btn-theme-trigger {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+.btn-theme-pill span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mode-switcher {
@@ -334,21 +336,13 @@ body,
   color: var(--danger);
 }
 
-/* Progress bar & difficulty chips */
-.progress-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
+/* Progress bar & unified difficulty pills */
 .progress-track {
-  height: 7px;
+  height: 6px;
   border-radius: 999px;
   background: var(--bg-page);
   overflow: hidden;
+  margin-bottom: 10px;
 }
 
 .progress-fill {
@@ -358,54 +352,72 @@ body,
   transition: width 220ms ease;
 }
 
-.difficulty-progress-row {
+.unified-diff-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 9px;
 }
 
-.diff-stat-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 7px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  font-size: 0.72rem;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-}
-
-.diff-stat-chip.diff-beginner {
-  background: var(--diff-beginner-bg);
-  color: var(--diff-beginner-fg);
-}
-
-.diff-stat-chip.diff-intermediate {
-  background: var(--diff-intermediate-bg);
-  color: var(--diff-intermediate-fg);
-}
-
-.diff-stat-chip.diff-advanced {
-  background: var(--diff-advanced-bg);
-  color: var(--diff-advanced-fg);
-}
-
-.diff-stat-chip.selected {
-  border-color: currentColor;
-}
-
-/* Library filters */
-.library-filters {
+.unified-diff-btn {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.unified-diff-btn small {
+  font-size: 0.66rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.unified-diff-btn:hover {
+  background: var(--bg-page);
+}
+
+.unified-diff-btn.active {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: #ffffff;
+}
+
+.unified-diff-btn.diff-beginner.active {
+  background: var(--diff-beginner-fg);
+  border-color: var(--diff-beginner-fg);
+}
+
+.unified-diff-btn.diff-intermediate.active {
+  background: var(--diff-intermediate-fg);
+  border-color: var(--diff-intermediate-fg);
+}
+
+.unified-diff-btn.diff-advanced.active {
+  background: var(--diff-advanced-fg);
+  border-color: var(--diff-advanced-fg);
+}
+
+.library-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 10px;
 }
 
 .library-search {
-  width: 100%;
-  padding: 7px 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -416,56 +428,6 @@ body,
 .library-search:focus {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
-}
-
-.filter-pills-row {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.filter-pill {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.filter-pill.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-.completion-filter-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  overflow: hidden;
-  background: var(--bg-surface);
-}
-
-.status-tab {
-  padding: 4px 6px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.status-tab.active {
-  background: var(--bg-page);
-  color: var(--text-primary);
 }
 
 .puzzle-list {
@@ -1439,8 +1401,15 @@ body,
 
 .stl-preset-row {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.stl-help-inline {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  margin-left: auto;
 }
 
 .mini-btn.active-preset {
@@ -1452,46 +1421,84 @@ body,
 .stl-preview-column {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   padding-left: 16px;
   border-left: 1px solid var(--border-subtle);
 }
 
-.stl-blueprint-box {
-  flex: 1;
-  min-height: 230px;
+.stl-3d-shell {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stl-3d-viewport {
+  width: 100%;
+  height: 290px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #19222d;
+  border: 1px solid #2e3d4f;
+  cursor: grab;
+}
+
+.stl-3d-viewport:active {
+  cursor: grabbing;
+}
+
+.stl-3d-loading,
+.stl-3d-fallback {
+  height: 290px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  text-align: center;
+  padding: 16px;
   border-radius: var(--radius-md);
-  background: #1b2430;
-  border: 1px solid #2e3d4f;
+  background: #19222d;
+  color: #cbd5e1;
+  font-size: 0.84rem;
 }
 
-.stl-blueprint-svg {
-  width: 100%;
-  height: 100%;
-  max-height: 260px;
+.stl-3d-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.blueprint-outer-tray {
-  fill: rgba(100, 168, 214, 0.2);
-  stroke: #7ec8f2;
-  stroke-width: 1;
+.stl-cam-presets {
+  display: flex;
+  gap: 5px;
 }
 
-.blueprint-pocket-cutout {
-  fill: #121821;
-  stroke: #f5b841;
-  stroke-width: 0.9;
-  stroke-dasharray: 2.5 1.5;
+.stl-filament-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.blueprint-pieces-solid {
-  fill: rgba(126, 200, 242, 0.35);
-  stroke: #7ec8f2;
-  stroke-width: 0.9;
+.filament-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+.filament-dot.active {
+  border-color: var(--text-primary);
+  transform: scale(1.1);
+}
+
+.stl-orbit-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .stl-specs-card {
