@@ -529,86 +529,6 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
               onFlipPiece={(pieceId) => dispatch({ type: 'FLIP_PIECE', pieceId })}
               onClearSnapIndicator={() => dispatch({ type: 'CLEAR_SNAP_INDICATOR' })}
             />
-
-            {state.validation.isSolved && isFinishedOverlayOpen && (
-              <div
-                className="finished-overlay"
-                role="dialog"
-                aria-modal="false"
-                aria-label={t.app.finishedDialogAria}
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setIsFinishedOverlayOpen(false);
-                }}
-              >
-                <div className="finished-card">
-                  <div className="finished-check" aria-hidden="true">
-                    ✓
-                  </div>
-                  <div className="finished-copy">
-                    <h3>{t.app.finishedHeading}</h3>
-                    <span className="finished-puzzle-sub">
-                      {activePuzzle.code} · {localizedActivePuzzle.name}
-                    </span>
-                    <span className="finished-meta-sub">
-                      {t.app.victoryProgressSaved} ·{' '}
-                      {state.hintsUsedCount === 0
-                        ? t.app.victoryWithoutHints
-                        : state.hintsUsedCount === 1
-                          ? t.app.victoryWithHintSingular
-                          : format(t.app.victoryWithHintPlural, { count: state.hintsUsedCount })}
-                    </span>
-                  </div>
-
-                  <div className="finished-next-preview">
-                    <div className="finished-next-thumb" aria-hidden="true">
-                      <svg
-                        viewBox={`${nextPuzzle.bounds.minX - 0.7} ${nextPuzzle.bounds.minY - 0.7} ${nextPuzzle.bounds.width + 1.4} ${nextPuzzle.bounds.height + 1.4}`}
-                        preserveAspectRatio="xMidYMid meet"
-                      >
-                        <path
-                          d={nextPuzzle.silhouettePath}
-                          fillRule="evenodd"
-                          className="puzzle-thumb-shape"
-                        />
-                      </svg>
-                    </div>
-                    <div className="finished-next-meta">
-                      <small>{t.app.upNext}</small>
-                      <strong>
-                        {nextPuzzle.code} · {localizedNextPuzzle.name}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="finished-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary finished-primary-btn"
-                      onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
-                      title={format(t.app.nextPuzzleTitle, { name: localizedNextPuzzle.name })}
-                    >
-                      {t.app.nextPuzzle}
-                    </button>
-                    <div className="finished-secondary-row">
-                      <button
-                        type="button"
-                        className="btn finished-secondary-btn"
-                        onClick={() => setIsFinishedOverlayOpen(false)}
-                      >
-                        {t.app.viewBoard}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn finished-secondary-btn"
-                        onClick={() => dispatch({ type: 'RESET_BOARD' })}
-                      >
-                        {t.app.playAgain}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <ControlBar
@@ -628,6 +548,86 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
             {t.app.shortcutsRotate} <kbd>F</kbd> {t.app.shortcutsFlip} <kbd>H</kbd>{' '}
             {t.app.shortcutsHint} <kbd>R</kbd> {t.app.shortcutsReset}
           </p>
+
+          {state.validation.isSolved && isFinishedOverlayOpen && (
+            <div
+              className="finished-overlay"
+              role="dialog"
+              aria-modal="false"
+              aria-label={t.app.finishedDialogAria}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setIsFinishedOverlayOpen(false);
+              }}
+            >
+              <div className="finished-card">
+                <div className="finished-check" aria-hidden="true">
+                  ✓
+                </div>
+                <div className="finished-copy">
+                  <h3>{t.app.finishedHeading}</h3>
+                  <span className="finished-puzzle-sub">
+                    {activePuzzle.code} · {localizedActivePuzzle.name}
+                  </span>
+                  <span className="finished-meta-sub">
+                    {t.app.victoryProgressSaved} ·{' '}
+                    {state.hintsUsedCount === 0
+                      ? t.app.victoryWithoutHints
+                      : state.hintsUsedCount === 1
+                        ? t.app.victoryWithHintSingular
+                        : format(t.app.victoryWithHintPlural, { count: state.hintsUsedCount })}
+                  </span>
+                </div>
+
+                <div className="finished-next-preview">
+                  <div className="finished-next-thumb" aria-hidden="true">
+                    <svg
+                      viewBox={`${nextPuzzle.bounds.minX - 0.7} ${nextPuzzle.bounds.minY - 0.7} ${nextPuzzle.bounds.width + 1.4} ${nextPuzzle.bounds.height + 1.4}`}
+                      preserveAspectRatio="xMidYMid meet"
+                    >
+                      <path
+                        d={nextPuzzle.silhouettePath}
+                        fillRule="evenodd"
+                        className="puzzle-thumb-shape"
+                      />
+                    </svg>
+                  </div>
+                  <div className="finished-next-meta">
+                    <small>{t.app.upNext}</small>
+                    <strong>
+                      {nextPuzzle.code} · {localizedNextPuzzle.name}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="finished-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary finished-primary-btn"
+                    onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
+                    title={format(t.app.nextPuzzleTitle, { name: localizedNextPuzzle.name })}
+                  >
+                    {t.app.nextPuzzle}
+                  </button>
+                  <div className="finished-secondary-row">
+                    <button
+                      type="button"
+                      className="btn finished-secondary-btn"
+                      onClick={() => setIsFinishedOverlayOpen(false)}
+                    >
+                      {t.app.viewBoard}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn finished-secondary-btn"
+                      onClick={() => dispatch({ type: 'RESET_BOARD' })}
+                    >
+                      {t.app.playAgain}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
         )}
       </main>

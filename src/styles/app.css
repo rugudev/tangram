@@ -595,6 +595,7 @@ body,
 
 /* Stage column */
 .stage-column {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -878,7 +879,7 @@ body,
   fill: #2e6f95;
 }
 
-/* Full-playground Finished overlay (Option C two-beat completion screen) */
+/* Full-stage Finished overlay (covers board + control bar as one calm frosted surface) */
 .finished-overlay {
   position: absolute;
   inset: 0;
@@ -886,9 +887,10 @@ body,
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(247, 244, 236, 0.72);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(242, 238, 230, 0.8);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid rgba(42, 127, 98, 0.22);
   border-radius: var(--radius-lg);
   overflow-y: auto;
   z-index: 8;
