@@ -390,6 +390,7 @@ export function App() {
               onRotatePiece={(pieceId, deltaDeg) =>
                 dispatch({ type: 'ROTATE_PIECE', pieceId, deltaDeg })
               }
+              onFlipPiece={(pieceId) => dispatch({ type: 'FLIP_PIECE', pieceId })}
               onClearSnapIndicator={() => dispatch({ type: 'CLEAR_SNAP_INDICATOR' })}
             />
 

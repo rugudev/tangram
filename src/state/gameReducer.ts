@@ -63,6 +63,7 @@ export type GameAction =
   | { readonly type: 'ROTATE_SELECTED'; readonly deltaDeg: number }
   | { readonly type: 'ROTATE_PIECE'; readonly pieceId: PieceId; readonly deltaDeg: number }
   | { readonly type: 'FLIP_SELECTED' }
+  | { readonly type: 'FLIP_PIECE'; readonly pieceId: PieceId }
   | { readonly type: 'CYCLE_SELECTION' }
   | { readonly type: 'RESET_BOARD' }
   | { readonly type: 'TOGGLE_SNAP' }
@@ -354,9 +355,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'FLIP_PIECE':
     case 'FLIP_SELECTED': {
-      if (!state.selectedPieceId) return state;
-      const targetId = state.selectedPieceId;
+      const targetId =
+        action.type === 'FLIP_PIECE' ? action.pieceId : state.selectedPieceId;
+      if (!targetId) return state;
       const current = state.placements.find((p) => p.pieceId === targetId);
       if (!current) return state;
 
@@ -383,6 +386,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       return {
         ...state,
+        selectedPieceId: targetId,
         placements: nextPlacements,
         lastSnapPoint: snapPoint,
         validation,

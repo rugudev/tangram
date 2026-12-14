@@ -33,6 +33,7 @@ interface TangramBoardProps {
     applySnap?: boolean,
   ) => void;
   readonly onRotatePiece: (pieceId: PieceId, deltaDeg: number) => void;
+  readonly onFlipPiece: (pieceId: PieceId) => void;
   readonly onClearSnapIndicator: () => void;
 }
 
@@ -43,6 +44,10 @@ type DragMode =
       readonly pointerId: number;
       readonly offsetX: number;
       readonly offsetY: number;
+      readonly downClientX: number;
+      readonly downClientY: number;
+      readonly downTimeMs: number;
+      moved: boolean;
     }
   | {
       readonly kind: 'rotate';
@@ -71,10 +76,12 @@ export function TangramBoard({
   onSelectPiece,
   onUpdatePiece,
   onRotatePiece,
+  onFlipPiece,
   onClearSnapIndicator,
 }: TangramBoardProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragMode | null>(null);
+  const lastTapRef = useRef<{ readonly pieceId: PieceId; readonly timeMs: number } | null>(null);
   const activeTouchesRef = useRef<Map<number, Vec2>>(new Map());
   const pinchStartRef = useRef<{
     readonly pieceId: PieceId;
@@ -147,7 +154,6 @@ export function TangramBoard({
 
     event.currentTarget.setPointerCapture(event.pointerId);
     onSelectPiece(placement.pieceId);
-    setDraggingPieceId(placement.pieceId);
 
     dragRef.current = {
       kind: 'move',
@@ -155,6 +161,10 @@ export function TangramBoard({
       pointerId: event.pointerId,
       offsetX: placement.x - point.x,
       offsetY: placement.y - point.y,
+      downClientX: event.clientX,
+      downClientY: event.clientY,
+      downTimeMs: Date.now(),
+      moved: false,
     };
   };
 
@@ -252,6 +262,16 @@ export function TangramBoard({
     if (!point) return;
 
     if (drag.kind === 'move') {
+      const distPx = Math.hypot(
+        event.clientX - drag.downClientX,
+        event.clientY - drag.downClientY,
+      );
+      if (!drag.moved && distPx > 6) {
+        drag.moved = true;
+        setDraggingPieceId(drag.pieceId);
+      }
+      if (!drag.moved) return;
+
       const rawX = point.x + drag.offsetX;
       const rawY = point.y + drag.offsetY;
       // Clamp generously within the visible board so pieces cannot be lost off-screen.
@@ -280,6 +300,28 @@ export function TangramBoard({
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     setDraggingPieceId(null);
+
+    // Detect clean tap vs double-tap (works reliably across iOS Safari, Android Chrome, and desktop):
+    // 1 tap selects & reveals the rotation ring; double-tap flips chiral pieces (Parallelogram)
+    // and rotates non-chiral pieces by one step.
+    if (drag.kind === 'move' && !drag.moved && Date.now() - drag.downTimeMs < 320) {
+      const now = Date.now();
+      const prevTap = lastTapRef.current;
+      if (prevTap && prevTap.pieceId === drag.pieceId && now - prevTap.timeMs < 360) {
+        lastTapRef.current = null;
+        const def = getPieceDefinition(drag.pieceId);
+        if (def.isChiral) {
+          onFlipPiece(drag.pieceId);
+        } else {
+          onRotatePiece(drag.pieceId, rotationStepDeg);
+        }
+      } else {
+        lastTapRef.current = { pieceId: drag.pieceId, timeMs: now };
+      }
+    } else {
+      lastTapRef.current = null;
+    }
+
     window.setTimeout(onClearSnapIndicator, 350);
   };
 
@@ -422,10 +464,6 @@ export function TangramBoard({
                   .join(' ')}
                 filter={isDragging ? 'url(#piece-shadow-lifted)' : 'url(#piece-shadow)'}
                 onPointerDown={(e) => handlePiecePointerDown(e, placement)}
-                onDoubleClick={(e) => {
-                  e.stopPropagation();
-                  onRotatePiece(placement.pieceId, rotationStepDeg);
-                }}
                 onWheel={(e) => handlePieceWheel(e, placement.pieceId)}
                 role="button"
                 tabIndex={0}

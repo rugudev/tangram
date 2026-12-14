@@ -64,8 +64,8 @@ npm run build
 ## Controls
 
 - **Move**: Drag any piece with mouse or touch. Pieces snap magnetically to adjacent pieces and the visible outer silhouette boundary (always enabled).
-- **Rotate**: Drag the blue rotation knob on the selected piece, use two-finger twist on touch screens, double-click a piece, scroll over a selected piece, click `↺` / `↻`, or press `Q` / `E` (`←` / `→`). Hold `Shift` on desktop for fine `15°` steps.
-- **Flip**: Click `⇄ Flip` or press `F` / `Space` (essential for the chiral parallelogram).
+- **Rotate**: Tap a piece to reveal its rotation knob, use two-finger twist on touch screens, double-tap non-chiral pieces, scroll over a selected piece, click `↺` / `↻`, or press `Q` / `E` (`←` / `→`). Standard puzzles default to `45°`; any puzzle requiring finer angles defaults to `15°` automatically.
+- **Flip**: Double-tap the Parallelogram (or click `⇄ Flip` / press `F` or `Space`).
 - **Hints**: Click `✦ Hint` or press `H` for a Level 1 target zone nudge; press `H` again (or click **Show Exact Outline**) for a Level 2 ghost outline; optionally click **Place Piece** to snap that single piece into place.
 - **Physical Mode & Photo Verification**: Switch to **Physical** in the header to solve puzzles on your desk with real pieces, reveal progressive theme-colored piece hints, and click **📷 Verify Photo** to photograph and verify your assembled solution directly on your phone or computer.
 - **3D Print Export**: Click **⬡ 3D Print** (or **⬡ Export 3D STL** in Physical Mode) to customize millimeter dimensions and clearance tolerances, inspect the model interactively in 3D, and download a watertight binary `.stl` file for your 3D printer.
