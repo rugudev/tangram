@@ -40,6 +40,10 @@ interface TangramBoardProps {
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.2;
+const MICRO_OVERLAP_AREA_THRESHOLD = 0.28;
+const STACKED_LIFT_SCALE = 1.032;
+const STACKED_LIFT_DX = -0.045;
+const STACKED_LIFT_DY = -0.085;
 
 function clampZoom(value: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 100) / 100));
@@ -237,14 +241,13 @@ export function TangramBoard({
     return { x: transformed.x, y: transformed.y };
   }, []);
 
-  const overlappingPieceIds = useMemo(() => {
+  const liftedOverlapPieceIds = useMemo(() => {
     const set = new Set<PieceId>();
-    for (const [a, b] of validation.overlappingPairs) {
-      set.add(a);
-      set.add(b);
+    for (const region of validation.overlapRegions) {
+      set.add(region.upperPieceId);
     }
     return set;
-  }, [validation.overlappingPairs]);
+  }, [validation.overlapRegions]);
 
   const tryStartPinchRotation = (fallbackPieceId?: PieceId): boolean => {
     if (activeTouchesRef.current.size !== 2) return false;
@@ -628,11 +631,24 @@ export function TangramBoard({
           >
             <circle cx="0.25" cy="0.25" r="0.025" fill="#D5CEC2" />
           </pattern>
+          <pattern
+            id="overlap-hatch-pattern"
+            width="0.24"
+            height="0.24"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width="0.24" height="0.24" fill="#FFFFFF" fillOpacity="0.92" />
+            <rect width="0.115" height="0.24" fill="#1F2429" fillOpacity="0.88" />
+          </pattern>
           <filter id="piece-shadow" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="0.06" stdDeviation="0.07" floodColor="#1E242B" floodOpacity="0.18" />
           </filter>
           <filter id="piece-shadow-lifted" x="-25%" y="-25%" width="150%" height="150%">
             <feDropShadow dx="0" dy="0.14" stdDeviation="0.13" floodColor="#1E242B" floodOpacity="0.28" />
+          </filter>
+          <filter id="piece-shadow-stacked" x="-35%" y="-35%" width="170%" height="170%">
+            <feDropShadow dx="0.06" dy="0.18" stdDeviation="0.15" floodColor="#141920" floodOpacity="0.36" />
           </filter>
         </defs>
 
@@ -673,7 +689,16 @@ export function TangramBoard({
             const worldPoly = getPieceWorldPolygon(placement);
             const isSelected = placement.pieceId === selectedPieceId;
             const isDragging = placement.pieceId === draggingPieceId;
-            const isOverlapping = overlappingPieceIds.has(placement.pieceId);
+            const isStackedOverlap =
+              !validation.isSolved && liftedOverlapPieceIds.has(placement.pieceId);
+            const stackedTransform = isStackedOverlap
+              ? `translate(${(placement.x + STACKED_LIFT_DX).toFixed(4)} ${(placement.y + STACKED_LIFT_DY).toFixed(4)}) scale(${STACKED_LIFT_SCALE}) translate(${(-placement.x).toFixed(4)} ${(-placement.y).toFixed(4)})`
+              : undefined;
+            const pieceFilter = isStackedOverlap
+              ? 'url(#piece-shadow-stacked)'
+              : isDragging
+                ? 'url(#piece-shadow-lifted)'
+                : 'url(#piece-shadow)';
 
             return (
               <g
@@ -683,11 +708,12 @@ export function TangramBoard({
                   'tangram-piece',
                   isSelected ? 'selected' : '',
                   isDragging ? 'dragging' : '',
-                  isOverlapping ? 'overlapping' : '',
+                  isStackedOverlap ? 'overlapping-stacked' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                filter={isDragging ? 'url(#piece-shadow-lifted)' : 'url(#piece-shadow)'}
+                transform={stackedTransform}
+                filter={pieceFilter}
                 onPointerDown={(e) => handlePiecePointerDown(e, placement)}
                 role="button"
                 tabIndex={0}
@@ -703,6 +729,43 @@ export function TangramBoard({
             );
           })}
         </g>
+
+        {/* Stacked Lift + Hatched Intersection Lens + Micro-Ring overlap feedback */}
+        {!validation.isSolved && validation.overlapRegions.length > 0 && (
+          <g className="overlap-feedback-layer" pointerEvents="none">
+            {validation.overlapRegions.map((region) => {
+              const liftedPoly = region.polygon.map((v) => ({
+                x: v.x + STACKED_LIFT_DX * 0.35,
+                y: v.y + STACKED_LIFT_DY * 0.35,
+              }));
+              const points = polygonToSvgPoints(liftedPoly);
+              const isMicroOverlap = region.area < MICRO_OVERLAP_AREA_THRESHOLD;
+              const cx = region.centroid.x + STACKED_LIFT_DX * 0.35;
+              const cy = region.centroid.y + STACKED_LIFT_DY * 0.35;
+
+              return (
+                <g
+                  key={`${region.lowerPieceId}__${region.upperPieceId}`}
+                  className="overlap-region"
+                >
+                  <polygon
+                    points={points}
+                    fill="url(#overlap-hatch-pattern)"
+                    className="overlap-hatch-polygon"
+                  />
+                  <polygon points={points} fill="none" className="overlap-hatch-inner" />
+                  {isMicroOverlap && (
+                    <g className="overlap-micro-ring">
+                      <circle cx={cx} cy={cy} r="0.24" className="overlap-micro-ring-ping" />
+                      <circle cx={cx} cy={cy} r="0.23" className="overlap-micro-ring-halo" />
+                      <circle cx={cx} cy={cy} r="0.23" className="overlap-micro-ring-core" />
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* Magnetic snap indicator */}
         {lastSnapPoint && (

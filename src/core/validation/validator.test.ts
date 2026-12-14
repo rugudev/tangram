@@ -116,6 +116,13 @@ describe('tangram pieces & geometric validation', () => {
     const overlapRes = validateSolution(overlapping, targetPolys);
     expect(overlapRes.isSolved).toBe(false);
     expect(overlapRes.overlappingPairs.length).toBeGreaterThan(0);
+    expect(overlapRes.overlapRegions).toHaveLength(overlapRes.overlappingPairs.length);
+    const firstRegion = overlapRes.overlapRegions[0]!;
+    expect(firstRegion.polygon.length).toBeGreaterThanOrEqual(3);
+    expect(firstRegion.area).toBeCloseTo(polygonArea(firstRegion.polygon), 6);
+    expect(firstRegion.upperPieceId).toBe('small-triangle-2');
+    expect(Number.isFinite(firstRegion.centroid.x)).toBe(true);
+    expect(Number.isFinite(firstRegion.centroid.y)).toBe(true);
 
     // Move one small triangle outside the target
     const outside = solution.map((p) =>

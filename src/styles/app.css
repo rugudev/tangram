@@ -643,10 +643,70 @@ body,
   stroke-width: 0.085;
 }
 
-.tangram-piece.overlapping .tangram-piece-polygon {
-  stroke: #ffb347;
+.tangram-piece.overlapping-stacked .tangram-piece-polygon {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 0.06;
+}
+
+.tangram-piece.selected.overlapping-stacked .tangram-piece-polygon {
+  stroke: #ffffff;
   stroke-width: 0.085;
-  opacity: 0.9;
+}
+
+/* Stacked Lift + Hatched Intersection Lens + Micro-Ring overlap feedback */
+.overlap-hatch-polygon {
+  stroke: #1f2429;
+  stroke-width: 0.06;
+  stroke-linejoin: round;
+}
+
+.overlap-hatch-inner {
+  stroke: #ffffff;
+  stroke-width: 0.024;
+  stroke-linejoin: round;
+}
+
+.overlap-micro-ring-halo {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.068;
+}
+
+.overlap-micro-ring-core {
+  fill: none;
+  stroke: #1f2429;
+  stroke-width: 0.036;
+}
+
+.overlap-micro-ring-ping {
+  fill: none;
+  stroke: #1f2429;
+  stroke-width: 0.048;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: overlapMicroPing 1.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+@keyframes overlapMicroPing {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.95;
+  }
+  75% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlap-micro-ring-ping {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* Single-piece hint dashed border */

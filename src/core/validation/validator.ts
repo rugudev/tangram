@@ -1,5 +1,10 @@
-import { convexIntersectionArea, polygonArea } from '../geometry/polygon';
-import type { Polygon } from '../geometry/types';
+import {
+  convexIntersectionArea,
+  intersectConvexPolygons,
+  polygonArea,
+  polygonCentroid,
+} from '../geometry/polygon';
+import type { Polygon, Vec2 } from '../geometry/types';
 import {
   getPieceWorldPolygon,
   PIECE_IDS,
@@ -19,6 +24,14 @@ export interface ValidationOptions {
   readonly maxPieceOutsideArea?: number;
 }
 
+export interface OverlapRegion {
+  readonly lowerPieceId: PieceId;
+  readonly upperPieceId: PieceId;
+  readonly polygon: Polygon;
+  readonly area: number;
+  readonly centroid: Vec2;
+}
+
 export interface ValidationResult {
   readonly isSolved: boolean;
   readonly coverageRatio: number;
@@ -26,6 +39,7 @@ export interface ValidationResult {
   readonly totalOverlapArea: number;
   readonly maxPairOverlapArea: number;
   readonly overlappingPairs: readonly [PieceId, PieceId][];
+  readonly overlapRegions: readonly OverlapRegion[];
   readonly outOfBoundsPieces: readonly PieceId[];
   readonly hasAllPieces: boolean;
 }
@@ -69,19 +83,28 @@ export function validateSolution(
   let totalOverlapArea = 0;
   let maxPairOverlapArea = 0;
   const overlappingPairs: [PieceId, PieceId][] = [];
+  const overlapRegions: OverlapRegion[] = [];
 
   for (let i = 0; i < worldPolys.length; i++) {
     for (let j = i + 1; j < worldPolys.length; j++) {
       const a = worldPolys[i]!;
       const b = worldPolys[j]!;
-      const overlap = convexIntersectionArea(a.polygon, b.polygon);
+      const intersection = intersectConvexPolygons(a.polygon, b.polygon);
+      const overlap = polygonArea(intersection);
       if (overlap > 1e-6) {
         totalOverlapArea += overlap;
         if (overlap > maxPairOverlapArea) {
           maxPairOverlapArea = overlap;
         }
-        if (overlap > opts.maxPairOverlapArea) {
+        if (overlap > opts.maxPairOverlapArea && intersection.length >= 3) {
           overlappingPairs.push([a.pieceId, b.pieceId]);
+          overlapRegions.push({
+            lowerPieceId: a.pieceId,
+            upperPieceId: b.pieceId,
+            polygon: intersection,
+            area: overlap,
+            centroid: polygonCentroid(intersection),
+          });
         }
       }
     }
@@ -125,6 +148,7 @@ export function validateSolution(
     totalOverlapArea,
     maxPairOverlapArea,
     overlappingPairs,
+    overlapRegions,
     outOfBoundsPieces,
     hasAllPieces,
   };
