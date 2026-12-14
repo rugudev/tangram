@@ -4,6 +4,9 @@ import type { PiecePlacement } from '../tangram/pieces';
 export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
+/** Granular puzzle difficulty on a 1.0 to 5.0 scale in 0.5 increments. */
+export type DifficultyRating = 1 | 1.5 | 2 | 2.5 | 3 | 3.5 | 4 | 4.5 | 5;
+
 export const DIFFICULTY_LABELS: Readonly<Record<Difficulty, string>> = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
@@ -21,11 +24,14 @@ export interface PuzzleDefinition {
   readonly referenceSolution: readonly PiecePlacement[];
   /** Optional additional distinct valid tilings (in the same coordinate frame as referenceSolution). */
   readonly alternativeSolutions?: readonly (readonly PiecePlacement[])[];
+  /** Optional explicit 1.0–5.0 (0.5-step) rating override; otherwise derived geometrically. */
+  readonly difficultyRating?: DifficultyRating;
   /** Optional explicit rotation step override; otherwise auto-derived (45° unless any piece uses a non-45° angle). */
   readonly rotationStepDeg?: 15 | 45;
 }
 
 export interface CompiledPuzzle extends PuzzleDefinition {
+  readonly difficultyRating: DifficultyRating;
   readonly rotationStepDeg: 15 | 45;
   readonly referencePolygons: readonly Polygon[];
   /** All distinct valid solutions discovered from referenceSolution, alternativeSolutions, and silhouette symmetries. */
@@ -62,8 +68,11 @@ export interface ProgressSummary {
 
 export type CompletionFilter = 'all' | 'unsolved' | 'solved';
 
+export type PuzzleSortMode = 'difficulty' | 'code';
+
 export interface PuzzleFilterCriteria {
   readonly difficulty: Difficulty | 'all';
   readonly completion: CompletionFilter;
   readonly query: string;
+  readonly sortBy?: PuzzleSortMode;
 }

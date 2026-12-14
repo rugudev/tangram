@@ -3,9 +3,11 @@ import {
   computeProgressSummary,
   DIFFICULTY_LABELS,
   filterPuzzles,
+  formatDifficultyRating,
   type CompiledPuzzle,
   type CompletionMap,
   type Difficulty,
+  type PuzzleSortMode,
 } from '../core';
 
 interface PuzzleListProps {
@@ -29,6 +31,7 @@ export function PuzzleList({
 }: PuzzleListProps) {
   const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
   const [hideSolved, setHideSolved] = useState(false);
+  const [sortBy, setSortBy] = useState<PuzzleSortMode>('difficulty');
   const [query, setQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -41,10 +44,10 @@ export function PuzzleList({
     () =>
       filterPuzzles(
         puzzles,
-        { difficulty, completion: hideSolved ? 'unsolved' : 'all', query },
+        { difficulty, completion: hideSolved ? 'unsolved' : 'all', query, sortBy },
         completions,
       ),
-    [puzzles, difficulty, hideSolved, query, completions],
+    [puzzles, difficulty, hideSolved, query, sortBy, completions],
   );
 
   const progressPercent = Math.round(progress.completionRatio * 100);
@@ -126,23 +129,32 @@ export function PuzzleList({
             {progress.totalSolved}/{progress.totalPuzzles}
           </small>
         </button>
-        {progress.byDifficulty.map((item) => (
-          <button
-            key={item.difficulty}
-            type="button"
-            className={`unified-diff-btn diff-${item.difficulty} ${
-              difficulty === item.difficulty ? 'active' : ''
-            }`}
-            onClick={() =>
-              setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
-            }
-          >
-            <span>{DIFFICULTY_LABELS[item.difficulty].slice(0, 3)}</span>
-            <small>
-              {item.solved}/{item.total}
-            </small>
-          </button>
-        ))}
+        {progress.byDifficulty.map((item) => {
+          const rangeLabel =
+            item.difficulty === 'beginner'
+              ? '1.0–2.0'
+              : item.difficulty === 'intermediate'
+                ? '2.5–3.5'
+                : '4.0–5.0';
+          return (
+            <button
+              key={item.difficulty}
+              type="button"
+              className={`unified-diff-btn diff-${item.difficulty} ${
+                difficulty === item.difficulty ? 'active' : ''
+              }`}
+              title={`${DIFFICULTY_LABELS[item.difficulty]} (${rangeLabel})`}
+              onClick={() =>
+                setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
+              }
+            >
+              <span>{DIFFICULTY_LABELS[item.difficulty].slice(0, 3)}</span>
+              <small>
+                {item.solved}/{item.total}
+              </small>
+            </button>
+          );
+        })}
       </div>
 
       {/* Compact search + unsolved toggle */}
@@ -155,6 +167,18 @@ export function PuzzleList({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <button
+          type="button"
+          className={`mini-btn ${sortBy === 'code' ? 'active-preset' : ''}`}
+          onClick={() => setSortBy((prev) => (prev === 'difficulty' ? 'code' : 'difficulty'))}
+          title={
+            sortBy === 'difficulty'
+              ? 'Sorted by difficulty (1.0 → 5.0). Click to sort by puzzle code.'
+              : 'Sorted by puzzle code (TG-001 → TG-090). Click to sort by difficulty.'
+          }
+        >
+          {sortBy === 'difficulty' ? '★ ↑' : 'TG ↑'}
+        </button>
         <button
           type="button"
           className={`mini-btn ${hideSolved ? 'active-preset' : ''}`}
@@ -215,8 +239,11 @@ export function PuzzleList({
                 <div className="puzzle-card-meta">
                   <div className="puzzle-card-top">
                     <span className="puzzle-code">{puzzle.code}</span>
-                    <span className={`difficulty-badge diff-${puzzle.difficulty}`}>
-                      {DIFFICULTY_LABELS[puzzle.difficulty]}
+                    <span
+                      className={`difficulty-badge diff-${puzzle.difficulty}`}
+                      title={`${DIFFICULTY_LABELS[puzzle.difficulty]} · Difficulty ${formatDifficultyRating(puzzle.difficultyRating)} / 5.0`}
+                    >
+                      ★ {formatDifficultyRating(puzzle.difficultyRating)}
                     </span>
                   </div>
                   <span className="puzzle-card-name">{puzzle.name}</span>

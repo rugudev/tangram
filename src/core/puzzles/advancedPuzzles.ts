@@ -72,6 +72,7 @@ export const ADVANCED_PUZZLES: readonly PuzzleDefinition[] = [
     code: 'TG-015',
     name: 'Diamond Window',
     difficulty: 'advanced',
+    difficultyRating: 4,
     description: 'An architectural puzzle framing a hollow diamond courtyard in its center.',
     referenceSolution: [
       createPlacementFromVertex('large-triangle-1', 0, { x: -2, y: -3 }, 0),

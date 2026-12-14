@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   DIFFICULTY_LABELS,
+  formatDifficultyRating,
   getPuzzleById,
   PUZZLE_CATALOG,
   resolveActiveTheme,
@@ -228,8 +229,11 @@ export function App() {
           <div className="puzzle-title-row">
             <span className="header-puzzle-code">{activePuzzle.code}</span>
             <h2>{activePuzzle.name}</h2>
-            <span className={`difficulty-badge diff-${activePuzzle.difficulty}`}>
-              {DIFFICULTY_LABELS[activePuzzle.difficulty]}
+            <span
+              className={`difficulty-badge diff-${activePuzzle.difficulty}`}
+              title={`${DIFFICULTY_LABELS[activePuzzle.difficulty]} · Difficulty ${formatDifficultyRating(activePuzzle.difficultyRating)} / 5.0`}
+            >
+              ★ {formatDifficultyRating(activePuzzle.difficultyRating)} / 5
             </span>
             {state.solveMode === 'digital' ? (
               <span
@@ -327,7 +331,7 @@ export function App() {
                     : `${coveragePercent}%`
                 : state.completions[activePuzzle.id]
                   ? '✓'
-                  : DIFFICULTY_LABELS[activePuzzle.difficulty].slice(0, 3)}
+                  : `★ ${formatDifficultyRating(activePuzzle.difficultyRating)}`}
             </span>
             <span className="mobile-chevron" aria-hidden="true">
               ▾

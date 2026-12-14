@@ -3,6 +3,7 @@ import { contourToSvgPath, extractSilhouetteContour } from '../geometry/silhouet
 import { getPieceWorldPolygon, type PiecePlacement } from '../tangram/pieces';
 import { ADVANCED_PUZZLES } from './advancedPuzzles';
 import { BEGINNER_PUZZLES } from './beginnerPuzzles';
+import { computePuzzleDifficultyRating, ratingToDifficultyTier } from './difficulty';
 import { INTERMEDIATE_PUZZLES } from './intermediatePuzzles';
 import { expandValidSolutions } from './solutions';
 import type { CompiledPuzzle, PuzzleDefinition } from './types';
@@ -56,9 +57,21 @@ function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
   const bounds = combinedBounds(referencePolygons);
   const rotationStepDeg =
     def.rotationStepDeg ?? inferPuzzleRotationStep(centeredSolution);
+  const difficultyRating =
+    def.difficultyRating ??
+    computePuzzleDifficultyRating({
+      referencePolygons,
+      validSolutions,
+      silhouetteContour,
+      rotationStepDeg,
+      authoredTier: def.difficulty,
+    });
+  const difficulty = ratingToDifficultyTier(difficultyRating);
 
   return {
     ...def,
+    difficulty,
+    difficultyRating,
     rotationStepDeg,
     referenceSolution: centeredSolution,
     alternativeSolutions: centeredAlternatives,
@@ -80,7 +93,9 @@ const RAW_PUZZLES: readonly PuzzleDefinition[] = [
   ...ADVANCED_PUZZLES,
 ];
 
-export const PUZZLE_CATALOG: readonly CompiledPuzzle[] = RAW_PUZZLES.map(compilePuzzle);
+export const PUZZLE_CATALOG: readonly CompiledPuzzle[] = RAW_PUZZLES.map(compilePuzzle).sort(
+  (a, b) => a.difficultyRating - b.difficultyRating || a.code.localeCompare(b.code),
+);
 
 /** @deprecated Prefer PUZZLE_CATALOG. Kept as alias for Phase 1 compatibility. */
 export const PHASE1_PUZZLES: readonly CompiledPuzzle[] = PUZZLE_CATALOG;

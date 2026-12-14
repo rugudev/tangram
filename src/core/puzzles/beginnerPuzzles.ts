@@ -29,6 +29,7 @@ export const BEGINNER_PUZZLES: readonly PuzzleDefinition[] = [
     code: 'TG-001',
     name: 'Classic Square',
     difficulty: 'beginner',
+    difficultyRating: 1,
     description: 'The timeless 4×4 Tangram square—an ideal warm-up.',
     referenceSolution: [
       createPlacementFromVertex('large-triangle-1', 0, { x: 0, y: 0 }, 0),
@@ -41,6 +42,7 @@ export const BEGINNER_PUZZLES: readonly PuzzleDefinition[] = [
     code: 'TG-002',
     name: 'Grand Triangle',
     difficulty: 'beginner',
+    difficultyRating: 1.5,
     description: 'A single sweeping isosceles right triangle using all seven pieces.',
     referenceSolution: [
       createPlacementFromVertex('large-triangle-1', 0, { x: 4, y: 4 }, 180),

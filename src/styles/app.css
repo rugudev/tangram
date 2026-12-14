@@ -265,6 +265,8 @@ body,
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .difficulty-badge.diff-beginner {

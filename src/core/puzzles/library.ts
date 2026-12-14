@@ -36,7 +36,7 @@ export function filterPuzzles(
 ): readonly CompiledPuzzle[] {
   const normalizedQuery = criteria.query.trim().toLowerCase();
 
-  return puzzles.filter((puzzle) => {
+  const filtered = puzzles.filter((puzzle) => {
     if (criteria.difficulty !== 'all' && puzzle.difficulty !== criteria.difficulty) {
       return false;
     }
@@ -46,10 +46,23 @@ export function filterPuzzles(
     if (criteria.completion === 'unsolved' && isSolved) return false;
 
     if (normalizedQuery.length > 0) {
-      const haystack = `${puzzle.code} ${puzzle.name} ${puzzle.id} ${puzzle.description}`.toLowerCase();
+      const haystack = `${puzzle.code} ${puzzle.name} ${puzzle.id} ${puzzle.description} ${puzzle.difficultyRating.toFixed(1)}`.toLowerCase();
       if (!haystack.includes(normalizedQuery)) return false;
     }
 
     return true;
   });
+
+  if (criteria.sortBy === 'difficulty') {
+    return [...filtered].sort((a, b) => {
+      const diff = a.difficultyRating - b.difficultyRating;
+      return diff !== 0 ? diff : a.code.localeCompare(b.code);
+    });
+  }
+
+  if (criteria.sortBy === 'code') {
+    return [...filtered].sort((a, b) => a.code.localeCompare(b.code));
+  }
+
+  return filtered;
 }

@@ -8,6 +8,11 @@ import {
   inferPuzzleRotationStep,
   PUZZLE_CATALOG,
 } from './catalog';
+import {
+  DIFFICULTY_RATINGS,
+  formatDifficultyRating,
+  ratingToDifficultyTier,
+} from './difficulty';
 import { computeProgressSummary, filterPuzzles } from './library';
 import { DIFFICULTIES, type CompletionMap } from './types';
 
@@ -61,11 +66,28 @@ describe('puzzle catalog integrity', () => {
     for (const puzzle of PUZZLE_CATALOG) {
       expect(puzzle.code).toMatch(/^TG-\d{3}$/);
       expect(DIFFICULTIES).toContain(puzzle.difficulty);
+      expect(DIFFICULTY_RATINGS).toContain(puzzle.difficultyRating);
+      expect(puzzle.difficulty).toBe(ratingToDifficultyTier(puzzle.difficultyRating));
+      expect(formatDifficultyRating(puzzle.difficultyRating)).toMatch(/^[1-5]\.[05]$/);
     }
 
+    // Catalog is ordered easiest -> hardest (1.0 -> 5.0), starting with Classic Square
+    expect(PUZZLE_CATALOG[0]!.id).toBe('classic-square');
+    expect(PUZZLE_CATALOG[0]!.difficultyRating).toBe(1);
+    for (let i = 1; i < PUZZLE_CATALOG.length; i++) {
+      expect(PUZZLE_CATALOG[i]!.difficultyRating).toBeGreaterThanOrEqual(
+        PUZZLE_CATALOG[i - 1]!.difficultyRating,
+      );
+    }
+
+    // All three difficulty tiers and every 0.5 rating step from 1.0 to 5.0 are populated
     for (const diff of DIFFICULTIES) {
       const count = PUZZLE_CATALOG.filter((p) => p.difficulty === diff).length;
-      expect(count).toBe(30);
+      expect(count).toBeGreaterThanOrEqual(10);
+    }
+    for (const rating of DIFFICULTY_RATINGS) {
+      const count = PUZZLE_CATALOG.filter((p) => p.difficultyRating === rating).length;
+      expect(count).toBeGreaterThanOrEqual(1);
     }
 
     // Verify all 90 puzzles have rotation/reflection-distinct silhouettes using geometric invariants
@@ -208,20 +230,34 @@ describe('puzzle library filtering and progress summary', () => {
     expect(summary.totalPuzzles).toBe(90);
     expect(summary.totalSolved).toBe(3);
     expect(summary.completionRatio).toBeCloseTo(3 / 90, 6);
-    expect(summary.byDifficulty).toEqual([
-      { difficulty: 'beginner', solved: 1, total: 30 },
-      { difficulty: 'intermediate', solved: 1, total: 30 },
-      { difficulty: 'advanced', solved: 1, total: 30 },
-    ]);
+    const tierTotalSum = summary.byDifficulty.reduce((s, d) => s + d.total, 0);
+    const tierSolvedSum = summary.byDifficulty.reduce((s, d) => s + d.solved, 0);
+    expect(tierTotalSum).toBe(90);
+    expect(tierSolvedSum).toBe(3);
+    for (const item of summary.byDifficulty) {
+      const expectedTotal = PUZZLE_CATALOG.filter((p) => p.difficulty === item.difficulty).length;
+      expect(item.total).toBe(expectedTotal);
+    }
   });
 
-  it('filters puzzles by difficulty, completion status, and search query (including code)', () => {
+  it('filters and sorts puzzles by difficulty, completion status, code, and search query', () => {
     const solvedOnly = filterPuzzles(
       PUZZLE_CATALOG,
-      { difficulty: 'all', completion: 'solved', query: '' },
+      { difficulty: 'all', completion: 'solved', query: '', sortBy: 'difficulty' },
       completions,
     );
     expect(solvedOnly.map((p) => p.id)).toEqual([
+      'classic-square',
+      'diamond-window',
+      'sailing-boat',
+    ]);
+
+    const solvedByCode = filterPuzzles(
+      PUZZLE_CATALOG,
+      { difficulty: 'all', completion: 'solved', query: '', sortBy: 'code' },
+      completions,
+    );
+    expect(solvedByCode.map((p) => p.id)).toEqual([
       'classic-square',
       'sailing-boat',
       'diamond-window',
@@ -234,12 +270,14 @@ describe('puzzle library filtering and progress summary', () => {
     );
     expect(byCode.map((p) => p.id)).toEqual(['diamond-window']);
 
+    const totalAdvanced = PUZZLE_CATALOG.filter((p) => p.difficulty === 'advanced').length;
     const unsolvedAdvanced = filterPuzzles(
       PUZZLE_CATALOG,
       { difficulty: 'advanced', completion: 'unsolved', query: '' },
       completions,
     );
-    expect(unsolvedAdvanced).toHaveLength(29);
+    // Both sailing-boat (4.5) and diamond-window (4.0) are in the advanced tier
+    expect(unsolvedAdvanced).toHaveLength(totalAdvanced - 2);
     expect(unsolvedAdvanced.every((p) => p.difficulty === 'advanced')).toBe(true);
   });
 
