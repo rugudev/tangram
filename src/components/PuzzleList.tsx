@@ -259,13 +259,14 @@ export function PuzzleList({
                   <div className="puzzle-card-top">
                     <span className="puzzle-code">{puzzle.code}</span>
                     <span
-                      className={`difficulty-badge diff-${puzzle.difficulty}`}
+                      className="difficulty-badge"
                       title={format(t.app.difficultyRatingTitle, {
                         tier: t.difficulties[puzzle.difficulty].label,
                         rating: formatDifficultyRating(puzzle.difficultyRating),
                       })}
                     >
-                      ★ {formatDifficultyRating(puzzle.difficultyRating)}
+                      <span className="difficulty-star" aria-hidden="true">★</span>
+                      {formatDifficultyRating(puzzle.difficultyRating)}
                     </span>
                   </div>
                   <span className="puzzle-card-name">{localized.name}</span>

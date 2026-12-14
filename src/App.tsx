@@ -336,13 +336,14 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
             <span className="header-puzzle-code">{activePuzzle.code}</span>
             <h2>{localizedActivePuzzle.name}</h2>
             <span
-              className={`difficulty-badge diff-${activePuzzle.difficulty}`}
+              className="difficulty-badge"
               title={format(t.app.difficultyRatingTitle, {
                 tier: t.difficulties[activePuzzle.difficulty].label,
                 rating: formatDifficultyRating(activePuzzle.difficultyRating),
               })}
             >
-              ★ {formatDifficultyRating(activePuzzle.difficultyRating)} / 5
+              <span className="difficulty-star" aria-hidden="true">★</span>
+              {formatDifficultyRating(activePuzzle.difficultyRating)} / 5
             </span>
             {state.solveMode === 'digital' ? (
               <span
