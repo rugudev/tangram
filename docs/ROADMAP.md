@@ -11,24 +11,24 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Automated unit and puzzle-integrity test suite (Vitest).
 
 ## Phase 2: Puzzle Library, Themes & Local Progress *(Completed)*
-- Human-readable unique puzzle identifiers (`TG-001`..`TG-015`) and difficulty tiers (Beginner, Intermediate, Advanced).
-- Expanded, searchable/filterable 15-puzzle library with overall and per-difficulty progress breakdown.
-- Local progress and preference persistence (`localStorage` behind `UserDataRepository` for future sync).
+- Human-readable unique puzzle identifiers (`TG-001`..`TG-090`) and balanced difficulty tiers (30 Beginner, 30 Intermediate, 30 Advanced).
+- Searchable/filterable 90-puzzle library with overall and per-difficulty progress breakdown.
+- Local progress and preference persistence (`localStorage` behind `UserDataRepository`).
 - Customizable Tangram piece colors with 5 built-in presets, interactive 7-piece color studio, single-color set helper, and persistent multi-set custom themes.
 
 ## Phase 3: Progressive Hint System *(Completed)*
-- Multi-level progressive hints: Level 1 region nudge -> Level 2 exact color-tinted ghost outline (+ flip guidance for chiral parallelogram) -> optional single-piece placement.
+- Single-piece outline hints: clicking Hint immediately displays the exact color-tinted dashed ghost outline (+ flip guidance for the chiral parallelogram) for one unplaced piece at a time, automatically clearing once placed.
 - Board-aware hint selection that respects pieces the player has already placed cleanly inside the silhouette.
 - Multi-solution support via automatic $D_4$ symmetry expansion, explicit non-symmetric alternative tilings, and congruent piece-swap matching (`LT1↔LT2`, `ST1↔ST2`).
 
 ## Phase 4: Physical Tangram Experience & Parametric STL Export *(Completed)*
 - Dedicated **Physical Mode** toggle (`Digital` | `Physical`, persisted locally): distraction-free reference silhouette with millimeter size readout, theme-colored progressive piece reveals (0–7), and physical completion tracking.
 - Client-side parametric binary STL generator (`src/core/stl/`) supporting **Recessed Puzzle Trays**, **Flat Stencil Frames**, and a printable **7-Piece Tangram Set**.
-- Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with live 2D blueprint preview and instant download.
-- Strict 2-manifold watertightness & volume tests across all 15 puzzles.
+- Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with a lazy-loaded interactive Three.js 3D preview and instant `.stl` download.
+- Strict 2-manifold watertightness & volume tests across all 90 puzzles.
 
 ## Phase 5: Photo-Based Solution Verification *(Completed)*
-- Dual mobile/desktop capture: live rear camera viewfinder (`getUserMedia`, `playsInline`) + universal native camera/gallery file input (`capture="environment"`).
+- Mobile & desktop capture: native camera capture (`capture="environment"`), gallery/file upload, and live rear-camera viewfinder (`getUserMedia`, `playsInline`).
 - Pure client-side computer vision pipeline (`src/core/vision/`): optional 4-corner perspective homography, lighting-gradient-resistant CIE Lab tabletop segmentation, morphological seam sealing, and rotation/scale/translation/mirror-invariant silhouette IoU matching.
 - Live alignment overlay (detected mask tint + aligned target puzzle silhouette), sensitivity slider, and one-tap verified completion logging.
 
