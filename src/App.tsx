@@ -479,6 +479,7 @@ export function App() {
           <ControlBar
             selectedPlacement={selectedPlacement}
             pieceColors={activeTheme.colors}
+            rotationStepDeg={state.rotationStepDeg}
             activeHint={state.activeHint}
             isSolved={state.validation.isSolved}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}

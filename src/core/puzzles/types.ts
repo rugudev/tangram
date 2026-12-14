@@ -21,9 +21,12 @@ export interface PuzzleDefinition {
   readonly referenceSolution: readonly PiecePlacement[];
   /** Optional additional distinct valid tilings (in the same coordinate frame as referenceSolution). */
   readonly alternativeSolutions?: readonly (readonly PiecePlacement[])[];
+  /** Optional explicit rotation step override; otherwise auto-derived (45° unless any piece uses a non-45° angle). */
+  readonly rotationStepDeg?: 15 | 45;
 }
 
 export interface CompiledPuzzle extends PuzzleDefinition {
+  readonly rotationStepDeg: 15 | 45;
   readonly referencePolygons: readonly Polygon[];
   /** All distinct valid solutions discovered from referenceSolution, alternativeSolutions, and silhouette symmetries. */
   readonly validSolutions: readonly (readonly PiecePlacement[])[];

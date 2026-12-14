@@ -8,6 +8,7 @@ import {
 interface ControlBarProps {
   readonly selectedPlacement: PiecePlacement | null;
   readonly pieceColors: PieceColorMap;
+  readonly rotationStepDeg: 15 | 45;
   readonly activeHint: PieceHint | null;
   readonly isSolved: boolean;
   readonly onRotate: (deltaDeg: number) => void;
@@ -19,6 +20,7 @@ interface ControlBarProps {
 export function ControlBar({
   selectedPlacement,
   pieceColors,
+  rotationStepDeg,
   activeHint,
   isSolved,
   onRotate,
@@ -58,19 +60,19 @@ export function ControlBar({
             type="button"
             className="btn btn-action"
             disabled={!selectedPlacement}
-            onClick={() => onRotate(-45)}
-            title="Rotate counter-clockwise 45° (Q or ←)"
+            onClick={() => onRotate(-rotationStepDeg)}
+            title={`Rotate counter-clockwise ${rotationStepDeg}° (Q or ←)`}
           >
-            ↺ <span className="btn-deg-label">-45°</span>
+            ↺ <span className="btn-deg-label">-{rotationStepDeg}°</span>
           </button>
           <button
             type="button"
             className="btn btn-action"
             disabled={!selectedPlacement}
-            onClick={() => onRotate(45)}
-            title="Rotate clockwise 45° (E or →)"
+            onClick={() => onRotate(rotationStepDeg)}
+            title={`Rotate clockwise ${rotationStepDeg}° (E or →)`}
           >
-            ↻ <span className="btn-deg-label">+45°</span>
+            ↻ <span className="btn-deg-label">+{rotationStepDeg}°</span>
           </button>
           <button
             type="button"

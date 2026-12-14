@@ -3,7 +3,11 @@ import { convexIntersectionArea, distance, dot, polygonArea, sub } from '../geom
 import type { Polygon, Vec2 } from '../geometry/types';
 import { PIECE_IDS, TANGRAM_TOTAL_AREA, getPieceWorldPolygon } from '../tangram/pieces';
 import { validateSolution } from '../validation/validator';
-import { createInitialBoardPlacements, PUZZLE_CATALOG } from './catalog';
+import {
+  createInitialBoardPlacements,
+  inferPuzzleRotationStep,
+  PUZZLE_CATALOG,
+} from './catalog';
 import { computeProgressSummary, filterPuzzles } from './library';
 import { DIFFICULTIES, type CompletionMap } from './types';
 
@@ -181,5 +185,16 @@ describe('puzzle library filtering and progress summary', () => {
     );
     expect(unsolvedAdvanced).toHaveLength(11);
     expect(unsolvedAdvanced.every((p) => p.difficulty === 'advanced')).toBe(true);
+  });
+
+  it('infers 45° default rotation for standard puzzles and 15° when any piece requires non-45° rotation', () => {
+    const standard = PUZZLE_CATALOG[0]!;
+    expect(standard.rotationStepDeg).toBe(45);
+    expect(inferPuzzleRotationStep(standard.referenceSolution)).toBe(45);
+
+    const tilted = standard.referenceSolution.map((p, idx) =>
+      idx === 0 ? { ...p, rotationDeg: p.rotationDeg + 15 } : p,
+    );
+    expect(inferPuzzleRotationStep(tilted)).toBe(15);
   });
 });

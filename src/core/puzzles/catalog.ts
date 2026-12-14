@@ -19,6 +19,23 @@ function shiftSolution(
   }));
 }
 
+/**
+ * Determines whether a puzzle's reference solution requires 15° rotation steps
+ * (true if any piece is rotated to an angle that is not a multiple of 45°).
+ */
+export function inferPuzzleRotationStep(
+  placements: readonly PiecePlacement[],
+): 15 | 45 {
+  for (const p of placements) {
+    const mod45 = ((p.rotationDeg % 45) + 45) % 45;
+    const distToMultiple45 = Math.min(mod45, 45 - mod45);
+    if (distToMultiple45 > 1e-4) {
+      return 15;
+    }
+  }
+  return 45;
+}
+
 function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
   const rawPolys = def.referenceSolution.map(getPieceWorldPolygon);
   const rawBounds = combinedBounds(rawPolys);
@@ -37,9 +54,12 @@ function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
   const silhouetteContour = extractSilhouetteContour(referencePolygons);
   const silhouettePath = contourToSvgPath(silhouetteContour);
   const bounds = combinedBounds(referencePolygons);
+  const rotationStepDeg =
+    def.rotationStepDeg ?? inferPuzzleRotationStep(centeredSolution);
 
   return {
     ...def,
+    rotationStepDeg,
     referenceSolution: centeredSolution,
     alternativeSolutions: centeredAlternatives,
     referencePolygons,
