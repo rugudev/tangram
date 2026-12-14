@@ -50,8 +50,8 @@ function isConnectedSilhouette(polys: readonly Polygon[]): boolean {
 }
 
 describe('puzzle catalog integrity', () => {
-  it('contains 36 puzzles with unique IDs, human-readable codes, and balanced difficulty tiers', () => {
-    expect(PUZZLE_CATALOG).toHaveLength(36);
+  it('contains 90 puzzles with unique IDs, human-readable codes, distinct silhouettes, and balanced difficulty tiers', () => {
+    expect(PUZZLE_CATALOG).toHaveLength(90);
 
     const ids = new Set(PUZZLE_CATALOG.map((p) => p.id));
     const codes = new Set(PUZZLE_CATALOG.map((p) => p.code));
@@ -65,7 +65,63 @@ describe('puzzle catalog integrity', () => {
 
     for (const diff of DIFFICULTIES) {
       const count = PUZZLE_CATALOG.filter((p) => p.difficulty === diff).length;
-      expect(count).toBe(12);
+      expect(count).toBe(30);
+    }
+
+    // Verify all 90 puzzles have rotation/reflection-distinct silhouettes using geometric invariants
+    const signatures = PUZZLE_CATALOG.map((puzzle) => {
+      const rings = [...puzzle.silhouetteContour.outerRings, ...puzzle.silhouetteContour.holeRings];
+      let perimeter = 0;
+      const edgeLengths: number[] = [];
+      const allVerts: Vec2[] = [];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.length; i++) {
+          const v = ring[i]!;
+          allVerts.push(v);
+          const len = distance(v, ring[(i + 1) % ring.length]!);
+          perimeter += len;
+          edgeLengths.push(Number(len.toFixed(3)));
+        }
+      }
+      const meanX = allVerts.reduce((s, v) => s + v.x, 0) / allVerts.length;
+      const meanY = allVerts.reduce((s, v) => s + v.y, 0) / allVerts.length;
+      const radialDists = allVerts
+        .map((v) => Number(distance(v, { x: meanX, y: meanY }).toFixed(2)))
+        .sort((a, b) => a - b);
+      edgeLengths.sort((a, b) => a - b);
+      return {
+        code: puzzle.code,
+        name: puzzle.name,
+        sig: `${puzzle.silhouetteContour.outerRings.length}:${puzzle.silhouetteContour.holeRings.length}:${perimeter.toFixed(2)}:${edgeLengths.join(',')}|${radialDists.join(',')}`,
+      };
+    });
+
+    const seen = new Map<string, string>();
+    for (const item of signatures) {
+      const existing = seen.get(item.sig);
+      expect(
+        existing,
+        `Duplicate silhouette detected between ${existing} and ${item.code} ${item.name}`,
+      ).toBeUndefined();
+      seen.set(item.sig, `${item.code} ${item.name}`);
+    }
+
+    // Verify non-pinching hollow puzzles truly have a separate interior hole ring
+    for (const hollowId of ['square-courtyard', 'gothic-arch']) {
+      const hollow = PUZZLE_CATALOG.find((p) => p.id === hollowId)!;
+      expect(hollow.silhouetteContour.holeRings.length).toBe(1);
+    }
+
+    // Verify 15° puzzles auto-infer 15° rotation step
+    for (const fineId of [
+      'climbing-jet',
+      'downhill-skier',
+      'racing-sloop',
+      'swooping-falcon',
+      'summit-climber',
+    ]) {
+      const fine = PUZZLE_CATALOG.find((p) => p.id === fineId)!;
+      expect(fine.rotationStepDeg).toBe(15);
     }
   });
 
@@ -149,13 +205,13 @@ describe('puzzle library filtering and progress summary', () => {
 
   it('computes accurate overall and per-difficulty progress summary', () => {
     const summary = computeProgressSummary(PUZZLE_CATALOG, completions);
-    expect(summary.totalPuzzles).toBe(36);
+    expect(summary.totalPuzzles).toBe(90);
     expect(summary.totalSolved).toBe(3);
-    expect(summary.completionRatio).toBeCloseTo(3 / 36, 6);
+    expect(summary.completionRatio).toBeCloseTo(3 / 90, 6);
     expect(summary.byDifficulty).toEqual([
-      { difficulty: 'beginner', solved: 1, total: 12 },
-      { difficulty: 'intermediate', solved: 1, total: 12 },
-      { difficulty: 'advanced', solved: 1, total: 12 },
+      { difficulty: 'beginner', solved: 1, total: 30 },
+      { difficulty: 'intermediate', solved: 1, total: 30 },
+      { difficulty: 'advanced', solved: 1, total: 30 },
     ]);
   });
 
@@ -183,7 +239,7 @@ describe('puzzle library filtering and progress summary', () => {
       { difficulty: 'advanced', completion: 'unsolved', query: '' },
       completions,
     );
-    expect(unsolvedAdvanced).toHaveLength(11);
+    expect(unsolvedAdvanced).toHaveLength(29);
     expect(unsolvedAdvanced.every((p) => p.difficulty === 'advanced')).toBe(true);
   });
 
