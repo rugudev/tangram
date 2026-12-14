@@ -190,11 +190,7 @@ function withPuzzleProgress(
   boardProgress: BoardProgressMap,
   puzzleId: string,
   placements: readonly PiecePlacement[],
-  isSolved: boolean,
 ): BoardProgressMap {
-  if (isSolved) {
-    return withoutPuzzleProgress(boardProgress, puzzleId);
-  }
   return {
     ...boardProgress,
     [puzzleId]: placements,
@@ -349,7 +345,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           state.boardProgress,
           puzzle.id,
           nextPlacements,
-          validation.isSolved,
         ),
       };
     }
@@ -396,7 +391,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           state.boardProgress,
           puzzle.id,
           nextPlacements,
-          validation.isSolved,
         ),
       };
     }
@@ -442,7 +436,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           state.boardProgress,
           puzzle.id,
           nextPlacements,
-          validation.isSolved,
         ),
       };
     }

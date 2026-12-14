@@ -163,7 +163,7 @@ describe('gameReducer', () => {
     expect(persisted.preferences.stlParameters.baseSquareSizeMm).toBe(135);
   });
 
-  it('persists in-progress piece positions across reloads and puzzle switches, clearing on reset or solve', () => {
+  it('persists in-progress and solved piece positions across reloads and puzzle switches, clearing only on reset', () => {
     let state = createInitialGameState(undefined, 'sailing-boat');
 
     // Move and rotate a piece
@@ -191,8 +191,33 @@ describe('gameReducer', () => {
     switched = gameReducer(switched, { type: 'SELECT_PUZZLE', puzzleId: 'sailing-boat' });
     expect(switched.placements.find((p) => p.pieceId === 'square')!.x).toBeCloseTo(1.25, 5);
 
-    // Resetting the board clears saved progress for that puzzle
-    const reset = gameReducer(switched, { type: 'RESET_BOARD' });
-    expect(reset.boardProgress['sailing-boat']).toBeUndefined();
+    // Solving a puzzle keeps the player's solved arrangement persisted without double-counting on reload
+    const squarePuzzle = PUZZLE_CATALOG.find((p) => p.id === 'classic-square')!;
+    let solving = createInitialGameState(undefined, squarePuzzle.id);
+    for (const ref of squarePuzzle.referenceSolution) {
+      solving = gameReducer(solving, {
+        type: 'UPDATE_PIECE',
+        pieceId: ref.pieceId,
+        x: ref.x,
+        y: ref.y,
+        rotationDeg: ref.rotationDeg,
+        applySnap: false,
+      });
+      if (ref.flipped) {
+        solving = gameReducer(solving, { type: 'FLIP_SELECTED' });
+      }
+    }
+    expect(solving.validation.isSolved).toBe(true);
+    expect(solving.boardProgress['classic-square']).toHaveLength(7);
+    expect(solving.completions['classic-square']?.solveCount).toBe(1);
+
+    const reopenedSolved = createInitialGameState(extractPersistedUserData(solving));
+    expect(reopenedSolved.validation.isSolved).toBe(true);
+    expect(reopenedSolved.completions['classic-square']?.solveCount).toBe(1);
+
+    // Resetting the board (Play Again / Reset) clears saved progress for that puzzle
+    const reset = gameReducer(reopenedSolved, { type: 'RESET_BOARD' });
+    expect(reset.boardProgress['classic-square']).toBeUndefined();
+    expect(reset.validation.isSolved).toBe(false);
   });
 });
