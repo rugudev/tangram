@@ -401,39 +401,6 @@ export function App() {
               onClearSnapIndicator={() => dispatch({ type: 'CLEAR_SNAP_INDICATOR' })}
             />
 
-            {state.activeHint && !state.validation.isSolved && (
-              <div className="hint-banner" role="status" aria-live="polite">
-                <div className="hint-banner-info">
-                  <span
-                    className="piece-swatch"
-                    style={{ backgroundColor: activeTheme.colors[state.activeHint.pieceId] }}
-                    aria-hidden="true"
-                  />
-                  <div className="hint-banner-copy">
-                    <strong>Hint · {state.activeHint.pieceLabel}</strong>
-                    <span>
-                      Align this piece with the dashed outline.
-                      {state.activeHint.needsFlip
-                        ? isMobileViewport
-                          ? ' Flip needed (double-tap).'
-                          : ' Flip needed (F).'
-                        : ''}
-                    </span>
-                  </div>
-                </div>
-                <div className="hint-banner-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => dispatch({ type: 'DISMISS_HINT' })}
-                    aria-label="Dismiss hint"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            )}
-
             {state.validation.isSolved && (
               <div className="victory-banner" role="alert">
                 <div className="victory-text">
@@ -444,7 +411,7 @@ export function App() {
                     Progress saved locally ·{' '}
                     {state.hintsUsedCount === 0
                       ? 'Solved without hints!'
-                      : `Solved using ${state.hintsUsedCount} hint step${state.hintsUsedCount === 1 ? '' : 's'}.`}
+                      : `Solved using ${state.hintsUsedCount} hint${state.hintsUsedCount === 1 ? '' : 's'}.`}
                   </span>
                 </div>
                 <div className="victory-actions">
@@ -459,8 +426,9 @@ export function App() {
                     type="button"
                     className="btn btn-primary"
                     onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
+                    title={`Next: ${nextPuzzle.name}`}
                   >
-                    Next: {nextPuzzle.name} →
+                    Next Puzzle →
                   </button>
                 </div>
               </div>

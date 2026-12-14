@@ -37,6 +37,14 @@ interface TangramBoardProps {
   readonly onClearSnapIndicator: () => void;
 }
 
+const MIN_ZOOM = 0.65;
+const MAX_ZOOM = 2.5;
+const ZOOM_STEP = 0.2;
+
+function clampZoom(value: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(value * 100) / 100));
+}
+
 type DragMode =
   | {
       readonly kind: 'move';
@@ -57,6 +65,15 @@ type DragMode =
       readonly centerY: number;
       readonly startPointerAngleDeg: number;
       readonly startPieceAngleDeg: number;
+    }
+  | {
+      readonly kind: 'pan';
+      readonly pointerId: number;
+      readonly downClientX: number;
+      readonly downClientY: number;
+      readonly startPanX: number;
+      readonly startPanY: number;
+      moved: boolean;
     };
 
 function polygonToSvgPoints(vertices: readonly Vec2[]): string {
@@ -91,7 +108,22 @@ export function TangramBoard({
     readonly centerX: number;
     readonly centerY: number;
   } | null>(null);
+  const pinchZoomRef = useRef<{
+    readonly startDist: number;
+    readonly startZoom: number;
+  } | null>(null);
   const [draggingPieceId, setDraggingPieceId] = useState<PieceId | null>(null);
+  const [isPanning, setIsPanning] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Vec2>({ x: 0, y: 0 });
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+
+  // Reset board zoom & pan cleanly when switching puzzles or viewport orientation
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [puzzle.id, boardLayout]);
 
   const clearSnapTimer = useCallback(() => {
     if (snapTimerRef.current !== null) {
@@ -102,31 +134,9 @@ export function TangramBoard({
 
   useEffect(() => clearSnapTimer, [clearSnapTimer]);
 
-  // Attach a non-passive native wheel listener so scrolling over the selected piece rotates it
-  // cleanly without browser passive-event console warnings or accidental page scroll.
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-
-    const handleNativeWheel = (event: WheelEvent) => {
-      if (!selectedPieceId) return;
-      const targetEl = event.target as Element | null;
-      const pieceGroup = targetEl?.closest('[data-piece-id]');
-      if (pieceGroup?.getAttribute('data-piece-id') !== selectedPieceId) return;
-
-      event.preventDefault();
-      const step = event.shiftKey ? 15 : rotationStepDeg;
-      const direction = event.deltaY > 0 ? 1 : -1;
-      onRotatePiece(selectedPieceId, direction * step);
-    };
-
-    svg.addEventListener('wheel', handleNativeWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', handleNativeWheel);
-  }, [selectedPieceId, rotationStepDeg, onRotatePiece]);
-
-  // Compute responsive viewBox: landscape puts pieces left/right; portrait puts pieces below silhouette
+  // Compute responsive base viewBox: landscape puts pieces left/right; portrait puts pieces below silhouette
   // so every piece is ~65% larger and far easier to grab on phones.
-  const viewBox = useMemo(() => {
+  const baseViewBox = useMemo(() => {
     if (boardLayout === 'portrait') {
       const halfW = Math.max(puzzle.bounds.width / 2 + 0.9, 5.1);
       const minY = Math.min(puzzle.bounds.minY - 0.85, -3.4);
@@ -148,6 +158,72 @@ export function TangramBoard({
       height: halfH * 2,
     };
   }, [boardLayout, puzzle.bounds]);
+
+  const clampPan = useCallback(
+    (nextX: number, nextY: number, currentZoom: number): Vec2 => {
+      if (currentZoom <= 1) return { x: 0, y: 0 };
+      const maxPanX = (baseViewBox.width * (1 - 1 / currentZoom)) / 2 + 1.5;
+      const maxPanY = (baseViewBox.height * (1 - 1 / currentZoom)) / 2 + 1.5;
+      return {
+        x: Math.max(-maxPanX, Math.min(maxPanX, nextX)),
+        y: Math.max(-maxPanY, Math.min(maxPanY, nextY)),
+      };
+    },
+    [baseViewBox.width, baseViewBox.height],
+  );
+
+  const applyZoom = useCallback(
+    (nextZoomRaw: number) => {
+      const nextZoom = clampZoom(nextZoomRaw);
+      setZoom(nextZoom);
+      setPan((prev) => clampPan(prev.x, prev.y, nextZoom));
+    },
+    [clampPan],
+  );
+
+  const viewBox = useMemo(() => {
+    const cx = baseViewBox.x + baseViewBox.width / 2 + pan.x;
+    const cy = baseViewBox.y + baseViewBox.height / 2 + pan.y;
+    const width = baseViewBox.width / zoom;
+    const height = baseViewBox.height / zoom;
+    return {
+      x: cx - width / 2,
+      y: cy - height / 2,
+      width,
+      height,
+    };
+  }, [baseViewBox, zoom, pan]);
+
+  // Attach a non-passive native wheel listener:
+  // - Scrolling over the currently selected piece rotates it
+  // - Scrolling elsewhere on the board (or trackpad pinch with ctrlKey) zooms the playground
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const handleNativeWheel = (event: WheelEvent) => {
+      const targetEl = event.target as Element | null;
+      const pieceGroup = targetEl?.closest('[data-piece-id]');
+      const isOverSelected =
+        Boolean(selectedPieceId) &&
+        !event.ctrlKey &&
+        pieceGroup?.getAttribute('data-piece-id') === selectedPieceId;
+
+      event.preventDefault();
+      if (isOverSelected && selectedPieceId) {
+        const step = event.shiftKey ? 15 : rotationStepDeg;
+        const direction = event.deltaY > 0 ? 1 : -1;
+        onRotatePiece(selectedPieceId, direction * step);
+        return;
+      }
+
+      const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+      applyZoom(zoomRef.current * factor);
+    };
+
+    svg.addEventListener('wheel', handleNativeWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', handleNativeWheel);
+  }, [selectedPieceId, rotationStepDeg, onRotatePiece, applyZoom]);
 
   const clientToSvg = useCallback((clientX: number, clientY: number): Vec2 | null => {
     const svg = svgRef.current;
@@ -267,14 +343,39 @@ export function TangramBoard({
     if (event.pointerType === 'touch') {
       activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
-      // Start two-finger twist-to-rotate whenever a second finger touches the board with a piece selected
-      if (tryStartPinchRotation()) {
-        return;
+      // Two-finger twist rotates the selected piece; two-finger pinch with no selection zooms the board
+      if (activeTouchesRef.current.size === 2) {
+        if (tryStartPinchRotation()) {
+          return;
+        }
+        const pts = [...activeTouchesRef.current.values()];
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        if (dist > 10) {
+          dragRef.current = null;
+          setIsPanning(false);
+          pinchZoomRef.current = { startDist: dist, startZoom: zoomRef.current };
+          return;
+        }
       }
     }
 
     if (event.target === svgRef.current || (event.target as Element).hasAttribute('data-board-bg')) {
-      onSelectPiece(null);
+      if (zoomRef.current > 1 && (event.button === 0 || event.pointerType !== 'mouse')) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragRef.current = {
+          kind: 'pan',
+          pointerId: event.pointerId,
+          downClientX: event.clientX,
+          downClientY: event.clientY,
+          startPanX: pan.x,
+          startPanY: pan.y,
+          moved: false,
+        };
+      } else {
+        onSelectPiece(null);
+      }
     }
   };
 
@@ -302,10 +403,46 @@ export function TangramBoard({
         );
         return;
       }
+
+      if (pinchZoomRef.current && activeTouchesRef.current.size === 2) {
+        const pts = [...activeTouchesRef.current.values()];
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        if (dist > 10) {
+          applyZoom(pinchZoomRef.current.startZoom * (dist / pinchZoomRef.current.startDist));
+        }
+        return;
+      }
     }
 
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+
+    if (drag.kind === 'pan') {
+      const dxPx = event.clientX - drag.downClientX;
+      const dyPx = event.clientY - drag.downClientY;
+      if (!drag.moved && Math.hypot(dxPx, dyPx) > 6) {
+        drag.moved = true;
+        setIsPanning(true);
+      }
+      if (!drag.moved) return;
+
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const unitsPerPx = Math.max(viewBox.width / rect.width, viewBox.height / rect.height);
+      setPan(
+        clampPan(
+          drag.startPanX - dxPx * unitsPerPx,
+          drag.startPanY - dyPx * unitsPerPx,
+          zoomRef.current,
+        ),
+      );
+      return;
+    }
 
     const point = clientToSvg(event.clientX, event.clientY);
     if (!point) return;
@@ -323,9 +460,15 @@ export function TangramBoard({
 
       const rawX = point.x + drag.offsetX;
       const rawY = point.y + drag.offsetY;
-      // Clamp generously within the visible board so pieces cannot be lost off-screen.
-      const clampedX = Math.max(viewBox.x + 0.4, Math.min(viewBox.x + viewBox.width - 0.4, rawX));
-      const clampedY = Math.max(viewBox.y + 0.4, Math.min(viewBox.y + viewBox.height - 0.4, rawY));
+      // Clamp generously within the full base board so pieces cannot be lost off-screen.
+      const clampedX = Math.max(
+        baseViewBox.x + 0.4,
+        Math.min(baseViewBox.x + baseViewBox.width - 0.4, rawX),
+      );
+      const clampedY = Math.max(
+        baseViewBox.y + 0.4,
+        Math.min(baseViewBox.y + baseViewBox.height - 0.4, rawY),
+      );
       onUpdatePiece(drag.pieceId, clampedX, clampedY, undefined, true);
     } else if (drag.kind === 'rotate') {
       const currentAngleDeg =
@@ -340,9 +483,12 @@ export function TangramBoard({
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.pointerType === 'touch') {
       activeTouchesRef.current.delete(event.pointerId);
-      if (activeTouchesRef.current.size < 2 && pinchStartRef.current) {
-        pinchStartRef.current = null;
-        setDraggingPieceId(null);
+      if (activeTouchesRef.current.size < 2) {
+        if (pinchStartRef.current) {
+          pinchStartRef.current = null;
+          setDraggingPieceId(null);
+        }
+        pinchZoomRef.current = null;
       }
     }
 
@@ -350,6 +496,14 @@ export function TangramBoard({
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     setDraggingPieceId(null);
+    setIsPanning(false);
+
+    if (drag.kind === 'pan') {
+      if (!drag.moved) {
+        onSelectPiece(null);
+      }
+      return;
+    }
 
     // Detect clean tap vs double-tap (works reliably across iOS Safari, Android Chrome, and desktop):
     // 1 tap selects & reveals the rotation ring; double-tap flips chiral pieces (Parallelogram)
@@ -397,11 +551,65 @@ export function TangramBoard({
     };
   }, [selectedPlacement]);
 
+  const zoomPercent = Math.round(zoom * 100);
+  const isDefaultView = zoom === 1 && pan.x === 0 && pan.y === 0;
+  const gridMinX = Math.min(baseViewBox.x, viewBox.x) - 4;
+  const gridMinY = Math.min(baseViewBox.y, viewBox.y) - 4;
+  const gridWidth = Math.max(baseViewBox.width, viewBox.width) + 8;
+  const gridHeight = Math.max(baseViewBox.height, viewBox.height) + 8;
+
   return (
     <div className={`board-wrapper ${validation.isSolved ? 'board-solved' : ''}`}>
+      <div
+        className="board-zoom-controls"
+        role="group"
+        aria-label="Board zoom controls"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="zoom-btn"
+          disabled={zoom <= MIN_ZOOM + 1e-4}
+          onClick={() => applyZoom(zoom - ZOOM_STEP)}
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          className="zoom-btn zoom-reset-btn"
+          disabled={isDefaultView}
+          onClick={() => {
+            setZoom(1);
+            setPan({ x: 0, y: 0 });
+          }}
+          aria-label={`Zoom ${zoomPercent}%, click to reset`}
+          title="Reset zoom"
+        >
+          {zoomPercent}%
+        </button>
+        <button
+          type="button"
+          className="zoom-btn"
+          disabled={zoom >= MAX_ZOOM - 1e-4}
+          onClick={() => applyZoom(zoom + ZOOM_STEP)}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          +
+        </button>
+      </div>
+
       <svg
         ref={svgRef}
-        className="tangram-svg"
+        className={[
+          'tangram-svg',
+          zoom > 1 ? 'is-pannable' : '',
+          isPanning ? 'is-panning' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerMove={handlePointerMove}
@@ -431,10 +639,10 @@ export function TangramBoard({
         {/* Subtle drafting dot-grid background */}
         <rect
           data-board-bg="true"
-          x={viewBox.x}
-          y={viewBox.y}
-          width={viewBox.width}
-          height={viewBox.height}
+          x={gridMinX}
+          y={gridMinY}
+          width={gridWidth}
+          height={gridHeight}
           fill="url(#board-dot-grid)"
         />
 
