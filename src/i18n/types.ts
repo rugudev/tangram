@@ -62,7 +62,8 @@ export interface TranslationCatalog {
     readonly finishedDialogAria: string;
     readonly finishedHeading: string;
     readonly upNext: string;
-    readonly stayHere: string;
+    readonly viewBoard: string;
+    readonly playAgain: string;
     readonly victorySolvedTitle: string;
     readonly victoryProgressSaved: string;
     readonly victoryWithoutHints: string;

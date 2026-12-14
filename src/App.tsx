@@ -589,13 +589,22 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
                     >
                       {t.app.nextPuzzle}
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setIsFinishedOverlayOpen(false)}
-                    >
-                      {t.app.stayHere}
-                    </button>
+                    <div className="finished-secondary-row">
+                      <button
+                        type="button"
+                        className="btn finished-secondary-btn"
+                        onClick={() => setIsFinishedOverlayOpen(false)}
+                      >
+                        {t.app.viewBoard}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn finished-secondary-btn"
+                        onClick={() => dispatch({ type: 'RESET_BOARD' })}
+                      >
+                        {t.app.playAgain}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -608,17 +617,10 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
             rotationStepDeg={state.rotationStepDeg}
             activeHint={state.activeHint}
             isSolved={state.validation.isSolved}
-            solvedSummary={{
-              puzzleCode: activePuzzle.code,
-              puzzleName: localizedActivePuzzle.name,
-              hintsUsedCount: state.hintsUsedCount,
-              nextPuzzleName: localizedNextPuzzle.name,
-            }}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
             onFlip={() => dispatch({ type: 'FLIP_SELECTED' })}
             onRequestHint={() => dispatch({ type: 'REQUEST_HINT' })}
             onReset={() => dispatch({ type: 'RESET_BOARD' })}
-            onNextPuzzle={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
           />
 
           <p className="shortcuts-hint">

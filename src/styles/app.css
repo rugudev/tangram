@@ -1033,7 +1033,27 @@ body,
 
 .finished-primary-btn {
   padding: 10px 16px;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+}
+
+.finished-secondary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.finished-secondary-btn {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 7px 10px;
+}
+
+.finished-secondary-btn:hover:not(:disabled) {
+  background: var(--bg-page);
+  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1057,35 +1077,6 @@ body,
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-}
-
-.control-bar.solved-dock {
-  border-color: rgba(42, 127, 98, 0.45);
-  background: #f5fbf8;
-}
-
-.solved-dock-copy {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.solved-dock-copy strong {
-  color: var(--success);
-  font-size: 0.88rem;
-}
-
-.solved-dock-copy span {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.solved-dock-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .control-group {
@@ -2293,19 +2284,12 @@ body,
   }
 
   .finished-actions .btn {
+    min-height: 42px;
+  }
+
+  .finished-primary-btn {
     min-height: 44px;
-    font-size: 0.88rem;
-  }
-
-  .solved-dock-copy span {
-    display: none;
-  }
-
-  .solved-dock-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    gap: 8px;
+    font-size: 0.9rem;
   }
 
   /* Thumb-first contextual bottom control bar */
