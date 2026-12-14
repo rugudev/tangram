@@ -71,6 +71,38 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isMobilePuzzleDrawerOpen, setIsMobilePuzzleDrawerOpen] = useState(false);
+  const [isCelebratingSolve, setIsCelebratingSolve] = useState(false);
+  const [isFinishedOverlayOpen, setIsFinishedOverlayOpen] = useState(false);
+
+  const prevSolveStateRef = useRef({
+    puzzleId: state.puzzleId,
+    isSolved: state.validation.isSolved,
+  });
+
+  // Two-beat victory sequence:
+  // Only triggers when the current puzzle transitions unsolved -> solved (never when revisiting a saved solution).
+  // Gives a brief 450ms admire beat with a soft glow before fading in the full-playground Finished card.
+  useEffect(() => {
+    const prev = prevSolveStateRef.current;
+    prevSolveStateRef.current = {
+      puzzleId: state.puzzleId,
+      isSolved: state.validation.isSolved,
+    };
+
+    if (prev.puzzleId !== state.puzzleId || !state.validation.isSolved) {
+      setIsCelebratingSolve(false);
+      setIsFinishedOverlayOpen(false);
+      return;
+    }
+
+    if (!prev.isSolved && state.validation.isSolved) {
+      setIsCelebratingSolve(true);
+      const timer = window.setTimeout(() => {
+        setIsFinishedOverlayOpen(true);
+      }, 450);
+      return () => window.clearTimeout(timer);
+    }
+  }, [state.puzzleId, state.validation.isSolved]);
 
   const coverageRatioRef = useRef(state.validation.coverageRatio);
   coverageRatioRef.current = state.validation.coverageRatio;
@@ -170,6 +202,20 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isFinishedOverlayOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setIsFinishedOverlayOpen(false);
+        } else if (event.key === 'Enter') {
+          const target = event.target as HTMLElement | null;
+          if (!target || target.tagName !== 'BUTTON') {
+            event.preventDefault();
+            dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id });
+          }
+        }
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -239,6 +285,8 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
     isStlModalOpen,
     isPhotoModalOpen,
     isMobilePuzzleDrawerOpen,
+    isFinishedOverlayOpen,
+    nextPuzzle.id,
     state.solveMode,
     state.rotationStepDeg,
     state.selectedPieceId,
@@ -470,6 +518,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
               rotationStepDeg={state.rotationStepDeg}
               lastSnapPoint={state.lastSnapPoint}
               validation={state.validation}
+              celebrateSolved={isCelebratingSolve}
               onSelectPiece={(pieceId) => dispatch({ type: 'SELECT_PIECE', pieceId })}
               onUpdatePiece={(pieceId, x, y, rotationDeg, applySnap) =>
                 dispatch({ type: 'UPDATE_PIECE', pieceId, x, y, rotationDeg, applySnap })
@@ -481,40 +530,73 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
               onClearSnapIndicator={() => dispatch({ type: 'CLEAR_SNAP_INDICATOR' })}
             />
 
-            {state.validation.isSolved && (
-              <div className="victory-banner" role="alert">
-                <div className="victory-text">
-                  <strong>
-                    {format(t.app.victorySolvedTitle, {
-                      code: activePuzzle.code,
-                      name: localizedActivePuzzle.name,
-                    })}
-                  </strong>
-                  <span>
-                    {t.app.victoryProgressSaved} ·{' '}
-                    {state.hintsUsedCount === 0
-                      ? t.app.victoryWithoutHints
-                      : state.hintsUsedCount === 1
-                        ? t.app.victoryWithHintSingular
-                        : format(t.app.victoryWithHintPlural, { count: state.hintsUsedCount })}
-                  </span>
-                </div>
-                <div className="victory-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => dispatch({ type: 'RESET_BOARD' })}
-                  >
-                    {t.app.playAgain}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
-                    title={format(t.app.nextPuzzleTitle, { name: localizedNextPuzzle.name })}
-                  >
-                    {t.app.nextPuzzle}
-                  </button>
+            {state.validation.isSolved && isFinishedOverlayOpen && (
+              <div
+                className="finished-overlay"
+                role="dialog"
+                aria-modal="false"
+                aria-label={t.app.finishedDialogAria}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setIsFinishedOverlayOpen(false);
+                }}
+              >
+                <div className="finished-card">
+                  <div className="finished-check" aria-hidden="true">
+                    ✓
+                  </div>
+                  <div className="finished-copy">
+                    <h3>{t.app.finishedHeading}</h3>
+                    <span className="finished-puzzle-sub">
+                      {activePuzzle.code} · {localizedActivePuzzle.name}
+                    </span>
+                    <span className="finished-meta-sub">
+                      {t.app.victoryProgressSaved} ·{' '}
+                      {state.hintsUsedCount === 0
+                        ? t.app.victoryWithoutHints
+                        : state.hintsUsedCount === 1
+                          ? t.app.victoryWithHintSingular
+                          : format(t.app.victoryWithHintPlural, { count: state.hintsUsedCount })}
+                    </span>
+                  </div>
+
+                  <div className="finished-next-preview">
+                    <div className="finished-next-thumb" aria-hidden="true">
+                      <svg
+                        viewBox={`${nextPuzzle.bounds.minX - 0.7} ${nextPuzzle.bounds.minY - 0.7} ${nextPuzzle.bounds.width + 1.4} ${nextPuzzle.bounds.height + 1.4}`}
+                        preserveAspectRatio="xMidYMid meet"
+                      >
+                        <path
+                          d={nextPuzzle.silhouettePath}
+                          fillRule="evenodd"
+                          className="puzzle-thumb-shape"
+                        />
+                      </svg>
+                    </div>
+                    <div className="finished-next-meta">
+                      <small>{t.app.upNext}</small>
+                      <strong>
+                        {nextPuzzle.code} · {localizedNextPuzzle.name}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="finished-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary finished-primary-btn"
+                      onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
+                      title={format(t.app.nextPuzzleTitle, { name: localizedNextPuzzle.name })}
+                    >
+                      {t.app.nextPuzzle}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setIsFinishedOverlayOpen(false)}
+                    >
+                      {t.app.stayHere}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -526,10 +608,17 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
             rotationStepDeg={state.rotationStepDeg}
             activeHint={state.activeHint}
             isSolved={state.validation.isSolved}
+            solvedSummary={{
+              puzzleCode: activePuzzle.code,
+              puzzleName: localizedActivePuzzle.name,
+              hintsUsedCount: state.hintsUsedCount,
+              nextPuzzleName: localizedNextPuzzle.name,
+            }}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
             onFlip={() => dispatch({ type: 'FLIP_SELECTED' })}
             onRequestHint={() => dispatch({ type: 'REQUEST_HINT' })}
             onReset={() => dispatch({ type: 'RESET_BOARD' })}
+            onNextPuzzle={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
           />
 
           <p className="shortcuts-hint">

@@ -59,12 +59,15 @@ export interface TranslationCatalog {
     readonly nextPuzzleAria: string;
     readonly openLibraryAria: string;
     readonly choosePuzzleAria: string;
+    readonly finishedDialogAria: string;
+    readonly finishedHeading: string;
+    readonly upNext: string;
+    readonly stayHere: string;
     readonly victorySolvedTitle: string;
     readonly victoryProgressSaved: string;
     readonly victoryWithoutHints: string;
     readonly victoryWithHintSingular: string;
     readonly victoryWithHintPlural: string;
-    readonly playAgain: string;
     readonly nextPuzzle: string;
     readonly nextPuzzleTitle: string;
     readonly shortcutsPrefix: string;

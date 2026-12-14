@@ -631,6 +631,22 @@ body,
   box-shadow: 0 0 0 3px rgba(42, 127, 98, 0.16);
 }
 
+.board-wrapper.board-celebrate {
+  animation: boardSolvedGlow 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes boardSolvedGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(42, 127, 98, 0.44);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(42, 127, 98, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(42, 127, 98, 0.16);
+  }
+}
+
 .tangram-svg {
   position: absolute;
   inset: 0;
@@ -862,50 +878,170 @@ body,
   fill: #2e6f95;
 }
 
-/* Victory overlay banner */
-.victory-banner {
+/* Full-playground Finished overlay (Option C two-beat completion screen) */
+.finished-overlay {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1.5px solid var(--success);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(8px);
+  justify-content: center;
+  padding: 20px;
+  background: rgba(247, 244, 236, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border-radius: var(--radius-lg);
+  overflow-y: auto;
+  z-index: 8;
+  animation: finishedOverlayFade 240ms ease-out;
 }
 
-.victory-text {
+@keyframes finishedOverlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.finished-card {
+  width: min(372px, 100%);
+  background: rgba(255, 255, 255, 0.97);
+  border: 1.5px solid rgba(42, 127, 98, 0.35);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(31, 36, 41, 0.16);
+  padding: 22px 22px 20px;
+  text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 14px;
+  animation: finishedCardPop 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.victory-text strong {
+@keyframes finishedCardPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.finished-check {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--success-soft);
   color: var(--success);
-  font-size: 0.96rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px rgba(42, 127, 98, 0.2);
 }
 
-.victory-text span {
-  font-size: 0.82rem;
+.finished-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.finished-copy h3 {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.finished-puzzle-sub {
+  font-size: 0.88rem;
+  font-weight: 650;
   color: var(--text-secondary);
 }
 
-.victory-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(140px, 1fr));
+.finished-meta-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.finished-next-preview {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.finished-next-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.finished-next-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.finished-next-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.finished-next-meta small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.finished-next-meta strong {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finished-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.victory-actions .btn {
+.finished-actions .btn {
   width: 100%;
-  white-space: nowrap;
+}
+
+.finished-primary-btn {
+  padding: 10px 16px;
+  font-size: 0.88rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-wrapper.board-celebrate,
+  .finished-overlay,
+  .finished-card {
+    animation: none;
+  }
 }
 
 /* Controls dock */
@@ -921,6 +1057,35 @@ body,
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+}
+
+.control-bar.solved-dock {
+  border-color: rgba(42, 127, 98, 0.45);
+  background: #f5fbf8;
+}
+
+.solved-dock-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.solved-dock-copy strong {
+  color: var(--success);
+  font-size: 0.88rem;
+}
+
+.solved-dock-copy span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.solved-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .control-group {
@@ -2106,7 +2271,7 @@ body,
     height: 100%;
   }
 
-  /* Compact floating victory banner & zoom pill on phones */
+  /* Compact zoom pill & Finished overlay on phones */
   .board-zoom-controls {
     top: 8px;
     right: 8px;
@@ -2117,24 +2282,30 @@ body,
     height: 34px;
   }
 
-  .victory-banner {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    padding: 10px 12px;
-    gap: 10px;
-    flex-direction: column;
-    align-items: stretch;
+  .finished-overlay {
+    border-radius: var(--radius-md);
+    padding: 14px;
   }
 
-  .victory-actions {
+  .finished-card {
+    padding: 18px 16px 16px;
+    gap: 12px;
+  }
+
+  .finished-actions .btn {
+    min-height: 44px;
+    font-size: 0.88rem;
+  }
+
+  .solved-dock-copy span {
+    display: none;
+  }
+
+  .solved-dock-actions {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-  }
-
-  .victory-actions .btn {
-    min-height: 44px;
-    font-size: 0.86rem;
+    gap: 8px;
   }
 
   /* Thumb-first contextual bottom control bar */

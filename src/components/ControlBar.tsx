@@ -12,10 +12,17 @@ interface ControlBarProps {
   readonly rotationStepDeg: 15 | 45;
   readonly activeHint: PieceHint | null;
   readonly isSolved: boolean;
+  readonly solvedSummary?: {
+    readonly puzzleCode: string;
+    readonly puzzleName: string;
+    readonly hintsUsedCount: number;
+    readonly nextPuzzleName: string;
+  };
   readonly onRotate: (deltaDeg: number) => void;
   readonly onFlip: () => void;
   readonly onRequestHint: () => void;
   readonly onReset: () => void;
+  readonly onNextPuzzle?: () => void;
 }
 
 export function ControlBar({
@@ -24,13 +31,62 @@ export function ControlBar({
   rotationStepDeg,
   activeHint,
   isSolved,
+  solvedSummary,
   onRotate,
   onFlip,
   onRequestHint,
   onReset,
+  onNextPuzzle,
 }: ControlBarProps) {
   const { t, format, pieceLabel } = useI18n();
   const selectedDef = selectedPlacement ? getPieceDefinition(selectedPlacement.pieceId) : null;
+
+  if (isSolved && solvedSummary && onNextPuzzle) {
+    const hintCaption =
+      solvedSummary.hintsUsedCount === 0
+        ? t.app.victoryWithoutHints
+        : solvedSummary.hintsUsedCount === 1
+          ? t.app.victoryWithHintSingular
+          : format(t.app.victoryWithHintPlural, { count: solvedSummary.hintsUsedCount });
+
+    return (
+      <div
+        className="control-bar solved-dock"
+        role="toolbar"
+        aria-label={t.controlBar.toolbarAria}
+      >
+        <div className="solved-dock-copy">
+          <strong>
+            ✓{' '}
+            {format(t.app.victorySolvedTitle, {
+              code: solvedSummary.puzzleCode,
+              name: solvedSummary.puzzleName,
+            })}
+          </strong>
+          <span>· {hintCaption}</span>
+        </div>
+
+        <div className="control-group solved-dock-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onReset}
+            title={t.controlBar.resetTitle}
+          >
+            {t.controlBar.reset}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onNextPuzzle}
+            title={format(t.app.nextPuzzleTitle, { name: solvedSummary.nextPuzzleName })}
+          >
+            {t.app.nextPuzzle}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

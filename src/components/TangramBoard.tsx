@@ -26,6 +26,7 @@ interface TangramBoardProps {
   readonly rotationStepDeg: 15 | 45;
   readonly lastSnapPoint: Vec2 | null;
   readonly validation: ValidationResult;
+  readonly celebrateSolved?: boolean;
   readonly onSelectPiece: (pieceId: PieceId | null) => void;
   readonly onUpdatePiece: (
     pieceId: PieceId,
@@ -96,6 +97,7 @@ export function TangramBoard({
   rotationStepDeg,
   lastSnapPoint,
   validation,
+  celebrateSolved = false,
   onSelectPiece,
   onUpdatePiece,
   onRotatePiece,
@@ -566,7 +568,15 @@ export function TangramBoard({
   const gridHeight = Math.max(baseViewBox.height, viewBox.height) + 8;
 
   return (
-    <div className={`board-wrapper ${validation.isSolved ? 'board-solved' : ''}`}>
+    <div
+      className={[
+        'board-wrapper',
+        validation.isSolved ? 'board-solved' : '',
+        celebrateSolved ? 'board-celebrate' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div
         className="board-zoom-controls"
         role="group"
