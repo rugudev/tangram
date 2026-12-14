@@ -1,4 +1,4 @@
-# Tangram Studio
+# Tangram
 
 A browser-based Tangram platform for both digital play and physical Tangram sets.
 

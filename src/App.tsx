@@ -201,7 +201,7 @@ export function App() {
             <span className="brand-mark" aria-hidden="true">
               <ThemePreviewIcon colors={activeTheme.colors} size={26} />
             </span>
-            <h1>Tangram Studio</h1>
+            <h1>Tangram</h1>
           </div>
 
           <div className="mode-switcher" role="group" aria-label="Solving mode">

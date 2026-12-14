@@ -268,7 +268,7 @@ export function generatePuzzleStl(
     }
   }
 
-  const headerText = `Tangram Studio ${puzzle.code} ${puzzle.id} (${params.style}) ${params.baseSquareSizeMm}mm`;
+  const headerText = `Tangram ${puzzle.code} ${puzzle.id} (${params.style}) ${params.baseSquareSizeMm}mm`;
   const buffer = encodeBinaryStl(triangles, headerText);
   const slug = `${puzzle.code.toLowerCase()}-${puzzle.id}-${params.style}-${Math.round(params.baseSquareSizeMm)}mm.stl`;
 
@@ -331,7 +331,7 @@ function generateSevenPiecesSetStl(params: StlParameters): StlExportResult {
   }
 
   const totalBounds = combinedBounds(placedPolys);
-  const headerText = `Tangram Studio 7-Piece Set ${params.baseSquareSizeMm}mm x ${params.pocketDepthMm}mm`;
+  const headerText = `Tangram 7-Piece Set ${params.baseSquareSizeMm}mm x ${params.pocketDepthMm}mm`;
   const buffer = encodeBinaryStl(triangles, headerText);
 
   return {
@@ -354,7 +354,7 @@ function generateSevenPiecesSetStl(params: StlParameters): StlExportResult {
  */
 export function encodeBinaryStl(
   triangles: readonly Triangle3D[],
-  headerText = 'Tangram Studio Binary STL',
+  headerText = 'Tangram Binary STL',
 ): ArrayBuffer {
   const byteLength = 84 + triangles.length * 50;
   const buffer = new ArrayBuffer(byteLength);
