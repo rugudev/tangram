@@ -124,16 +124,15 @@ function evaluateBoard(
 
   if (validation.isSolved && !wasAlreadySolved) {
     const existing = completions[puzzle.id];
-    const prevDigital = existing?.digitalSolveCount ?? existing?.solveCount ?? 0;
-    const prevPhysical = existing?.physicalSolveCount ?? 0;
+    const hasPhysical = (existing?.physicalSolveCount ?? 0) > 0;
     const nextCompletions: CompletionMap = {
       ...completions,
       [puzzle.id]: {
         puzzleId: puzzle.id,
-        completedAt: new Date().toISOString(),
-        solveCount: (existing?.solveCount ?? 0) + 1,
-        digitalSolveCount: prevDigital + 1,
-        physicalSolveCount: prevPhysical,
+        completedAt: existing?.completedAt ?? new Date().toISOString(),
+        solveCount: 1,
+        digitalSolveCount: 1,
+        physicalSolveCount: hasPhysical ? 1 : 0,
       },
     };
     return { validation, completions: nextCompletions };
@@ -587,16 +586,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'MARK_PHYSICAL_SOLVED': {
       const existing = state.completions[puzzle.id];
-      const prevDigital = existing?.digitalSolveCount ?? existing?.solveCount ?? 0;
-      const prevPhysical = existing?.physicalSolveCount ?? 0;
+      const hasDigital = existing
+        ? (existing.digitalSolveCount ?? ((existing.physicalSolveCount ?? 0) > 0 ? 0 : 1)) > 0
+        : false;
       const nextCompletions: CompletionMap = {
         ...state.completions,
         [puzzle.id]: {
           puzzleId: puzzle.id,
-          completedAt: new Date().toISOString(),
-          solveCount: (existing?.solveCount ?? 0) + 1,
-          digitalSolveCount: prevDigital,
-          physicalSolveCount: prevPhysical + 1,
+          completedAt: existing?.completedAt ?? new Date().toISOString(),
+          solveCount: 1,
+          digitalSolveCount: hasDigital ? 1 : 0,
+          physicalSolveCount: 1,
         },
       };
       return {

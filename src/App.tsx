@@ -608,22 +608,13 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
                   >
                     {t.app.nextPuzzle}
                   </button>
-                  <div className="finished-secondary-row">
-                    <button
-                      type="button"
-                      className="btn finished-secondary-btn"
-                      onClick={() => setIsFinishedOverlayOpen(false)}
-                    >
-                      {t.app.viewBoard}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn finished-secondary-btn"
-                      onClick={() => dispatch({ type: 'RESET_BOARD' })}
-                    >
-                      {t.app.playAgain}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="btn finished-secondary-btn"
+                    onClick={() => setIsFinishedOverlayOpen(false)}
+                  >
+                    {t.app.viewBoard}
+                  </button>
                 </div>
               </div>
             </div>

@@ -1038,12 +1038,6 @@ body,
   font-size: 0.9rem;
 }
 
-.finished-secondary-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
 .finished-secondary-btn {
   background: var(--bg-surface);
   border-color: var(--border-subtle);

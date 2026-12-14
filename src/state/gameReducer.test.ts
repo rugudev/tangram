@@ -147,6 +147,7 @@ describe('gameReducer', () => {
     expect(state.physicalRevealedCount).toBe(2);
 
     state = gameReducer(state, { type: 'MARK_PHYSICAL_SOLVED' });
+    state = gameReducer(state, { type: 'MARK_PHYSICAL_SOLVED' });
     expect(state.completions['cozy-house']?.physicalSolveCount).toBe(1);
     expect(state.completions['cozy-house']?.solveCount).toBe(1);
 

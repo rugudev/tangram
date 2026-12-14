@@ -63,7 +63,6 @@ export interface TranslationCatalog {
     readonly finishedHeading: string;
     readonly upNext: string;
     readonly viewBoard: string;
-    readonly playAgain: string;
     readonly victorySolvedTitle: string;
     readonly victoryProgressSaved: string;
     readonly victoryWithoutHints: string;
@@ -153,7 +152,7 @@ export interface TranslationCatalog {
     readonly hintProgress: string;
     readonly solution: string;
     readonly hideHints: string;
-    readonly solvedCount: string;
+    readonly solved: string;
     readonly logPhysicalSolve: string;
     readonly markSolved: string;
     readonly nextPuzzle: string;

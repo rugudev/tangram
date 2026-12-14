@@ -277,9 +277,7 @@ export function PuzzleList({
                         ? t.puzzleList.solvedDigitalAndPhysical
                         : (completionRecord?.physicalSolveCount ?? 0) > 0
                           ? t.puzzleList.solvedPhysical
-                          : completionRecord && completionRecord.solveCount > 1
-                            ? ` ×${completionRecord.solveCount}`
-                            : ''}
+                          : ''}
                     </span>
                   )}
                 </div>

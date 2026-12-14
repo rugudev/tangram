@@ -194,12 +194,11 @@ export function PhysicalPuzzleView({
             <button
               type="button"
               className={`btn ${isSolvedPhysically ? 'btn-toggle active' : 'btn-secondary'}`}
+              disabled={isSolvedPhysically}
               onClick={onMarkPhysicalSolved}
             >
               {isSolvedPhysically
-                ? format(t.physicalView.solvedCount, {
-                    count: completionRecord?.physicalSolveCount ?? 1,
-                  })
+                ? t.physicalView.solved
                 : isSolvedAny
                   ? t.physicalView.logPhysicalSolve
                   : t.physicalView.markSolved}
