@@ -8,14 +8,11 @@ import {
 interface ControlBarProps {
   readonly selectedPlacement: PiecePlacement | null;
   readonly pieceColors: PieceColorMap;
-  readonly rotationStepDeg: 15 | 45;
-  readonly snapEnabled: boolean;
   readonly activeHint: PieceHint | null;
   readonly isSolved: boolean;
   readonly onRotate: (deltaDeg: number) => void;
   readonly onFlip: () => void;
-  readonly onToggleSnap: () => void;
-  readonly onSetRotationStep: (step: 15 | 45) => void;
+  readonly onDeselect: () => void;
   readonly onRequestHint: () => void;
   readonly onReset: () => void;
 }
@@ -23,37 +20,49 @@ interface ControlBarProps {
 export function ControlBar({
   selectedPlacement,
   pieceColors,
-  rotationStepDeg,
-  snapEnabled,
   activeHint,
   isSolved,
   onRotate,
   onFlip,
-  onToggleSnap,
-  onSetRotationStep,
+  onDeselect,
   onRequestHint,
   onReset,
 }: ControlBarProps) {
   const selectedDef = selectedPlacement ? getPieceDefinition(selectedPlacement.pieceId) : null;
 
   return (
-    <div className="control-bar" role="toolbar" aria-label="Piece and board controls">
-      <div className={`control-group piece-controls ${selectedPlacement ? 'has-selection' : 'no-selection'}`}>
+    <div
+      className={`control-bar ${selectedPlacement ? 'has-selection' : 'no-selection'}`}
+      role="toolbar"
+      aria-label="Piece and board controls"
+    >
+      {/* Selected piece info & direct manipulation actions */}
+      <div className="control-group piece-controls">
         {selectedDef && selectedPlacement ? (
-          <div className="selected-piece-chip">
-            <span
-              className="piece-swatch"
-              style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
-              aria-hidden="true"
-            />
-            <span className="selected-piece-name">{selectedDef.label}</span>
-            <span className="selected-piece-angle">
-              {Math.round(selectedPlacement.rotationDeg)}°
-              {selectedPlacement.flipped ? ' · Flipped' : ''}
-            </span>
+          <div className="selected-piece-header">
+            <div className="selected-piece-chip">
+              <span
+                className="piece-swatch"
+                style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
+                aria-hidden="true"
+              />
+              <span className="selected-piece-name">{selectedDef.label}</span>
+              <span className="selected-piece-angle">
+                {Math.round(selectedPlacement.rotationDeg)}°
+                {selectedPlacement.flipped ? ' · Flipped' : ''}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="mini-btn mobile-deselect-btn"
+              onClick={onDeselect}
+              aria-label="Deselect piece"
+            >
+              Done
+            </button>
           </div>
         ) : (
-          <span className="selection-hint">Drag any piece to move · Click to rotate or flip</span>
+          <span className="selection-hint">Drag any piece to move · Tap to rotate or flip</span>
         )}
 
         <div className="piece-action-buttons">
@@ -61,19 +70,19 @@ export function ControlBar({
             type="button"
             className="btn btn-action"
             disabled={!selectedPlacement}
-            onClick={() => onRotate(-rotationStepDeg)}
-            title={`Rotate counter-clockwise ${rotationStepDeg}° (Q or ←)`}
+            onClick={() => onRotate(-45)}
+            title="Rotate counter-clockwise 45° (Q or ←)"
           >
-            ↺ -{rotationStepDeg}°
+            ↺ <span className="btn-deg-label">-45°</span>
           </button>
           <button
             type="button"
             className="btn btn-action"
             disabled={!selectedPlacement}
-            onClick={() => onRotate(rotationStepDeg)}
-            title={`Rotate clockwise ${rotationStepDeg}° (E or →)`}
+            onClick={() => onRotate(45)}
+            title="Rotate clockwise 45° (E or →)"
           >
-            ↻ +{rotationStepDeg}°
+            ↻ <span className="btn-deg-label">+45°</span>
           </button>
           <button
             type="button"
@@ -87,36 +96,8 @@ export function ControlBar({
         </div>
       </div>
 
+      {/* Primary board actions: Hint & Reset (always clean and thumb-accessible) */}
       <div className="control-group board-options">
-        <div className="segmented" role="group" aria-label="Rotation step size">
-          <button
-            type="button"
-            className={`seg-btn ${rotationStepDeg === 45 ? 'active' : ''}`}
-            onClick={() => onSetRotationStep(45)}
-            title="Standard 45° Tangram rotation increments"
-          >
-            45°
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${rotationStepDeg === 15 ? 'active' : ''}`}
-            onClick={() => onSetRotationStep(15)}
-            title="Fine 15° rotation increments"
-          >
-            15°
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className={`btn btn-toggle ${snapEnabled ? 'active' : ''}`}
-          aria-pressed={snapEnabled}
-          onClick={onToggleSnap}
-          title="Toggle magnetic snapping to pieces and outer silhouette boundary"
-        >
-          Snap: {snapEnabled ? 'On' : 'Off'}
-        </button>
-
         <button
           type="button"
           className={`btn btn-hint ${activeHint ? 'active' : ''}`}
@@ -125,7 +106,7 @@ export function ControlBar({
           title="Request a progressive hint for one piece (H)"
         >
           {activeHint?.level === 1
-            ? '✦ Reveal Outline'
+            ? '✦ Show Outline'
             : activeHint?.level === 2
               ? '✦ Hint Active'
               : '✦ Hint'}

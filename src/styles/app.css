@@ -843,6 +843,16 @@ body,
   flex-wrap: wrap;
 }
 
+.selected-piece-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-deselect-btn {
+  display: none;
+}
+
 .selected-piece-chip {
   display: inline-flex;
   align-items: center;
@@ -2054,7 +2064,7 @@ body,
     gap: 10px;
   }
 
-  /* Thumb-friendly compact bottom control bar */
+  /* Thumb-first contextual bottom control bar */
   .control-bar {
     padding: 8px 10px;
     gap: 8px;
@@ -2063,62 +2073,65 @@ body,
     align-items: stretch;
   }
 
-  .control-group {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .piece-controls {
-    justify-content: space-between;
-  }
-
-  .piece-controls.no-selection .piece-action-buttons {
+  .control-bar.no-selection .piece-controls {
     display: none;
   }
 
-  .piece-controls.no-selection {
-    justify-content: center;
+  .control-bar.has-selection .board-options {
+    display: none;
   }
 
-  .selected-piece-chip {
-    padding: 4px 8px;
-    font-size: 0.78rem;
+  .control-group {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .piece-controls {
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
   }
 
+  .selected-piece-header {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mobile-deselect-btn {
+    display: inline-flex;
+  }
+
+  .selected-piece-chip {
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
   .selected-piece-name {
-    max-width: 110px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .selection-hint {
-    font-size: 0.78rem;
-  }
-
   .piece-action-buttons {
-    flex: 1;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-
-  .control-bar .btn {
-    padding: 8px 10px;
-    min-height: 38px;
-    font-size: 0.8rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
   }
 
   .board-options {
     display: grid;
-    grid-template-columns: auto 1fr 1fr auto;
-    gap: 6px;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 8px;
   }
 
-  .seg-btn {
-    padding: 7px 9px;
-    min-height: 38px;
+  .control-bar .btn {
+    padding: 9px 10px;
+    min-height: 44px;
+    font-size: 0.86rem;
   }
 
   /* Mobile Physical Mode full-height card */

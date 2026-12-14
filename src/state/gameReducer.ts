@@ -287,7 +287,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const others = state.placements.filter((p) => p.pieceId !== action.pieceId);
       let snapPoint: Vec2 | null = null;
 
-      if (state.snapEnabled && action.applySnap) {
+      if (action.applySnap) {
         const snap = findSnapAdjustment(updated, others, puzzle.silhouetteContour);
         updated = snap.placement;
         snapPoint = snap.snapPoint;
@@ -327,15 +327,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
 
       const others = state.placements.filter((p) => p.pieceId !== targetId);
-      let snapPoint: Vec2 | null = null;
-      if (state.snapEnabled) {
-        const snap = findSnapAdjustment(updated, others, puzzle.silhouetteContour, {
-          vertexSnapRadius: 0.16,
-          edgeSnapRadius: 0.1,
-        });
-        updated = snap.placement;
-        snapPoint = snap.snapPoint;
-      }
+      const snap = findSnapAdjustment(updated, others, puzzle.silhouetteContour, {
+        vertexSnapRadius: 0.16,
+        edgeSnapRadius: 0.1,
+      });
+      updated = snap.placement;
+      const snapPoint = snap.snapPoint;
 
       const nextPlacements = [...others, updated];
       const { validation, completions } = evaluateBoard(
@@ -368,15 +365,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
 
       const others = state.placements.filter((p) => p.pieceId !== targetId);
-      let snapPoint: Vec2 | null = null;
-      if (state.snapEnabled) {
-        const snap = findSnapAdjustment(updated, others, puzzle.silhouetteContour, {
-          vertexSnapRadius: 0.16,
-          edgeSnapRadius: 0.1,
-        });
-        updated = snap.placement;
-        snapPoint = snap.snapPoint;
-      }
+      const snap = findSnapAdjustment(updated, others, puzzle.silhouetteContour, {
+        vertexSnapRadius: 0.16,
+        edgeSnapRadius: 0.1,
+      });
+      updated = snap.placement;
+      const snapPoint = snap.snapPoint;
 
       const nextPlacements = [...others, updated];
       const { validation, completions } = evaluateBoard(

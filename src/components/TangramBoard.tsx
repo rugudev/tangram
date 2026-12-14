@@ -450,8 +450,8 @@ export function TangramBoard({
           </g>
         )}
 
-        {/* On-canvas rotation handle for the selected piece */}
-        {selectedPlacement && rotateHandlePos && !validation.isSolved && (
+        {/* On-canvas rotation handle for the selected piece (hidden mid-drag so finger/cursor stays unobstructed) */}
+        {selectedPlacement && rotateHandlePos && !validation.isSolved && !draggingPieceId && (
           <g className="rotation-gizmo">
             <circle
               cx={selectedPlacement.x}

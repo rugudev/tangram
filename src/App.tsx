@@ -479,14 +479,11 @@ export function App() {
           <ControlBar
             selectedPlacement={selectedPlacement}
             pieceColors={activeTheme.colors}
-            rotationStepDeg={state.rotationStepDeg}
-            snapEnabled={state.snapEnabled}
             activeHint={state.activeHint}
             isSolved={state.validation.isSolved}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
             onFlip={() => dispatch({ type: 'FLIP_SELECTED' })}
-            onToggleSnap={() => dispatch({ type: 'TOGGLE_SNAP' })}
-            onSetRotationStep={(stepDeg) => dispatch({ type: 'SET_ROTATION_STEP', stepDeg })}
+            onDeselect={() => dispatch({ type: 'SELECT_PIECE', pieceId: null })}
             onRequestHint={() => dispatch({ type: 'REQUEST_HINT' })}
             onReset={() => dispatch({ type: 'RESET_BOARD' })}
           />
