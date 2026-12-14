@@ -4,6 +4,7 @@ import {
   type PieceHint,
   type PiecePlacement,
 } from '../core';
+import { useI18n } from '../i18n';
 
 interface ControlBarProps {
   readonly selectedPlacement: PiecePlacement | null;
@@ -28,13 +29,14 @@ export function ControlBar({
   onRequestHint,
   onReset,
 }: ControlBarProps) {
+  const { t, format, pieceLabel } = useI18n();
   const selectedDef = selectedPlacement ? getPieceDefinition(selectedPlacement.pieceId) : null;
 
   return (
     <div
       className={`control-bar ${selectedPlacement ? 'has-selection' : 'no-selection'}`}
       role="toolbar"
-      aria-label="Piece and board controls"
+      aria-label={t.controlBar.toolbarAria}
     >
       {/* Selected piece info & direct manipulation actions */}
       <div className="control-group piece-controls">
@@ -45,14 +47,14 @@ export function ControlBar({
               style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
               aria-hidden="true"
             />
-            <span className="selected-piece-name">{selectedDef.label}</span>
+            <span className="selected-piece-name">{pieceLabel(selectedPlacement.pieceId)}</span>
             <span className="selected-piece-angle">
               {Math.round(selectedPlacement.rotationDeg)}°
-              {selectedPlacement.flipped ? ' · Flipped' : ''}
+              {selectedPlacement.flipped ? t.controlBar.flippedSuffix : ''}
             </span>
           </div>
         ) : (
-          <span className="selection-hint">Drag any piece to move · Tap to rotate or flip</span>
+          <span className="selection-hint">{t.controlBar.selectionHint}</span>
         )}
 
         <div className="piece-action-buttons">
@@ -61,7 +63,7 @@ export function ControlBar({
             className="btn btn-action"
             disabled={!selectedPlacement}
             onClick={() => onRotate(-rotationStepDeg)}
-            title={`Rotate counter-clockwise ${rotationStepDeg}° (Q or ←)`}
+            title={format(t.controlBar.rotateCcwTitle, { step: rotationStepDeg })}
           >
             ↺ <span className="btn-deg-label">-{rotationStepDeg}°</span>
           </button>
@@ -70,7 +72,7 @@ export function ControlBar({
             className="btn btn-action"
             disabled={!selectedPlacement}
             onClick={() => onRotate(rotationStepDeg)}
-            title={`Rotate clockwise ${rotationStepDeg}° (E or →)`}
+            title={format(t.controlBar.rotateCwTitle, { step: rotationStepDeg })}
           >
             ↻ <span className="btn-deg-label">+{rotationStepDeg}°</span>
           </button>
@@ -79,9 +81,9 @@ export function ControlBar({
             className={`btn btn-action ${selectedDef?.isChiral ? 'btn-highlight' : ''}`}
             disabled={!selectedPlacement}
             onClick={onFlip}
-            title="Flip piece horizontally (F or Space)"
+            title={t.controlBar.flipTitle}
           >
-            ⇄ Flip
+            {t.controlBar.flipLabel}
           </button>
         </div>
       </div>
@@ -93,18 +95,18 @@ export function ControlBar({
           className={`btn btn-hint ${activeHint ? 'active' : ''}`}
           disabled={isSolved}
           onClick={onRequestHint}
-          title="Show or hide an outline hint for one piece (H)"
+          title={t.controlBar.hintTitle}
         >
-          {activeHint ? '✦ Hide Hint' : '✦ Hint'}
+          {activeHint ? t.controlBar.hideHint : t.controlBar.hint}
         </button>
 
         <button
           type="button"
           className="btn btn-secondary"
           onClick={onReset}
-          title="Reset all pieces to starting positions (R)"
+          title={t.controlBar.resetTitle}
         >
-          Reset
+          {t.controlBar.reset}
         </button>
       </div>
     </div>

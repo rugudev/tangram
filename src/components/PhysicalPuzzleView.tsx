@@ -8,6 +8,7 @@ import {
   type PuzzleCompletionRecord,
   type Vec2,
 } from '../core';
+import { useI18n } from '../i18n';
 
 interface PhysicalPuzzleViewProps {
   readonly puzzle: CompiledPuzzle;
@@ -54,6 +55,10 @@ export function PhysicalPuzzleView({
   onOpenStlExport,
   onSelectNextPuzzle,
 }: PhysicalPuzzleViewProps) {
+  const { t, format, pieceLabel, puzzleText } = useI18n();
+  const localizedPuzzle = puzzleText(puzzle);
+  const localizedNextPuzzle = puzzleText(nextPuzzle);
+
   const orderedSolution = useMemo(() => {
     return [...puzzle.referenceSolution].sort((a, b) => {
       const defA = getPieceDefinition(a.pieceId);
@@ -82,15 +87,24 @@ export function PhysicalPuzzleView({
   const isSolvedAny = Boolean(completionRecord);
 
   return (
-    <section className="stage-column physical-stage-column" aria-label="Physical solving mode">
+    <section
+      className="stage-column physical-stage-column"
+      aria-label={t.physicalView.sectionAria}
+    >
       <div className="physical-card">
         <div className="physical-top-meta">
           <div className="physical-meta-pills">
-            <span className="meta-chip">Physical Reference Mode</span>
-            <span className="meta-chip" title="Estimated dimensions for your configured physical square size">
-              {physicalWidthMm} × {physicalHeightMm} mm (for {baseSquareSizeMm} mm set)
+            <span className="meta-chip">{t.physicalView.referenceModeChip}</span>
+            <span className="meta-chip" title={t.physicalView.dimensionsTitle}>
+              {format(t.physicalView.dimensionsChip, {
+                width: physicalWidthMm,
+                height: physicalHeightMm,
+                baseSize: baseSquareSizeMm,
+              })}
             </span>
-            <span className="meta-chip">Theme: {themeName}</span>
+            <span className="meta-chip">
+              {format(t.physicalView.themeChip, { theme: themeName })}
+            </span>
           </div>
 
           <div className="physical-top-actions">
@@ -98,9 +112,9 @@ export function PhysicalPuzzleView({
               type="button"
               className="btn btn-stl"
               onClick={onOpenStlExport}
-              title="Generate a parametric 3D-printable STL tray, stencil, or piece set"
+              title={t.physicalView.printButtonTitle}
             >
-              ⬡ 3D Print
+              {t.physicalView.printButton}
             </button>
           </div>
         </div>
@@ -111,7 +125,10 @@ export function PhysicalPuzzleView({
             viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label={`Target silhouette for ${puzzle.code} ${puzzle.name}`}
+            aria-label={format(t.physicalView.targetSilhouetteAria, {
+              code: puzzle.code,
+              name: localizedPuzzle.name,
+            })}
           >
             <path
               d={puzzle.silhouettePath}
@@ -121,7 +138,6 @@ export function PhysicalPuzzleView({
 
             {revealedPieces.map((placement) => {
               const poly = getPieceWorldPolygon(placement);
-              const def = getPieceDefinition(placement.pieceId);
               return (
                 <g key={placement.pieceId}>
                   <polygon
@@ -129,7 +145,7 @@ export function PhysicalPuzzleView({
                     fill={pieceColors[placement.pieceId]}
                     className="physical-revealed-piece"
                   >
-                    <title>{def.label}</title>
+                    <title>{pieceLabel(placement.pieceId)}</title>
                   </polygon>
                 </g>
               );
@@ -144,7 +160,7 @@ export function PhysicalPuzzleView({
               className="btn btn-primary physical-verify-cta"
               onClick={onOpenPhotoVerify}
             >
-              📷 Verify with Photo
+              {t.physicalView.verifyWithPhoto}
             </button>
             <button
               type="button"
@@ -152,7 +168,7 @@ export function PhysicalPuzzleView({
               disabled={revealedCount >= 7}
               onClick={onRevealOnePiece}
             >
-              ✦ Hint ({revealedCount}/7)
+              {format(t.physicalView.hintProgress, { revealed: revealedCount })}
             </button>
           </div>
 
@@ -163,7 +179,7 @@ export function PhysicalPuzzleView({
                 className="btn btn-secondary"
                 onClick={onRevealAllPieces}
               >
-                Solution
+                {t.physicalView.solution}
               </button>
             )}
             {revealedCount > 0 && (
@@ -172,7 +188,7 @@ export function PhysicalPuzzleView({
                 className="btn btn-secondary"
                 onClick={onHideHints}
               >
-                Hide Hints
+                {t.physicalView.hideHints}
               </button>
             )}
             <button
@@ -181,27 +197,32 @@ export function PhysicalPuzzleView({
               onClick={onMarkPhysicalSolved}
             >
               {isSolvedPhysically
-                ? `✓ Solved (×${completionRecord?.physicalSolveCount})`
+                ? format(t.physicalView.solvedCount, {
+                    count: completionRecord?.physicalSolveCount ?? 1,
+                  })
                 : isSolvedAny
-                  ? '✓ Log Physical Solve'
-                  : '✓ Mark Solved'}
+                  ? t.physicalView.logPhysicalSolve
+                  : t.physicalView.markSolved}
             </button>
             <button
               type="button"
               className="btn btn-secondary physical-next-btn"
               onClick={onSelectNextPuzzle}
             >
-              Next: {nextPuzzle.name} →
+              {format(t.physicalView.nextPuzzle, { name: localizedNextPuzzle.name })}
             </button>
           </div>
         </div>
       </div>
 
       <p className="shortcuts-hint">
-        Arrange your real Tangram pieces on your desk to match the silhouette. Use{' '}
-        <strong>✦ Hint</strong> to reveal pieces in your set&apos;s colors one at a time,{' '}
-        <strong>Verify with Photo</strong> to check your arrangement, or{' '}
-        <strong>⬡ 3D Print</strong> for a custom printable tray.
+        {t.physicalView.instructionsLead}
+        <strong>{t.physicalView.instructionsHintLabel}</strong>
+        {t.physicalView.instructionsMiddle}
+        <strong>{t.physicalView.instructionsPhotoLabel}</strong>
+        {t.physicalView.instructionsOr}
+        <strong>{t.physicalView.instructionsPrintLabel}</strong>
+        {t.physicalView.instructionsEnd}
       </p>
     </section>
   );

@@ -1,4 +1,5 @@
 import type { PieceColorMap, PieceId } from '../core';
+import { useI18n } from '../i18n';
 
 interface ThemePreviewIconProps {
   readonly colors: PieceColorMap;
@@ -7,14 +8,14 @@ interface ThemePreviewIconProps {
   readonly onSelectPiece?: (pieceId: PieceId) => void;
 }
 
-const CLASSIC_SQUARE_POLYGONS: readonly { id: PieceId; label: string; points: string }[] = [
-  { id: 'large-triangle-1', label: 'Large Triangle A', points: '0,0 4,0 2,2' },
-  { id: 'large-triangle-2', label: 'Large Triangle B', points: '0,0 2,2 0,4' },
-  { id: 'parallelogram', label: 'Parallelogram', points: '4,0 4,2 3,3 3,1' },
-  { id: 'small-triangle-1', label: 'Small Triangle A', points: '2,2 3,1 3,3' },
-  { id: 'square', label: 'Square', points: '2,2 3,3 2,4 1,3' },
-  { id: 'small-triangle-2', label: 'Small Triangle B', points: '0,4 1,3 2,4' },
-  { id: 'medium-triangle', label: 'Medium Triangle', points: '4,2 4,4 2,4' },
+const CLASSIC_SQUARE_POLYGONS: readonly { id: PieceId; points: string }[] = [
+  { id: 'large-triangle-1', points: '0,0 4,0 2,2' },
+  { id: 'large-triangle-2', points: '0,0 2,2 0,4' },
+  { id: 'parallelogram', points: '4,0 4,2 3,3 3,1' },
+  { id: 'small-triangle-1', points: '2,2 3,1 3,3' },
+  { id: 'square', points: '2,2 3,3 2,4 1,3' },
+  { id: 'small-triangle-2', points: '0,4 1,3 2,4' },
+  { id: 'medium-triangle', points: '4,2 4,4 2,4' },
 ];
 
 export function ThemePreviewIcon({
@@ -23,6 +24,7 @@ export function ThemePreviewIcon({
   selectedPieceId = null,
   onSelectPiece,
 }: ThemePreviewIconProps) {
+  const { t, format, pieceLabel } = useI18n();
   const interactive = Boolean(onSelectPiece);
 
   return (
@@ -46,7 +48,11 @@ export function ThemePreviewIcon({
             style={{ cursor: interactive ? 'pointer' : undefined }}
             onClick={interactive ? () => onSelectPiece?.(piece.id) : undefined}
           >
-            {interactive && <title>{piece.label} — click to edit color</title>}
+            {interactive && (
+              <title>
+                {format(t.themeStudio.previewPieceTitle, { label: pieceLabel(piece.id) })}
+              </title>
+            )}
           </polygon>
         );
       })}

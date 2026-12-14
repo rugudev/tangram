@@ -75,4 +75,8 @@ export interface PuzzleFilterCriteria {
   readonly completion: CompletionFilter;
   readonly query: string;
   readonly sortBy?: PuzzleSortMode;
+  /** Optional locale code (e.g. 'tr') used for locale-aware case folding during search. */
+  readonly locale?: string;
+  /** Optional extra localized search text (e.g. translated name & description) per puzzle. */
+  readonly getLocalizedSearchText?: (puzzle: CompiledPuzzle) => string;
 }

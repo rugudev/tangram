@@ -27,6 +27,7 @@ import {
   type ValidationResult,
   type Vec2,
 } from '../core';
+import { detectBrowserLocale, type Locale } from '../i18n';
 import {
   createDefaultUserData,
   type BoardProgressMap,
@@ -51,6 +52,8 @@ export interface GameState {
   readonly boardProgress: BoardProgressMap;
   readonly activeThemeId: string;
   readonly customThemes: readonly TangramTheme[];
+  readonly locale: Locale;
+  readonly hasExplicitLocale: boolean;
 }
 
 export type GameAction =
@@ -73,10 +76,20 @@ export type GameAction =
   | { readonly type: 'CLEAR_SNAP_INDICATOR' }
   | { readonly type: 'SELECT_THEME'; readonly themeId: string }
   | { readonly type: 'CREATE_CUSTOM_THEME'; readonly name: string; readonly baseThemeId?: string }
-  | { readonly type: 'UPDATE_THEME_PIECE_COLOR'; readonly pieceId: PieceId; readonly color: string }
-  | { readonly type: 'APPLY_UNIFORM_THEME_COLOR'; readonly color: string }
+  | {
+      readonly type: 'UPDATE_THEME_PIECE_COLOR';
+      readonly pieceId: PieceId;
+      readonly color: string;
+      readonly forkedName?: string;
+    }
+  | {
+      readonly type: 'APPLY_UNIFORM_THEME_COLOR';
+      readonly color: string;
+      readonly forkedName?: string;
+    }
   | { readonly type: 'RENAME_CUSTOM_THEME'; readonly themeId: string; readonly name: string }
   | { readonly type: 'DELETE_CUSTOM_THEME'; readonly themeId: string }
+  | { readonly type: 'SET_LOCALE'; readonly locale: Locale }
   | { readonly type: 'RESET_PROGRESS' }
   | { readonly type: 'REQUEST_HINT' }
   | { readonly type: 'DISMISS_HINT' }
@@ -133,7 +146,10 @@ function evaluateBoard(
  * Ensures there is an editable custom theme active. If the active theme is built-in,
  * forks it into a new custom theme so built-in presets remain pristine.
  */
-function ensureEditableTheme(state: GameState): {
+function ensureEditableTheme(
+  state: GameState,
+  forkedName?: string,
+): {
   theme: TangramTheme;
   customThemes: readonly TangramTheme[];
   activeThemeId: string;
@@ -147,7 +163,7 @@ function ensureEditableTheme(state: GameState): {
     };
   }
 
-  const forked = createCustomTheme(`${current.name} (Custom)`, current.colors);
+  const forked = createCustomTheme(forkedName ?? `${current.name} (Custom)`, current.colors);
   return {
     theme: forked,
     customThemes: [...state.customThemes, forked],
@@ -210,6 +226,8 @@ export function createInitialGameState(
     : createInitialBoardPlacements(puzzle, boardLayout);
   const validation = validateSolution(placements, puzzle.referencePolygons);
   const activeTheme = resolveActiveTheme(data.activeThemeId, data.customThemes);
+  const hasExplicitLocale = data.preferences.locale !== undefined;
+  const locale = data.preferences.locale ?? detectBrowserLocale();
 
   return {
     puzzleId: puzzle.id,
@@ -229,6 +247,8 @@ export function createInitialGameState(
     boardProgress: data.boardProgress,
     activeThemeId: activeTheme.id,
     customThemes: data.customThemes,
+    locale,
+    hasExplicitLocale,
   };
 }
 
@@ -245,6 +265,7 @@ export function extractPersistedUserData(state: GameState): PersistedUserData {
       lastPuzzleId: state.puzzleId,
       solveMode: state.solveMode,
       stlParameters: state.stlParameters,
+      ...(state.hasExplicitLocale ? { locale: state.locale } : {}),
     },
   };
 }
@@ -478,7 +499,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'UPDATE_THEME_PIECE_COLOR': {
-      const editable = ensureEditableTheme(state);
+      const editable = ensureEditableTheme(state, action.forkedName);
       const updatedTheme = updateThemePieceColor(editable.theme, action.pieceId, action.color);
       return {
         ...state,
@@ -490,7 +511,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'APPLY_UNIFORM_THEME_COLOR': {
-      const editable = ensureEditableTheme(state);
+      const editable = ensureEditableTheme(state, action.forkedName);
       const updatedTheme = applyUniformColor(editable.theme, action.color);
       return {
         ...state,
@@ -520,6 +541,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         activeThemeId: nextActiveId,
       };
     }
+
+    case 'SET_LOCALE':
+      return {
+        ...state,
+        locale: action.locale,
+        hasExplicitLocale: true,
+      };
 
     case 'RESET_PROGRESS':
       return {

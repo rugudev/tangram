@@ -5,6 +5,7 @@ import {
   type PieceId,
   type TangramTheme,
 } from '../core';
+import { useI18n } from '../i18n';
 import { ThemePreviewIcon } from './ThemePreviewIcon';
 
 interface ThemeStudioModalProps {
@@ -14,8 +15,8 @@ interface ThemeStudioModalProps {
   readonly onClose: () => void;
   readonly onSelectTheme: (themeId: string) => void;
   readonly onCreateCustomTheme: (name: string) => void;
-  readonly onUpdatePieceColor: (pieceId: PieceId, color: string) => void;
-  readonly onApplyUniformColor: (color: string) => void;
+  readonly onUpdatePieceColor: (pieceId: PieceId, color: string, forkedName?: string) => void;
+  readonly onApplyUniformColor: (color: string, forkedName?: string) => void;
   readonly onRenameCustomTheme: (themeId: string, name: string) => void;
   readonly onDeleteCustomTheme: (themeId: string) => void;
 }
@@ -32,10 +33,13 @@ export function ThemeStudioModal({
   onRenameCustomTheme,
   onDeleteCustomTheme,
 }: ThemeStudioModalProps) {
+  const { t, format, pieceLabel, themeName } = useI18n();
   const [selectedPieceId, setSelectedPieceId] = useState<PieceId>('large-triangle-1');
   const [newThemeName, setNewThemeName] = useState('');
   const [renameDraft, setRenameDraft] = useState(activeTheme.name);
   const [uniformColor, setUniformColor] = useState('#2E6F95');
+
+  const localizedActiveThemeName = themeName(activeTheme);
 
   useEffect(() => {
     setRenameDraft(activeTheme.name);
@@ -52,9 +56,15 @@ export function ThemeStudioModal({
 
   if (!isOpen) return null;
 
+  const forkedName = activeTheme.builtIn
+    ? format(t.themeStudio.customForkName, { name: localizedActiveThemeName })
+    : undefined;
+
   const handleCreateSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const label = newThemeName.trim() || `Physical Set ${customThemes.length + 1}`;
+    const label =
+      newThemeName.trim() ||
+      format(t.themeStudio.defaultSetName, { index: customThemes.length + 1 });
     onCreateCustomTheme(label);
     setNewThemeName('');
   };
@@ -79,19 +89,16 @@ export function ThemeStudioModal({
       <div className="theme-modal">
         <div className="theme-modal-header">
           <div>
-            <h2 id="theme-studio-title">Tangram Themes &amp; Physical Sets</h2>
-            <p className="theme-modal-subtitle">
-              Customize piece colors to match your physical Tangram sets. Saved automatically on this
-              device.
-            </p>
+            <h2 id="theme-studio-title">{t.themeStudio.modalTitle}</h2>
+            <p className="theme-modal-subtitle">{t.themeStudio.modalSubtitle}</p>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onClose}
-            aria-label="Close theme studio"
+            aria-label={t.themeStudio.closeAria}
           >
-            Done
+            {t.themeStudio.done}
           </button>
         </div>
 
@@ -99,31 +106,31 @@ export function ThemeStudioModal({
           {/* Left column: Saved themes & presets */}
           <div className="theme-column">
             <div className="theme-section">
-              <h3>Your Saved Sets ({customThemes.length})</h3>
+              <h3>{format(t.themeStudio.savedSetsHeading, { count: customThemes.length })}</h3>
               <form className="new-theme-form" onSubmit={handleCreateSubmit}>
                 <input
                   type="text"
                   className="theme-text-input"
-                  placeholder="e.g., Maple Wood Set…"
-                  aria-label="New custom theme name"
+                  placeholder={t.themeStudio.newThemePlaceholder}
+                  aria-label={t.themeStudio.newThemeAria}
                   value={newThemeName}
                   onChange={(e) => setNewThemeName(e.target.value)}
                   maxLength={40}
                 />
                 <button type="submit" className="btn btn-primary">
-                  + Save Copy
+                  {t.themeStudio.saveCopy}
                 </button>
               </form>
 
               {customThemes.length === 0 ? (
-                <p className="empty-themes-note">
-                  Save a copy above—or edit any piece color on the right to create your first custom
-                  set automatically.
-                </p>
+                <p className="empty-themes-note">{t.themeStudio.emptySavedNote}</p>
               ) : (
                 <div className="theme-grid">
                   {customThemes.map((theme) => {
                     const isActive = theme.id === activeTheme.id;
+                    const deleteLabel = format(t.themeStudio.deleteThemeAria, {
+                      name: theme.name,
+                    });
                     return (
                       <div
                         key={theme.id}
@@ -140,8 +147,8 @@ export function ThemeStudioModal({
                         <button
                           type="button"
                           className="theme-delete-btn"
-                          title={`Delete ${theme.name}`}
-                          aria-label={`Delete ${theme.name}`}
+                          title={deleteLabel}
+                          aria-label={deleteLabel}
                           onClick={() => onDeleteCustomTheme(theme.id)}
                         >
                           ×
@@ -154,7 +161,7 @@ export function ThemeStudioModal({
             </div>
 
             <div className="theme-section">
-              <h3>Built-In Presets</h3>
+              <h3>{t.themeStudio.builtInPresetsHeading}</h3>
               <div className="theme-grid">
                 {BUILT_IN_THEMES.map((theme) => {
                   const isActive = theme.id === activeTheme.id;
@@ -166,7 +173,7 @@ export function ThemeStudioModal({
                       onClick={() => onSelectTheme(theme.id)}
                     >
                       <ThemePreviewIcon colors={theme.colors} size={34} />
-                      <span className="theme-item-name">{theme.name}</span>
+                      <span className="theme-item-name">{themeName(theme)}</span>
                     </button>
                   );
                 })}
@@ -179,17 +186,15 @@ export function ThemeStudioModal({
             <div className="editor-header-row">
               {activeTheme.builtIn ? (
                 <div>
-                  <h3>{activeTheme.name}</h3>
-                  <span className="preset-note">
-                    Built-in preset · Editing any piece creates a custom copy
-                  </span>
+                  <h3>{localizedActiveThemeName}</h3>
+                  <span className="preset-note">{t.themeStudio.builtInPresetNote}</span>
                 </div>
               ) : (
                 <form className="rename-form" onSubmit={handleRenameSubmit}>
                   <input
                     type="text"
                     className="theme-text-input"
-                    aria-label="Theme name"
+                    aria-label={t.themeStudio.themeNameAria}
                     value={renameDraft}
                     onChange={(e) => setRenameDraft(e.target.value)}
                     onBlur={() => {
@@ -200,7 +205,7 @@ export function ThemeStudioModal({
                     maxLength={40}
                   />
                   <button type="submit" className="mini-btn">
-                    Rename
+                    {t.themeStudio.rename}
                   </button>
                 </form>
               )}
@@ -214,20 +219,20 @@ export function ThemeStudioModal({
                 onSelectPiece={setSelectedPieceId}
               />
               <div className="uniform-color-box">
-                <span className="uniform-label">Single-color physical set?</span>
+                <span className="uniform-label">{t.themeStudio.singleColorPrompt}</span>
                 <div className="uniform-controls">
                   <input
                     type="color"
                     value={uniformColor}
-                    aria-label="Choose single color for all pieces"
+                    aria-label={t.themeStudio.uniformColorAria}
                     onChange={(e) => setUniformColor(e.target.value)}
                   />
                   <button
                     type="button"
                     className="mini-btn"
-                    onClick={() => onApplyUniformColor(uniformColor)}
+                    onClick={() => onApplyUniformColor(uniformColor, forkedName)}
                   >
-                    Apply to All 7
+                    {t.themeStudio.applyToAll}
                   </button>
                 </div>
               </div>
@@ -237,20 +242,21 @@ export function ThemeStudioModal({
               {PIECE_DEFINITIONS.map((def) => {
                 const color = activeTheme.colors[def.id];
                 const isSelected = selectedPieceId === def.id;
+                const label = pieceLabel(def.id);
                 return (
                   <label
                     key={def.id}
                     className={`piece-color-row ${isSelected ? 'highlighted' : ''}`}
                     onClick={() => setSelectedPieceId(def.id)}
                   >
-                    <span className="piece-color-label">{def.label}</span>
+                    <span className="piece-color-label">{label}</span>
                     <div className="piece-color-picker-wrap">
                       <code className="hex-code">{color}</code>
                       <input
                         type="color"
                         value={color}
-                        aria-label={`Color for ${def.label}`}
-                        onChange={(e) => onUpdatePieceColor(def.id, e.target.value)}
+                        aria-label={format(t.themeStudio.pieceColorAria, { label })}
+                        onChange={(e) => onUpdatePieceColor(def.id, e.target.value, forkedName)}
                       />
                     </div>
                   </label>

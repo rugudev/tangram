@@ -41,6 +41,14 @@ export interface PhotoVerificationOptions {
   readonly workingMaxDimension?: number;
 }
 
+export type PhotoGuidanceCode =
+  | 'no-shape-too-small'
+  | 'no-shape-too-large'
+  | 'verified-mirrored'
+  | 'verified'
+  | 'close'
+  | 'mismatch';
+
 export interface PhotoVerificationResult {
   readonly isValid: boolean;
   readonly status: 'verified' | 'close' | 'mismatch' | 'no-shape';
@@ -57,5 +65,6 @@ export interface PhotoVerificationResult {
   /** Aligned target puzzle outer/hole polygons mapped into working-image pixel coordinates for overlay rendering. */
   readonly alignedTargetPolygons: readonly Polygon[];
   readonly thresholdUsed: number;
+  readonly guidanceCode: PhotoGuidanceCode;
   readonly guidance: string;
 }

@@ -220,4 +220,31 @@ describe('gameReducer', () => {
     expect(reset.boardProgress['classic-square']).toBeUndefined();
     expect(reset.validation.isSolved).toBe(false);
   });
+
+  it('switches locale, persists explicit choice, and supports localized forked theme names', () => {
+    let state = createInitialGameState();
+    expect(state.hasExplicitLocale).toBe(false);
+    expect(extractPersistedUserData(state).preferences.locale).toBeUndefined();
+
+    state = gameReducer(state, { type: 'SET_LOCALE', locale: 'tr' });
+    expect(state.locale).toBe('tr');
+    expect(state.hasExplicitLocale).toBe(true);
+
+    const saved = extractPersistedUserData(state);
+    expect(saved.preferences.locale).toBe('tr');
+
+    const reloaded = createInitialGameState(saved);
+    expect(reloaded.locale).toBe('tr');
+    expect(reloaded.hasExplicitLocale).toBe(true);
+
+    const forked = gameReducer(reloaded, {
+      type: 'UPDATE_THEME_PIECE_COLOR',
+      pieceId: 'square',
+      color: '#123456',
+      forkedName: 'Stüdyo Klasik (Özel)',
+    });
+    expect(resolveActiveTheme(forked.activeThemeId, forked.customThemes).name).toBe(
+      'Stüdyo Klasik (Özel)',
+    );
+  });
 });

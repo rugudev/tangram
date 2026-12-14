@@ -11,6 +11,8 @@ import {
   type Vec2,
 } from '../core';
 
+import { useI18n } from '../i18n';
+
 interface PhotoVerifyModalProps {
   readonly isOpen: boolean;
   readonly puzzle: CompiledPuzzle;
@@ -53,6 +55,8 @@ export function PhotoVerifyModal({
   onVerifiedSolve,
   onClose,
 }: PhotoVerifyModalProps) {
+  const { t, format, puzzleText } = useI18n();
+  const localizedPuzzle = puzzleText(puzzle);
   const [stage, setStage] = useState<ModalStage>('idle');
   const [sourceImage, setSourceImage] = useState<RgbaImage | null>(null);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
@@ -209,14 +213,14 @@ export function PhotoVerifyModal({
         setSensitivity(0);
         setStage('review');
       } catch {
-        setCameraError('Could not read that image. Please try another photo.');
+        setCameraError(t.photoVerify.errorReadImage);
       } finally {
         URL.revokeObjectURL(url);
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      setCameraError('Unsupported image file. Please choose a JPG, PNG, or WebP photo.');
+      setCameraError(t.photoVerify.errorUnsupportedFile);
     };
     img.src = url;
   };
@@ -224,7 +228,7 @@ export function PhotoVerifyModal({
   const handleStartLiveCamera = async () => {
     setCameraError(null);
     if (!supportsLiveCamera) {
-      setCameraError('Live camera is unavailable here. Use "Take Photo" or "Upload Photo" instead.');
+      setCameraError(t.photoVerify.errorNoLiveCamera);
       return;
     }
 
@@ -247,9 +251,7 @@ export function PhotoVerifyModal({
         }
       });
     } catch {
-      setCameraError(
-        'Camera permission was denied or requires HTTPS. You can still use "Take Photo" or "Upload Photo".',
-      );
+      setCameraError(t.photoVerify.errorCameraPermission);
     }
   };
 
@@ -305,19 +307,20 @@ export function PhotoVerifyModal({
         <div className="theme-modal-header">
           <div>
             <h2 id="photo-verify-title">
-              Verify Solution Photo · {puzzle.code} {puzzle.name}
+              {format(t.photoVerify.modalTitle, {
+                code: puzzle.code,
+                name: localizedPuzzle.name,
+              })}
             </h2>
-            <p className="theme-modal-subtitle">
-              Works on phones &amp; desktop · Analyzed privately on your device with no upload.
-            </p>
+            <p className="theme-modal-subtitle">{t.photoVerify.modalSubtitle}</p>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onClose}
-            aria-label="Close photo verification"
+            aria-label={t.photoVerify.closeAria}
           >
-            Close
+            {t.photoVerify.close}
           </button>
         </div>
 
@@ -377,11 +380,8 @@ export function PhotoVerifyModal({
                 </svg>
               </div>
 
-              <h3>Photograph your physical {puzzle.name}</h3>
-              <p className="photo-tip">
-                Place all 7 pieces on a plain, contrasting table and shoot from directly above. Any
-                piece colors and any valid arrangement work.
-              </p>
+              <h3>{format(t.photoVerify.dropzoneHeading, { name: localizedPuzzle.name })}</h3>
+              <p className="photo-tip">{t.photoVerify.dropzoneTip}</p>
 
               <div className="photo-capture-actions">
                 <button
@@ -389,14 +389,14 @@ export function PhotoVerifyModal({
                   className="btn btn-primary"
                   onClick={() => cameraInputRef.current?.click()}
                 >
-                  📷 Take Photo
+                  {t.photoVerify.takePhoto}
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => galleryInputRef.current?.click()}
                 >
-                  🖼 Upload Photo
+                  {t.photoVerify.uploadPhoto}
                 </button>
                 {supportsLiveCamera && (
                   <button
@@ -404,7 +404,7 @@ export function PhotoVerifyModal({
                     className="btn btn-secondary"
                     onClick={handleStartLiveCamera}
                   >
-                    Live Viewfinder
+                    {t.photoVerify.liveViewfinder}
                   </button>
                 )}
               </div>
@@ -433,14 +433,14 @@ export function PhotoVerifyModal({
                     setStage('idle');
                   }}
                 >
-                  Cancel
+                  {t.photoVerify.cancel}
                 </button>
                 <button
                   type="button"
                   className="btn btn-primary"
                   onClick={handleCaptureFromVideo}
                 >
-                  ● Capture Photo
+                  {t.photoVerify.capturePhoto}
                 </button>
               </div>
             </div>
@@ -453,14 +453,20 @@ export function PhotoVerifyModal({
                 <div className="verdict-copy">
                   <strong>
                     {verification.isValid
-                      ? `✓ Verified! ${matchPercent}% Match`
+                      ? format(t.photoVerify.verdictVerified, { percent: matchPercent })
                       : verification.status === 'close'
-                        ? `Almost There · ${matchPercent}% Match`
+                        ? format(t.photoVerify.verdictClose, { percent: matchPercent })
                         : verification.status === 'no-shape'
-                          ? 'No Clear Shape Detected'
-                          : `Not a Match Yet · ${matchPercent}%`}
+                          ? t.photoVerify.verdictNoShape
+                          : format(t.photoVerify.verdictMismatch, { percent: matchPercent })}
                   </strong>
-                  <span>{verification.guidance}</span>
+                  <span>
+                    {format(t.photoVerify.guidance[verification.guidanceCode], {
+                      percent: matchPercent,
+                      code: puzzle.code,
+                      name: localizedPuzzle.name,
+                    })}
+                  </span>
                 </div>
                 {verification.isValid && (
                   <button
@@ -471,7 +477,7 @@ export function PhotoVerifyModal({
                       onClose();
                     }}
                   >
-                    ✓ Save as Solved
+                    {t.photoVerify.saveAsSolved}
                   </button>
                 )}
               </div>
@@ -482,7 +488,7 @@ export function PhotoVerifyModal({
                     <div className="perspective-editor-wrap">
                       <img
                         src={previewDataUrl}
-                        alt="Original photo for corner straightening"
+                        alt={t.photoVerify.perspectiveImgAlt}
                         className="perspective-bg-img"
                       />
                       <svg
@@ -523,18 +529,18 @@ export function PhotoVerifyModal({
                       <canvas
                         ref={overlayCanvasRef}
                         className="photo-overlay-canvas"
-                        aria-label="Detected Tangram mask and aligned target silhouette overlay"
+                        aria-label={t.photoVerify.overlayCanvasAria}
                       />
                     </div>
                   )}
 
                   <div className="overlay-legend">
                     <span>
-                      <i className="legend-dot mask" /> Detected pieces
+                      <i className="legend-dot mask" /> {t.photoVerify.legendDetected}
                     </span>
                     <span>
                       <i className={`legend-dot target ${verification.isValid ? 'pass' : ''}`} />{' '}
-                      Target outline
+                      {t.photoVerify.legendTarget}
                     </span>
                   </div>
                 </div>
@@ -543,11 +549,11 @@ export function PhotoVerifyModal({
                   <div className="stl-field-group">
                     <div className="stl-label-row">
                       <label className="stl-label" htmlFor="photo-sensitivity">
-                        Background Sensitivity
+                        {t.photoVerify.sensitivityLabel}
                       </label>
                       <span className="stl-value">
                         {sensitivity === 0
-                          ? 'Auto'
+                          ? t.photoVerify.sensitivityAuto
                           : sensitivity > 0
                             ? `+${Math.round(sensitivity * 100)}%`
                             : `${Math.round(sensitivity * 100)}%`}
@@ -562,9 +568,7 @@ export function PhotoVerifyModal({
                       value={sensitivity}
                       onChange={(e) => setSensitivity(Number(e.target.value))}
                     />
-                    <span className="stl-help-text">
-                      Slide left to trim tabletop shadows; slide right if pale pieces are missed.
-                    </span>
+                    <span className="stl-help-text">{t.photoVerify.sensitivityHelp}</span>
                   </div>
 
                   <div className="photo-toggle-row">
@@ -573,7 +577,9 @@ export function PhotoVerifyModal({
                       className={`btn btn-secondary ${editingPerspective ? 'btn-highlight' : ''}`}
                       onClick={() => setEditingPerspective((v) => !v)}
                     >
-                      {editingPerspective ? '✓ Apply Straightening' : '⬠ Straighten Angle'}
+                      {editingPerspective
+                        ? t.photoVerify.applyStraightening
+                        : t.photoVerify.straightenAngle}
                     </button>
                     {!isIdentityQuad(quad) && (
                       <button
@@ -581,7 +587,7 @@ export function PhotoVerifyModal({
                         className="mini-btn"
                         onClick={() => setQuad(FULL_FRAME_QUAD)}
                       >
-                        Reset Corners
+                        {t.photoVerify.resetCorners}
                       </button>
                     )}
                   </div>
@@ -592,19 +598,21 @@ export function PhotoVerifyModal({
                       checked={showMaskTint}
                       onChange={(e) => setShowMaskTint(e.target.checked)}
                     />
-                    <span>Show detected mask tint</span>
+                    <span>{t.photoVerify.showMaskTint}</span>
                   </label>
 
                   <div className="photo-metrics-card">
                     <div className="stl-spec-row">
-                      <span>Silhouette Match (IoU)</span>
-                      <strong>{matchPercent}% (need 82%)</strong>
+                      <span>{t.photoVerify.silhouetteMatchLabel}</span>
+                      <strong>
+                        {format(t.photoVerify.silhouetteMatchValue, { percent: matchPercent })}
+                      </strong>
                     </div>
                     <div className="stl-spec-row">
-                      <span>Detected Angle</span>
+                      <span>{t.photoVerify.detectedAngleLabel}</span>
                       <strong>
                         {Math.round(verification.matchedAngleDeg)}°
-                        {verification.matchedMirrored ? ' (mirrored)' : ''}
+                        {verification.matchedMirrored ? t.photoVerify.mirroredSuffix : ''}
                       </strong>
                     </div>
                   </div>
@@ -615,14 +623,14 @@ export function PhotoVerifyModal({
                       className="btn btn-secondary"
                       onClick={() => cameraInputRef.current?.click()}
                     >
-                      📷 Take Photo
+                      {t.photoVerify.takePhoto}
                     </button>
                     <button
                       type="button"
                       className="btn btn-secondary"
                       onClick={() => galleryInputRef.current?.click()}
                     >
-                      🖼 Upload
+                      {t.photoVerify.uploadShort}
                     </button>
                     {supportsLiveCamera && (
                       <button
@@ -630,7 +638,7 @@ export function PhotoVerifyModal({
                         className="btn btn-secondary"
                         onClick={handleStartLiveCamera}
                       >
-                        Live Camera
+                        {t.photoVerify.liveCamera}
                       </button>
                     )}
                   </div>

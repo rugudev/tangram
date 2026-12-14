@@ -17,6 +17,8 @@ import {
   type TangramTheme,
 } from '../core';
 
+import { isSupportedLocale, type Locale } from '../i18n';
+
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -29,6 +31,7 @@ export interface UserPreferences {
   readonly lastPuzzleId: string;
   readonly solveMode: SolveMode;
   readonly stlParameters: StlParameters;
+  readonly locale?: Locale;
 }
 
 export type BoardProgressMap = Readonly<Record<string, readonly PiecePlacement[]>>;
@@ -211,8 +214,16 @@ function sanitizePreferences(raw: unknown): UserPreferences {
       ? obj.solveMode
       : defaults.solveMode;
   const stlParameters = sanitizeStlParameters(obj.stlParameters);
+  const locale = isSupportedLocale(obj.locale) ? obj.locale : undefined;
 
-  return { snapEnabled, rotationStepDeg, lastPuzzleId, solveMode, stlParameters };
+  return {
+    snapEnabled,
+    rotationStepDeg,
+    lastPuzzleId,
+    solveMode,
+    stlParameters,
+    ...(locale !== undefined ? { locale } : {}),
+  };
 }
 
 export function parsePersistedUserData(rawJson: string | null): PersistedUserData {

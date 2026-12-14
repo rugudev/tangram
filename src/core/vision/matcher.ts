@@ -11,6 +11,7 @@ import { rectifyAndResizeImage } from './homography';
 import { segmentTangramSilhouette } from './segmentation';
 import {
   FULL_FRAME_QUAD,
+  type PhotoGuidanceCode,
   type PhotoVerificationOptions,
   type PhotoVerificationResult,
   type RgbaImage,
@@ -190,6 +191,7 @@ export function verifyPuzzlePhoto(
   const minPixels = Math.max(40, Math.floor(w * h * 0.015));
   const maxPixels = Math.floor(w * h * 0.88);
   if (foregroundPixels < minPixels || foregroundPixels > maxPixels) {
+    const tooSmall = foregroundPixels < minPixels;
     return {
       isValid: false,
       status: 'no-shape',
@@ -203,10 +205,10 @@ export function verifyPuzzlePhoto(
       detectedMask: mask,
       alignedTargetPolygons: [],
       thresholdUsed,
-      guidance:
-        foregroundPixels < minPixels
-          ? 'No Tangram shape detected clearly. Try a higher-contrast table surface or increase Sensitivity.'
-          : 'Too much of the background was detected. Keep a clean border around the puzzle or lower Sensitivity.',
+      guidanceCode: tooSmall ? 'no-shape-too-small' : 'no-shape-too-large',
+      guidance: tooSmall
+        ? 'No Tangram shape detected clearly. Try a higher-contrast table surface or increase Sensitivity.'
+        : 'Too much of the background was detected. Keep a clean border around the puzzle or lower Sensitivity.',
     };
   }
 
@@ -391,14 +393,18 @@ export function verifyPuzzlePhoto(
   const status = isValid ? 'verified' : best.iou >= CLOSE_IOU ? 'close' : 'mismatch';
   const pct = Math.round(best.iou * 100);
 
+  let guidanceCode: PhotoGuidanceCode;
   let guidance: string;
   if (isValid) {
+    guidanceCode = best.mirrored ? 'verified-mirrored' : 'verified';
     guidance = best.mirrored
       ? `Verified (${pct}% match, mirrored orientation)! Great work.`
       : `Verified (${pct}% match)! Your physical Tangram matches ${puzzle.code} ${puzzle.name}.`;
   } else if (status === 'close') {
+    guidanceCode = 'close';
     guidance = `Close match (${pct}%). Check piece alignment, straighten corners if shot at an angle, or nudge Sensitivity.`;
   } else {
+    guidanceCode = 'mismatch';
     guidance = `Shape does not match ${puzzle.name} (${pct}%). Ensure all 7 pieces are placed clearly against a plain surface.`;
   }
 
@@ -415,6 +421,7 @@ export function verifyPuzzlePhoto(
     detectedMask: mask,
     alignedTargetPolygons,
     thresholdUsed,
+    guidanceCode,
     guidance,
   };
 }

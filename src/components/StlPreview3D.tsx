@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { useI18n } from '../i18n';
 
 interface StlPreview3DProps {
   readonly buffer: ArrayBuffer;
@@ -86,6 +87,7 @@ function buildGeometryFromBinaryStl(buffer: ArrayBuffer): THREE.BufferGeometry {
 }
 
 export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const meshGroupRef = useRef<THREE.Group | null>(null);
   const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
@@ -242,16 +244,16 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
   if (webglError) {
     return (
       <div className="stl-3d-fallback">
-        <p>Interactive 3D preview requires WebGL, which is unavailable in this browser.</p>
-        <p>Your binary STL file is still ready to download below.</p>
+        <p>{t.stlExport.webglUnavailableLine1}</p>
+        <p>{t.stlExport.webglUnavailableLine2}</p>
       </div>
     );
   }
 
   return (
     <div className="stl-3d-shell">
-      <div className="stl-3d-viewport" ref={containerRef} aria-label="Interactive 3D STL preview" />
-      <span className="stl-orbit-hint">Drag to orbit · Pinch or scroll to zoom · Grid = 10 mm</span>
+      <div className="stl-3d-viewport" ref={containerRef} aria-label={t.stlExport.previewAria} />
+      <span className="stl-orbit-hint">{t.stlExport.orbitHint}</span>
     </div>
   );
 }

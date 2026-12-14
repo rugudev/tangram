@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  DIFFICULTY_LABELS,
   formatDifficultyRating,
   getPuzzleById,
   PUZZLE_CATALOG,
@@ -15,9 +14,18 @@ import { TangramBoard } from './components/TangramBoard';
 import { ThemePreviewIcon } from './components/ThemePreviewIcon';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
 import {
+  I18nProvider,
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  useI18n,
+  type Locale,
+} from './i18n';
+import {
   createInitialGameState,
   extractPersistedUserData,
   gameReducer,
+  type GameAction,
+  type GameState,
 } from './state/gameReducer';
 import {
   createLocalUserDataRepository,
@@ -32,7 +40,6 @@ function detectCompactMobile(): boolean {
 }
 
 export function App() {
-  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
   const [state, dispatch] = useReducer(gameReducer, undefined, () =>
     createInitialGameState(
       userDataRepository.load(),
@@ -40,6 +47,26 @@ export function App() {
       detectCompactMobile() ? 'portrait' : 'landscape',
     ),
   );
+
+  const handleLocaleChange = useCallback((locale: Locale) => {
+    dispatch({ type: 'SET_LOCALE', locale });
+  }, []);
+
+  return (
+    <I18nProvider locale={state.locale} onChangeLocale={handleLocaleChange}>
+      <TangramAppShell state={state} dispatch={dispatch} />
+    </I18nProvider>
+  );
+}
+
+interface TangramAppShellProps {
+  readonly state: GameState;
+  readonly dispatch: React.Dispatch<GameAction>;
+}
+
+function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
+  const { locale, setLocale, t, format, themeName, puzzleText } = useI18n();
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
@@ -64,12 +91,12 @@ export function App() {
     };
     mq.addEventListener('change', handleChange);
     return () => mq.removeEventListener('change', handleChange);
-  }, []);
+  }, [dispatch]);
 
   const persistedDataRef = useRef(extractPersistedUserData(state));
   persistedDataRef.current = extractPersistedUserData(state);
 
-  // Persist completions, in-progress piece positions, custom themes, active theme, mode, and STL preferences locally.
+  // Persist completions, in-progress piece positions, custom themes, active theme, mode, locale, and STL preferences locally.
   // Debounced slightly during 60fps dragging, with an immediate flush when backgrounding/closing the app.
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -86,6 +113,8 @@ export function App() {
     state.puzzleId,
     state.solveMode,
     state.stlParameters,
+    state.locale,
+    state.hasExplicitLocale,
   ]);
 
   useEffect(() => {
@@ -205,6 +234,7 @@ export function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    dispatch,
     isThemeStudioOpen,
     isStlModalOpen,
     isPhotoModalOpen,
@@ -215,6 +245,10 @@ export function App() {
     state.activeHint,
   ]);
 
+  const localizedActivePuzzle = puzzleText(activePuzzle);
+  const localizedPrevPuzzle = puzzleText(prevPuzzle);
+  const localizedNextPuzzle = puzzleText(nextPuzzle);
+  const localizedThemeName = themeName(activeTheme);
   const coveragePercent = Math.round(state.validation.coverageRatio * 100);
   const hasOverlap = state.validation.overlappingPairs.length > 0;
 
@@ -226,17 +260,17 @@ export function App() {
             <span className="brand-mark" aria-hidden="true">
               <ThemePreviewIcon colors={activeTheme.colors} size={26} />
             </span>
-            <h1>Tangram</h1>
+            <h1>{t.app.brandTitle}</h1>
           </div>
 
-          <div className="mode-switcher" role="group" aria-label="Solving mode">
+          <div className="mode-switcher" role="group" aria-label={t.app.solvingModeAria}>
             <button
               type="button"
               className={`mode-btn ${state.solveMode === 'digital' ? 'active' : ''}`}
               aria-pressed={state.solveMode === 'digital'}
               onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'digital' })}
             >
-              Digital
+              {t.app.modeDigital}
             </button>
             <button
               type="button"
@@ -244,7 +278,7 @@ export function App() {
               aria-pressed={state.solveMode === 'physical'}
               onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'physical' })}
             >
-              Physical
+              {t.app.modePhysical}
             </button>
           </div>
         </div>
@@ -252,10 +286,13 @@ export function App() {
         <div className="header-center-info">
           <div className="puzzle-title-row">
             <span className="header-puzzle-code">{activePuzzle.code}</span>
-            <h2>{activePuzzle.name}</h2>
+            <h2>{localizedActivePuzzle.name}</h2>
             <span
               className={`difficulty-badge diff-${activePuzzle.difficulty}`}
-              title={`${DIFFICULTY_LABELS[activePuzzle.difficulty]} · Difficulty ${formatDifficultyRating(activePuzzle.difficultyRating)} / 5.0`}
+              title={format(t.app.difficultyRatingTitle, {
+                tier: t.difficulties[activePuzzle.difficulty].label,
+                rating: formatDifficultyRating(activePuzzle.difficultyRating),
+              })}
             >
               ★ {formatDifficultyRating(activePuzzle.difficultyRating)} / 5
             </span>
@@ -269,9 +306,9 @@ export function App() {
                 aria-live="polite"
               >
                 {state.validation.isSolved
-                  ? '✓ Solved'
+                  ? t.app.statusSolved
                   : hasOverlap
-                    ? 'Overlap'
+                    ? t.app.statusOverlap
                     : `${coveragePercent}%`}
               </span>
             ) : (
@@ -283,32 +320,51 @@ export function App() {
                 role="status"
                 aria-live="polite"
               >
-                {state.completions[activePuzzle.id] ? '✓ Solved' : 'Desk Mode'}
+                {state.completions[activePuzzle.id] ? t.app.statusSolved : t.app.statusDeskMode}
               </span>
             )}
           </div>
-          <p className="puzzle-description">{activePuzzle.description}</p>
+          <p className="puzzle-description">{localizedActivePuzzle.description}</p>
         </div>
 
         <div className="header-actions">
+          <div className="lang-switcher" role="group" aria-label={t.app.languageSwitcherAria}>
+            {SUPPORTED_LOCALES.map((code) => {
+              const meta = LOCALE_META[code];
+              const isActive = locale === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  className={`lang-btn ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
+                  title={format(t.app.switchLanguageTo, { language: meta.nativeName })}
+                  onClick={() => setLocale(code)}
+                >
+                  {meta.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             className="btn btn-theme-pill"
             onClick={() => setIsThemeStudioOpen(true)}
-            title="Switch or customize Tangram piece colors"
+            title={t.app.themeButtonTitle}
           >
             <ThemePreviewIcon colors={activeTheme.colors} size={18} />
-            <span className="hide-on-compact-mobile">{activeTheme.name}</span>
+            <span className="hide-on-compact-mobile">{localizedThemeName}</span>
           </button>
 
           <button
             type="button"
             className="btn btn-stl"
             onClick={() => setIsStlModalOpen(true)}
-            title="Preview in 3D and export printable STL files"
+            title={t.app.printButtonTitle}
           >
-            ⬡ <span className="hide-on-compact-mobile">3D Print</span>
-            <span className="show-on-compact-mobile">STL</span>
+            ⬡ <span className="hide-on-compact-mobile">{t.app.printButtonLabel}</span>
+            <span className="show-on-compact-mobile">{t.app.printButtonShort}</span>
           </button>
         </div>
       </header>
@@ -320,7 +376,7 @@ export function App() {
             type="button"
             className="mobile-nav-arrow"
             onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: prevPuzzle.id })}
-            aria-label={`Previous puzzle: ${prevPuzzle.name}`}
+            aria-label={format(t.app.prevPuzzleAria, { name: localizedPrevPuzzle.name })}
           >
             ‹
           </button>
@@ -329,10 +385,10 @@ export function App() {
             type="button"
             className="mobile-puzzle-selector-pill"
             onClick={() => setIsMobilePuzzleDrawerOpen(true)}
-            aria-label="Open puzzle library"
+            aria-label={t.app.openLibraryAria}
           >
             <span className="header-puzzle-code">{activePuzzle.code}</span>
-            <span className="mobile-puzzle-name">{activePuzzle.name}</span>
+            <span className="mobile-puzzle-name">{localizedActivePuzzle.name}</span>
             <span
               className={[
                 'status-pill',
@@ -366,7 +422,7 @@ export function App() {
             type="button"
             className="mobile-nav-arrow"
             onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
-            aria-label={`Next puzzle: ${nextPuzzle.name}`}
+            aria-label={format(t.app.nextPuzzleAria, { name: localizedNextPuzzle.name })}
           >
             ›
           </button>
@@ -389,7 +445,7 @@ export function App() {
             puzzle={activePuzzle}
             nextPuzzle={nextPuzzle}
             pieceColors={activeTheme.colors}
-            themeName={activeTheme.name}
+            themeName={localizedThemeName}
             baseSquareSizeMm={state.stlParameters.baseSquareSizeMm}
             revealedCount={state.physicalRevealedCount}
             completionRecord={state.completions[activePuzzle.id]}
@@ -429,13 +485,18 @@ export function App() {
               <div className="victory-banner" role="alert">
                 <div className="victory-text">
                   <strong>
-                    Solved: {activePuzzle.code} {activePuzzle.name}!
+                    {format(t.app.victorySolvedTitle, {
+                      code: activePuzzle.code,
+                      name: localizedActivePuzzle.name,
+                    })}
                   </strong>
                   <span>
-                    Progress saved locally ·{' '}
+                    {t.app.victoryProgressSaved} ·{' '}
                     {state.hintsUsedCount === 0
-                      ? 'Solved without hints!'
-                      : `Solved using ${state.hintsUsedCount} hint${state.hintsUsedCount === 1 ? '' : 's'}.`}
+                      ? t.app.victoryWithoutHints
+                      : state.hintsUsedCount === 1
+                        ? t.app.victoryWithHintSingular
+                        : format(t.app.victoryWithHintPlural, { count: state.hintsUsedCount })}
                   </span>
                 </div>
                 <div className="victory-actions">
@@ -444,15 +505,15 @@ export function App() {
                     className="btn btn-secondary"
                     onClick={() => dispatch({ type: 'RESET_BOARD' })}
                   >
-                    Play Again
+                    {t.app.playAgain}
                   </button>
                   <button
                     type="button"
                     className="btn btn-primary"
                     onClick={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
-                    title={`Next: ${nextPuzzle.name}`}
+                    title={format(t.app.nextPuzzleTitle, { name: localizedNextPuzzle.name })}
                   >
-                    Next Puzzle →
+                    {t.app.nextPuzzle}
                   </button>
                 </div>
               </div>
@@ -472,9 +533,9 @@ export function App() {
           />
 
           <p className="shortcuts-hint">
-            Tip: Drag to move · Tap for rotate ring · Double-click to rotate (or flip Parallelogram)
-            · Keys: <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>F</kbd> flip, <kbd>H</kbd> hint,{' '}
-            <kbd>R</kbd> reset
+            {t.app.shortcutsPrefix} {t.app.shortcutsKeysLabel} <kbd>Q</kbd>/<kbd>E</kbd>{' '}
+            {t.app.shortcutsRotate} <kbd>F</kbd> {t.app.shortcutsFlip} <kbd>H</kbd>{' '}
+            {t.app.shortcutsHint} <kbd>R</kbd> {t.app.shortcutsReset}
           </p>
         </section>
         )}
@@ -502,10 +563,12 @@ export function App() {
         onClose={() => setIsThemeStudioOpen(false)}
         onSelectTheme={(themeId) => dispatch({ type: 'SELECT_THEME', themeId })}
         onCreateCustomTheme={(name) => dispatch({ type: 'CREATE_CUSTOM_THEME', name })}
-        onUpdatePieceColor={(pieceId, color) =>
-          dispatch({ type: 'UPDATE_THEME_PIECE_COLOR', pieceId, color })
+        onUpdatePieceColor={(pieceId, color, forkedName) =>
+          dispatch({ type: 'UPDATE_THEME_PIECE_COLOR', pieceId, color, forkedName })
         }
-        onApplyUniformColor={(color) => dispatch({ type: 'APPLY_UNIFORM_THEME_COLOR', color })}
+        onApplyUniformColor={(color, forkedName) =>
+          dispatch({ type: 'APPLY_UNIFORM_THEME_COLOR', color, forkedName })
+        }
         onRenameCustomTheme={(themeId, name) =>
           dispatch({ type: 'RENAME_CUSTOM_THEME', themeId, name })
         }
@@ -518,7 +581,7 @@ export function App() {
           className="modal-backdrop sheet-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Choose a Tangram puzzle"
+          aria-label={t.app.choosePuzzleAria}
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsMobilePuzzleDrawerOpen(false);
           }}

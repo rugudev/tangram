@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   computeProgressSummary,
-  DIFFICULTY_LABELS,
   filterPuzzles,
   formatDifficultyRating,
   type CompiledPuzzle,
@@ -9,6 +8,7 @@ import {
   type Difficulty,
   type PuzzleSortMode,
 } from '../core';
+import { useI18n } from '../i18n';
 
 interface PuzzleListProps {
   readonly puzzles: readonly CompiledPuzzle[];
@@ -29,6 +29,7 @@ export function PuzzleList({
   isMobileDrawer = false,
   onCloseDrawer,
 }: PuzzleListProps) {
+  const { locale, t, format, puzzleText } = useI18n();
   const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
   const [hideSolved, setHideSolved] = useState(false);
   const [sortBy, setSortBy] = useState<PuzzleSortMode>('difficulty');
@@ -44,10 +45,20 @@ export function PuzzleList({
     () =>
       filterPuzzles(
         puzzles,
-        { difficulty, completion: hideSolved ? 'unsolved' : 'all', query, sortBy },
+        {
+          difficulty,
+          completion: hideSolved ? 'unsolved' : 'all',
+          query,
+          sortBy,
+          locale,
+          getLocalizedSearchText: (puzzle) => {
+            const localized = puzzleText(puzzle);
+            return `${localized.name} ${localized.description}`;
+          },
+        },
         completions,
       ),
-    [puzzles, difficulty, hideSolved, query, sortBy, completions],
+    [puzzles, difficulty, hideSolved, query, sortBy, completions, locale, puzzleText],
   );
 
   const progressPercent = Math.round(progress.completionRatio * 100);
@@ -55,14 +66,17 @@ export function PuzzleList({
   return (
     <aside
       className={`puzzle-sidebar ${isMobileDrawer ? 'in-drawer' : ''}`}
-      aria-label="Puzzle library"
+      aria-label={t.puzzleList.libraryAria}
     >
       {isMobileDrawer && <div className="sheet-grab-handle" aria-hidden="true" />}
       <div className="sidebar-header">
         <div>
-          <h2>Puzzles</h2>
+          <h2>{t.puzzleList.heading}</h2>
           <p className="progress-caption">
-            {progress.totalSolved}/{progress.totalPuzzles} solved
+            {format(t.puzzleList.solvedProgress, {
+              solved: progress.totalSolved,
+              total: progress.totalPuzzles,
+            })}
           </p>
         </div>
         <div className="sidebar-header-actions">
@@ -78,14 +92,14 @@ export function PuzzleList({
                       setConfirmReset(false);
                     }}
                   >
-                    Reset
+                    {t.puzzleList.reset}
                   </button>
                   <button
                     type="button"
                     className="mini-btn"
                     onClick={() => setConfirmReset(false)}
                   >
-                    Cancel
+                    {t.puzzleList.cancel}
                   </button>
                 </div>
               ) : (
@@ -93,9 +107,9 @@ export function PuzzleList({
                   type="button"
                   className="mini-btn"
                   onClick={() => setConfirmReset(true)}
-                  title="Clear locally saved progress"
+                  title={t.puzzleList.clearTitle}
                 >
-                  Clear
+                  {t.puzzleList.clear}
                 </button>
               )}
             </div>
@@ -106,25 +120,28 @@ export function PuzzleList({
               className="btn btn-secondary drawer-close-btn"
               onClick={onCloseDrawer}
             >
-              Done
+              {t.puzzleList.done}
             </button>
           )}
         </div>
       </div>
 
       {/* Progress bar */}
-      <div className="progress-track" aria-label={`${progressPercent}% completed`}>
+      <div
+        className="progress-track"
+        aria-label={format(t.puzzleList.completedAria, { percent: progressPercent })}
+      >
         <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
       </div>
 
       {/* Unified difficulty filter + progress pills */}
-      <div className="unified-diff-grid" role="group" aria-label="Filter by difficulty">
+      <div className="unified-diff-grid" role="group" aria-label={t.puzzleList.filterDifficultyAria}>
         <button
           type="button"
           className={`unified-diff-btn ${difficulty === 'all' ? 'active' : ''}`}
           onClick={() => setDifficulty('all')}
         >
-          <span>All</span>
+          <span>{t.puzzleList.filterAll}</span>
           <small>
             {progress.totalSolved}/{progress.totalPuzzles}
           </small>
@@ -136,6 +153,7 @@ export function PuzzleList({
               : item.difficulty === 'intermediate'
                 ? '2.5–3.5'
                 : '4.0–5.0';
+          const diffCopy = t.difficulties[item.difficulty];
           return (
             <button
               key={item.difficulty}
@@ -143,12 +161,12 @@ export function PuzzleList({
               className={`unified-diff-btn diff-${item.difficulty} ${
                 difficulty === item.difficulty ? 'active' : ''
               }`}
-              title={`${DIFFICULTY_LABELS[item.difficulty]} (${rangeLabel})`}
+              title={`${diffCopy.label} (${rangeLabel})`}
               onClick={() =>
                 setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
               }
             >
-              <span>{DIFFICULTY_LABELS[item.difficulty].slice(0, 3)}</span>
+              <span>{diffCopy.shortLabel}</span>
               <small>
                 {item.solved}/{item.total}
               </small>
@@ -162,8 +180,8 @@ export function PuzzleList({
         <input
           type="search"
           className="library-search"
-          placeholder="Search name or TG-001…"
-          aria-label="Search puzzles by name or code"
+          placeholder={t.puzzleList.searchPlaceholder}
+          aria-label={t.puzzleList.searchAria}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -173,8 +191,8 @@ export function PuzzleList({
           onClick={() => setSortBy((prev) => (prev === 'difficulty' ? 'code' : 'difficulty'))}
           title={
             sortBy === 'difficulty'
-              ? 'Sorted by difficulty (1.0 → 5.0). Click to sort by puzzle code.'
-              : 'Sorted by puzzle code (TG-001 → TG-090). Click to sort by difficulty.'
+              ? t.puzzleList.sortByDifficultyTitle
+              : t.puzzleList.sortByCodeTitle
           }
         >
           {sortBy === 'difficulty' ? '★ ↑' : 'TG ↑'}
@@ -184,17 +202,17 @@ export function PuzzleList({
           className={`mini-btn ${hideSolved ? 'active-preset' : ''}`}
           aria-pressed={hideSolved}
           onClick={() => setHideSolved((v) => !v)}
-          title="Show only unsolved puzzles"
+          title={t.puzzleList.showUnsolvedTitle}
         >
-          To Do
+          {t.puzzleList.toDo}
         </button>
       </div>
 
       {/* Puzzle cards */}
-      <div className="puzzle-list" role="listbox" aria-label="Filtered puzzles">
+      <div className="puzzle-list" role="listbox" aria-label={t.puzzleList.filteredListAria}>
         {filteredPuzzles.length === 0 ? (
           <div className="empty-library-state">
-            <p>No puzzles match your filter.</p>
+            <p>{t.puzzleList.emptyMessage}</p>
             <button
               type="button"
               className="mini-btn"
@@ -204,7 +222,7 @@ export function PuzzleList({
                 setQuery('');
               }}
             >
-              Show All
+              {t.puzzleList.showAll}
             </button>
           </div>
         ) : (
@@ -212,6 +230,7 @@ export function PuzzleList({
             const isActive = puzzle.id === activePuzzleId;
             const completionRecord = completions[puzzle.id];
             const isSolved = Boolean(completionRecord);
+            const localized = puzzleText(puzzle);
             const pad = 0.7;
             const vbX = puzzle.bounds.minX - pad;
             const vbY = puzzle.bounds.minY - pad;
@@ -241,20 +260,23 @@ export function PuzzleList({
                     <span className="puzzle-code">{puzzle.code}</span>
                     <span
                       className={`difficulty-badge diff-${puzzle.difficulty}`}
-                      title={`${DIFFICULTY_LABELS[puzzle.difficulty]} · Difficulty ${formatDifficultyRating(puzzle.difficultyRating)} / 5.0`}
+                      title={format(t.app.difficultyRatingTitle, {
+                        tier: t.difficulties[puzzle.difficulty].label,
+                        rating: formatDifficultyRating(puzzle.difficultyRating),
+                      })}
                     >
                       ★ {formatDifficultyRating(puzzle.difficultyRating)}
                     </span>
                   </div>
-                  <span className="puzzle-card-name">{puzzle.name}</span>
+                  <span className="puzzle-card-name">{localized.name}</span>
                   {isSolved && (
-                    <span className="puzzle-solved-badge" aria-label="Solved">
-                      ✓ Solved
+                    <span className="puzzle-solved-badge" aria-label={t.puzzleList.solvedAria}>
+                      {t.puzzleList.solvedBadge}
                       {(completionRecord?.physicalSolveCount ?? 0) > 0 &&
                       (completionRecord?.digitalSolveCount ?? 0) > 0
-                        ? ' · Digital & Physical'
+                        ? t.puzzleList.solvedDigitalAndPhysical
                         : (completionRecord?.physicalSolveCount ?? 0) > 0
-                          ? ' · Physical'
+                          ? t.puzzleList.solvedPhysical
                           : completionRecord && completionRecord.solveCount > 1
                             ? ` ×${completionRecord.solveCount}`
                             : ''}

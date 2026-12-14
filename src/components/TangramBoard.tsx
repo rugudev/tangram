@@ -14,6 +14,8 @@ import {
   type Vec2,
 } from '../core';
 
+import { useI18n } from '../i18n';
+
 interface TangramBoardProps {
   readonly puzzle: CompiledPuzzle;
   readonly boardLayout: BoardLayoutMode;
@@ -100,6 +102,8 @@ export function TangramBoard({
   onFlipPiece,
   onClearSnapIndicator,
 }: TangramBoardProps) {
+  const { t, format, pieceLabel, puzzleText } = useI18n();
+  const localizedPuzzle = puzzleText(puzzle);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragMode | null>(null);
   const snapTimerRef = useRef<number | null>(null);
@@ -566,7 +570,7 @@ export function TangramBoard({
       <div
         className="board-zoom-controls"
         role="group"
-        aria-label="Board zoom controls"
+        aria-label={t.board.zoomControlsAria}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <button
@@ -574,8 +578,8 @@ export function TangramBoard({
           className="zoom-btn"
           disabled={zoom <= MIN_ZOOM + 1e-4}
           onClick={() => applyZoom(zoom - ZOOM_STEP)}
-          aria-label="Zoom out"
-          title="Zoom out"
+          aria-label={t.board.zoomOut}
+          title={t.board.zoomOut}
         >
           −
         </button>
@@ -587,8 +591,8 @@ export function TangramBoard({
             setZoom(1);
             setPan({ x: 0, y: 0 });
           }}
-          aria-label={`Zoom ${zoomPercent}%, click to reset`}
-          title="Reset zoom"
+          aria-label={format(t.board.zoomResetAria, { percent: zoomPercent })}
+          title={t.board.zoomResetTitle}
         >
           {zoomPercent}%
         </button>
@@ -597,8 +601,8 @@ export function TangramBoard({
           className="zoom-btn"
           disabled={zoom >= MAX_ZOOM - 1e-4}
           onClick={() => applyZoom(zoom + ZOOM_STEP)}
-          aria-label="Zoom in"
-          title="Zoom in"
+          aria-label={t.board.zoomIn}
+          title={t.board.zoomIn}
         >
           +
         </button>
@@ -620,7 +624,7 @@ export function TangramBoard({
         onPointerCancel={handlePointerUp}
         onPointerDown={handleSvgPointerDown}
         role="application"
-        aria-label={`Tangram puzzle board: ${puzzle.name}`}
+        aria-label={format(t.board.boardAria, { name: localizedPuzzle.name })}
       >
         <defs>
           <pattern
@@ -685,7 +689,7 @@ export function TangramBoard({
         {/* The 7 interactive Tangram pieces */}
         <g className="pieces-layer">
           {placements.map((placement) => {
-            const def = getPieceDefinition(placement.pieceId);
+            const label = pieceLabel(placement.pieceId);
             const worldPoly = getPieceWorldPolygon(placement);
             const isSelected = placement.pieceId === selectedPieceId;
             const isDragging = placement.pieceId === draggingPieceId;
@@ -717,7 +721,10 @@ export function TangramBoard({
                 onPointerDown={(e) => handlePiecePointerDown(e, placement)}
                 role="button"
                 tabIndex={0}
-                aria-label={`${def.label}, angle ${Math.round(placement.rotationDeg)} degrees${placement.flipped ? ', flipped' : ''}`}
+                aria-label={format(
+                  placement.flipped ? t.board.pieceAriaFlipped : t.board.pieceAria,
+                  { label, angle: Math.round(placement.rotationDeg) },
+                )}
                 onFocus={() => onSelectPiece(placement.pieceId)}
               >
                 <polygon
@@ -804,7 +811,7 @@ export function TangramBoard({
               className="rotation-handle"
               onPointerDown={(e) => handleRotateHandlePointerDown(e, selectedPlacement)}
               role="slider"
-              aria-label="Drag to rotate selected piece"
+              aria-label={t.board.rotateHandleAria}
               aria-valuemin={0}
               aria-valuemax={359}
               aria-valuenow={Math.round(selectedPlacement.rotationDeg)}

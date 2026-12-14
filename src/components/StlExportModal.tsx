@@ -6,6 +6,7 @@ import {
   type StlExportStyle,
   type StlParameters,
 } from '../core';
+import { useI18n } from '../i18n';
 
 const LazyStlPreview3D = lazy(() => import('./StlPreview3D'));
 
@@ -17,27 +18,7 @@ interface StlExportModalProps {
   readonly onClose: () => void;
 }
 
-const STYLE_OPTIONS: readonly {
-  readonly id: StlExportStyle;
-  readonly label: string;
-  readonly subtitle: string;
-}[] = [
-  {
-    id: 'tray',
-    label: 'Recessed Tray',
-    subtitle: 'Base + raised walls',
-  },
-  {
-    id: 'stencil',
-    label: 'Flat Stencil',
-    subtitle: 'Fast open frame',
-  },
-  {
-    id: 'pieces',
-    label: '7-Piece Set',
-    subtitle: 'Printable pieces',
-  },
-];
+const STYLE_IDS: readonly StlExportStyle[] = ['tray', 'stencil', 'pieces'];
 
 const SIZE_PRESETS = [
   { label: '80 mm', value: 80 },
@@ -52,6 +33,9 @@ export function StlExportModal({
   onUpdateParameters,
   onClose,
 }: StlExportModalProps) {
+  const { t, format, puzzleText } = useI18n();
+  const localizedPuzzle = puzzleText(puzzle);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
@@ -96,20 +80,20 @@ export function StlExportModal({
         <div className="theme-modal-header">
           <div>
             <h2 id="stl-export-title">
-              3D Print Export · {puzzle.code} {puzzle.name}
+              {format(t.stlExport.modalTitle, {
+                code: puzzle.code,
+                name: localizedPuzzle.name,
+              })}
             </h2>
-            <p className="theme-modal-subtitle">
-              Adjust dimensions to fit your physical set, inspect in 3D, and download a
-              slicer-ready binary STL.
-            </p>
+            <p className="theme-modal-subtitle">{t.stlExport.modalSubtitle}</p>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onClose}
-            aria-label="Close 3D print export"
+            aria-label={t.stlExport.closeAria}
           >
-            Done
+            {t.stlExport.done}
           </button>
         </div>
 
@@ -117,28 +101,35 @@ export function StlExportModal({
           {/* Left column: Clear, plain-language parametric sliders */}
           <div className="stl-controls-column">
             <div className="stl-field-group">
-              <span className="stl-label">What would you like to print?</span>
-              <div className="stl-style-grid" role="radiogroup" aria-label="STL export style">
-                {STYLE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={parameters.style === opt.id}
-                    className={`stl-style-card ${parameters.style === opt.id ? 'active' : ''}`}
-                    onClick={() => onUpdateParameters({ style: opt.id })}
-                  >
-                    <strong>{opt.label}</strong>
-                    <span>{opt.subtitle}</span>
-                  </button>
-                ))}
+              <span className="stl-label">{t.stlExport.whatToPrint}</span>
+              <div
+                className="stl-style-grid"
+                role="radiogroup"
+                aria-label={t.stlExport.styleGroupAria}
+              >
+                {STYLE_IDS.map((styleId) => {
+                  const opt = t.stlExport.styles[styleId];
+                  return (
+                    <button
+                      key={styleId}
+                      type="button"
+                      role="radio"
+                      aria-checked={parameters.style === styleId}
+                      className={`stl-style-card ${parameters.style === styleId ? 'active' : ''}`}
+                      onClick={() => onUpdateParameters({ style: styleId })}
+                    >
+                      <strong>{opt.label}</strong>
+                      <span>{opt.subtitle}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="stl-field-group">
               <div className="stl-label-row">
                 <label className="stl-label" htmlFor="stl-square-size">
-                  Tangram Square Size
+                  {t.stlExport.squareSizeLabel}
                 </label>
                 <span className="stl-value">{parameters.baseSquareSizeMm} mm</span>
               </div>
@@ -166,7 +157,7 @@ export function StlExportModal({
                     {preset.label}
                   </button>
                 ))}
-                <span className="stl-help-inline">Width of your assembled square</span>
+                <span className="stl-help-inline">{t.stlExport.squareSizeHelp}</span>
               </div>
             </div>
 
@@ -174,8 +165,8 @@ export function StlExportModal({
               <div className="stl-label-row">
                 <label className="stl-label" htmlFor="stl-pocket-depth">
                   {parameters.style === 'pieces'
-                    ? 'Piece Thickness'
-                    : 'Pocket Depth'}
+                    ? t.stlExport.pieceThicknessLabel
+                    : t.stlExport.pocketDepthLabel}
                 </label>
                 <span className="stl-value">{parameters.pocketDepthMm.toFixed(1)} mm</span>
               </div>
@@ -196,7 +187,7 @@ export function StlExportModal({
               <div className="stl-field-group">
                 <div className="stl-label-row">
                   <label className="stl-label" htmlFor="stl-base-thickness">
-                    Base Floor Thickness
+                    {t.stlExport.baseThicknessLabel}
                   </label>
                   <span className="stl-value">{parameters.baseThicknessMm.toFixed(1)} mm</span>
                 </div>
@@ -219,7 +210,7 @@ export function StlExportModal({
                 <div className="stl-field-group">
                   <div className="stl-label-row">
                     <label className="stl-label" htmlFor="stl-wall-width">
-                      Border Wall Width
+                      {t.stlExport.wallWidthLabel}
                     </label>
                     <span className="stl-value">{parameters.wallWidthMm.toFixed(1)} mm</span>
                   </div>
@@ -239,7 +230,7 @@ export function StlExportModal({
                 <div className="stl-field-group">
                   <div className="stl-label-row">
                     <label className="stl-label" htmlFor="stl-clearance">
-                      Fit Clearance (Tolerance)
+                      {t.stlExport.clearanceLabel}
                     </label>
                     <span className="stl-value">{parameters.clearanceMm.toFixed(2)} mm</span>
                   </div>
@@ -254,9 +245,7 @@ export function StlExportModal({
                       onUpdateParameters({ clearanceMm: Number(e.target.value) })
                     }
                   />
-                  <span className="stl-help-text">
-                    0.25 mm snug · 0.35 mm standard FDM · 0.50 mm easy drop-in
-                  </span>
+                  <span className="stl-help-text">{t.stlExport.clearanceHelp}</span>
                 </div>
               </>
             )}
@@ -266,7 +255,7 @@ export function StlExportModal({
               className="mini-btn"
               onClick={() => onUpdateParameters(DEFAULT_STL_PARAMETERS)}
             >
-              Reset Defaults
+              {t.stlExport.resetDefaults}
             </button>
           </div>
 
@@ -275,7 +264,7 @@ export function StlExportModal({
             <Suspense
               fallback={
                 <div className="stl-3d-loading">
-                  <span>Loading 3D preview…</span>
+                  <span>{t.stlExport.loadingPreview}</span>
                 </div>
               }
             >
@@ -287,7 +276,7 @@ export function StlExportModal({
 
             <div className="stl-specs-card">
               <div className="stl-spec-row">
-                <span>Print Size (X × Y × Z)</span>
+                <span>{t.stlExport.printSizeLabel}</span>
                 <strong>
                   {stlResult.dimensionsMm.width.toFixed(1)} ×{' '}
                   {stlResult.dimensionsMm.height.toFixed(1)} ×{' '}
@@ -295,9 +284,12 @@ export function StlExportModal({
                 </strong>
               </div>
               <div className="stl-spec-row">
-                <span>Watertight Mesh</span>
+                <span>{t.stlExport.watertightMeshLabel}</span>
                 <strong>
-                  {stlResult.triangleCount} triangles · {fileSizeKb} KB
+                  {format(t.stlExport.meshStats, {
+                    triangles: stlResult.triangleCount,
+                    sizeKb: fileSizeKb,
+                  })}
                 </strong>
               </div>
             </div>
@@ -307,7 +299,7 @@ export function StlExportModal({
               className="btn btn-primary stl-download-btn"
               onClick={handleDownload}
             >
-              ⬇ Download {stlResult.filename}
+              {format(t.stlExport.downloadButton, { filename: stlResult.filename })}
             </button>
           </div>
         </div>

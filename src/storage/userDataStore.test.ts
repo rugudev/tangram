@@ -109,5 +109,30 @@ describe('local user data repository', () => {
     expect(partial.customThemes[0]!.colors.square).toBe('#FF00AA');
     expect(partial.preferences.rotationStepDeg).toBe(45);
     expect(partial.preferences.lastPuzzleId).toBe('classic-square');
+    expect(partial.preferences.locale).toBeUndefined();
+  });
+
+  it('persists valid locale preferences and ignores unsupported locale values', () => {
+    const storage = createMemoryStorage();
+    const repo = createLocalUserDataRepository(storage);
+    const data = createDefaultUserData();
+    const withTurkish: PersistedUserData = {
+      ...data,
+      preferences: {
+        ...data.preferences,
+        locale: 'tr',
+      },
+    };
+
+    repo.save(withTurkish);
+    expect(repo.load().preferences.locale).toBe('tr');
+
+    const invalidLocale = parsePersistedUserData(
+      JSON.stringify({
+        version: 1,
+        preferences: { locale: 'xx' },
+      }),
+    );
+    expect(invalidLocale.preferences.locale).toBeUndefined();
   });
 });
