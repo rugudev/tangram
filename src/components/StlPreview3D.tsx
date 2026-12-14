@@ -11,14 +11,7 @@ interface StlPreview3DProps {
   };
 }
 
-type CameraPreset = 'iso' | 'top' | 'side';
-
-const FILAMENT_SWATCHES = [
-  { label: 'Slate PLA', color: '#4E89AE' },
-  { label: 'Terracotta', color: '#D96B43' },
-  { label: 'Sage Green', color: '#5A9A78' },
-  { label: 'Matte Ivory', color: '#E8E1D3' },
-] as const;
+const PREVIEW_MATERIAL_COLOR = '#4E89AE';
 
 /**
  * Builds a Three.js BufferGeometry directly from our binary STL ArrayBuffer,
@@ -94,33 +87,12 @@ function buildGeometryFromBinaryStl(buffer: ArrayBuffer): THREE.BufferGeometry {
 
 export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
   const meshGroupRef = useRef<THREE.Group | null>(null);
   const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
-  const [filamentColor, setFilamentColor] = useState<string>(FILAMENT_SWATCHES[0].color);
   const [webglError, setWebglError] = useState(false);
 
   const maxSpan = Math.max(dimensionsMm.width, dimensionsMm.height, 80);
-
-  const applyCameraPreset = (preset: CameraPreset) => {
-    const camera = cameraRef.current;
-    const controls = controlsRef.current;
-    if (!camera || !controls) return;
-
-    const dist = maxSpan * 1.45;
-    controls.target.set(0, dimensionsMm.depth * 0.4, 0);
-
-    if (preset === 'iso') {
-      camera.position.set(dist * 0.62, dist * 0.85, dist * 0.78);
-    } else if (preset === 'top') {
-      camera.position.set(0, dist * 1.25, 0.01);
-    } else {
-      camera.position.set(0, Math.max(dimensionsMm.depth * 2.5, dist * 0.25), dist * 1.1);
-    }
-    controls.update();
-  };
 
   // Initialize Three.js scene once while modal is mounted
   useEffect(() => {
@@ -151,7 +123,6 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
       0.5,
       2000,
     );
-    cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -159,7 +130,6 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
     controls.minDistance = 25;
     controls.maxDistance = 800;
     controls.maxPolarAngle = Math.PI * 0.49;
-    controlsRef.current = controls;
 
     // Clean 3-point studio lighting
     const hemi = new THREE.HemisphereLight('#f8fbff', '#314154', 0.9);
@@ -183,7 +153,7 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
     meshGroupRef.current = meshGroup;
 
     const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(filamentColor),
+      color: new THREE.Color(PREVIEW_MATERIAL_COLOR),
       roughness: 0.48,
       metalness: 0.06,
     });
@@ -231,8 +201,6 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
       material.dispose();
       grid.dispose();
       renderer.dispose();
-      cameraRef.current = null;
-      controlsRef.current = null;
       meshGroupRef.current = null;
       materialRef.current = null;
     };
@@ -271,13 +239,6 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
     group.add(edges);
   }, [buffer]);
 
-  // Update filament preview color live without rebuilding the scene
-  useEffect(() => {
-    if (materialRef.current) {
-      materialRef.current.color.set(filamentColor);
-    }
-  }, [filamentColor]);
-
   if (webglError) {
     return (
       <div className="stl-3d-fallback">
@@ -290,34 +251,7 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
   return (
     <div className="stl-3d-shell">
       <div className="stl-3d-viewport" ref={containerRef} aria-label="Interactive 3D STL preview" />
-      <div className="stl-3d-toolbar">
-        <div className="stl-cam-presets" role="group" aria-label="Camera angle presets">
-          <button type="button" className="mini-btn" onClick={() => applyCameraPreset('iso')}>
-            3D Iso
-          </button>
-          <button type="button" className="mini-btn" onClick={() => applyCameraPreset('top')}>
-            Top
-          </button>
-          <button type="button" className="mini-btn" onClick={() => applyCameraPreset('side')}>
-            Side
-          </button>
-        </div>
-
-        <div className="stl-filament-swatches" role="group" aria-label="Preview filament color">
-          {FILAMENT_SWATCHES.map((swatch) => (
-            <button
-              key={swatch.color}
-              type="button"
-              className={`filament-dot ${filamentColor === swatch.color ? 'active' : ''}`}
-              style={{ backgroundColor: swatch.color }}
-              title={`Preview filament: ${swatch.label}`}
-              aria-label={`Preview filament: ${swatch.label}`}
-              onClick={() => setFilamentColor(swatch.color)}
-            />
-          ))}
-        </div>
-      </div>
-      <span className="stl-orbit-hint">Drag to orbit · Scroll to zoom · Grid = 10 mm squares</span>
+      <span className="stl-orbit-hint">Drag to orbit · Pinch or scroll to zoom · Grid = 10 mm</span>
     </div>
   );
 }
