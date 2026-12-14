@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCustomTheme, DEFAULT_THEME } from '../core';
+import { createCustomTheme, DEFAULT_THEME, PUZZLE_CATALOG } from '../core';
 import {
   createDefaultUserData,
   createLocalUserDataRepository,
@@ -46,6 +46,11 @@ describe('local user data repository', () => {
           physicalSolveCount: 1,
         },
       },
+      boardProgress: {
+        'sailing-boat': PUZZLE_CATALOG.find((p) => p.id === 'sailing-boat')!.referenceSolution.map(
+          (p) => ({ ...p, x: Number(p.x.toFixed(2)), y: Number(p.y.toFixed(2)) }),
+        ),
+      },
       activeThemeId: customTheme.id,
       customThemes: [customTheme],
       preferences: {
@@ -81,6 +86,10 @@ describe('local user data repository', () => {
           'classic-square': { puzzleId: 'classic-square', completedAt: '2026-12-14T01:00:00Z', solveCount: 1 },
           'deleted-puzzle-id': { puzzleId: 'deleted-puzzle-id', completedAt: '2026-12-14T01:00:00Z', solveCount: 1 },
         },
+        boardProgress: {
+          'classic-square': [{ pieceId: 'square', x: 1, y: 1, rotationDeg: 0, flipped: false }],
+          'deleted-puzzle-id': [],
+        },
         customThemes: [
           { id: 'studio-classic', name: 'Bad BuiltIn Override', colors: {} },
           { id: 'custom-ok', name: 'My Acrylic Set', colors: { square: '#ff00aa' } },
@@ -94,6 +103,7 @@ describe('local user data repository', () => {
     );
 
     expect(Object.keys(partial.completions)).toEqual(['classic-square']);
+    expect(partial.boardProgress).toEqual({});
     expect(partial.customThemes).toHaveLength(1);
     expect(partial.customThemes[0]!.id).toBe('custom-ok');
     expect(partial.customThemes[0]!.colors.square).toBe('#FF00AA');

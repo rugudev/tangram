@@ -162,4 +162,37 @@ describe('gameReducer', () => {
     expect(persisted.preferences.solveMode).toBe('physical');
     expect(persisted.preferences.stlParameters.baseSquareSizeMm).toBe(135);
   });
+
+  it('persists in-progress piece positions across reloads and puzzle switches, clearing on reset or solve', () => {
+    let state = createInitialGameState(undefined, 'sailing-boat');
+
+    // Move and rotate a piece
+    state = gameReducer(state, {
+      type: 'UPDATE_PIECE',
+      pieceId: 'square',
+      x: 1.25,
+      y: -0.75,
+      rotationDeg: 90,
+      applySnap: false,
+    });
+    expect(state.boardProgress['sailing-boat']).toHaveLength(7);
+
+    // Simulate closing and reopening the app from persisted data
+    const saved = extractPersistedUserData(state);
+    const reloaded = createInitialGameState(saved);
+    expect(reloaded.puzzleId).toBe('sailing-boat');
+    const restoredSquare = reloaded.placements.find((p) => p.pieceId === 'square')!;
+    expect(restoredSquare.x).toBeCloseTo(1.25, 5);
+    expect(restoredSquare.y).toBeCloseTo(-0.75, 5);
+    expect(restoredSquare.rotationDeg).toBe(90);
+
+    // Switching to another puzzle and back preserves the saved positions
+    let switched = gameReducer(reloaded, { type: 'SELECT_PUZZLE', puzzleId: 'classic-square' });
+    switched = gameReducer(switched, { type: 'SELECT_PUZZLE', puzzleId: 'sailing-boat' });
+    expect(switched.placements.find((p) => p.pieceId === 'square')!.x).toBeCloseTo(1.25, 5);
+
+    // Resetting the board clears saved progress for that puzzle
+    const reset = gameReducer(switched, { type: 'RESET_BOARD' });
+    expect(reset.boardProgress['sailing-boat']).toBeUndefined();
+  });
 });

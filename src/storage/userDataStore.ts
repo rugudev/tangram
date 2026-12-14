@@ -3,9 +3,13 @@ import {
   DEFAULT_STL_PARAMETERS,
   DEFAULT_THEME,
   getPuzzleById,
+  normalizeAngleDeg,
+  PIECE_IDS,
   PUZZLE_CATALOG,
   sanitizeCustomTheme,
   type CompletionMap,
+  type PieceId,
+  type PiecePlacement,
   type PuzzleCompletionRecord,
   type SolveMode,
   type StlExportStyle,
@@ -27,9 +31,12 @@ export interface UserPreferences {
   readonly stlParameters: StlParameters;
 }
 
+export type BoardProgressMap = Readonly<Record<string, readonly PiecePlacement[]>>;
+
 export interface PersistedUserData {
   readonly version: 1;
   readonly completions: CompletionMap;
+  readonly boardProgress: BoardProgressMap;
   readonly activeThemeId: string;
   readonly customThemes: readonly TangramTheme[];
   readonly preferences: UserPreferences;
@@ -47,6 +54,7 @@ export function createDefaultUserData(): PersistedUserData {
   return {
     version: 1,
     completions: {},
+    boardProgress: {},
     activeThemeId: DEFAULT_THEME.id,
     customThemes: [],
     preferences: {
@@ -57,6 +65,61 @@ export function createDefaultUserData(): PersistedUserData {
       stlParameters: DEFAULT_STL_PARAMETERS,
     },
   };
+}
+
+const VALID_PIECE_ID_SET: ReadonlySet<string> = new Set(PIECE_IDS);
+
+function sanitizeBoardProgress(raw: unknown): BoardProgressMap {
+  if (!raw || typeof raw !== 'object') return {};
+
+  const result: Record<string, readonly PiecePlacement[]> = {};
+  for (const [puzzleId, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!getPuzzleById(puzzleId) || !Array.isArray(value) || value.length !== PIECE_IDS.length) {
+      continue;
+    }
+
+    const seen = new Set<PieceId>();
+    const placements: PiecePlacement[] = [];
+    let valid = true;
+
+    for (const item of value) {
+      if (!item || typeof item !== 'object') {
+        valid = false;
+        break;
+      }
+      const p = item as Record<string, unknown>;
+      if (
+        typeof p.pieceId !== 'string' ||
+        !VALID_PIECE_ID_SET.has(p.pieceId) ||
+        seen.has(p.pieceId as PieceId) ||
+        typeof p.x !== 'number' ||
+        !Number.isFinite(p.x) ||
+        typeof p.y !== 'number' ||
+        !Number.isFinite(p.y) ||
+        typeof p.rotationDeg !== 'number' ||
+        !Number.isFinite(p.rotationDeg) ||
+        typeof p.flipped !== 'boolean'
+      ) {
+        valid = false;
+        break;
+      }
+      const pieceId = p.pieceId as PieceId;
+      seen.add(pieceId);
+      placements.push({
+        pieceId,
+        x: Math.max(-30, Math.min(30, p.x)),
+        y: Math.max(-30, Math.min(30, p.y)),
+        rotationDeg: normalizeAngleDeg(p.rotationDeg),
+        flipped: p.flipped,
+      });
+    }
+
+    if (valid && seen.size === PIECE_IDS.length) {
+      result[puzzleId] = placements;
+    }
+  }
+
+  return result;
 }
 
 function sanitizeCompletions(raw: unknown): CompletionMap {
@@ -180,6 +243,7 @@ export function parsePersistedUserData(rawJson: string | null): PersistedUserDat
     return {
       version: 1,
       completions: sanitizeCompletions(parsed.completions),
+      boardProgress: sanitizeBoardProgress(parsed.boardProgress),
       activeThemeId,
       customThemes,
       preferences: sanitizePreferences(parsed.preferences),

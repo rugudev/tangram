@@ -66,11 +66,19 @@ export function App() {
     return () => mq.removeEventListener('change', handleChange);
   }, []);
 
-  // Persist completions, custom themes, active theme, mode, and STL preferences locally.
+  const persistedDataRef = useRef(extractPersistedUserData(state));
+  persistedDataRef.current = extractPersistedUserData(state);
+
+  // Persist completions, in-progress piece positions, custom themes, active theme, mode, and STL preferences locally.
+  // Debounced slightly during 60fps dragging, with an immediate flush when backgrounding/closing the app.
   useEffect(() => {
-    userDataRepository.save(extractPersistedUserData(state));
+    const timer = window.setTimeout(() => {
+      userDataRepository.save(persistedDataRef.current);
+    }, 180);
+    return () => window.clearTimeout(timer);
   }, [
     state.completions,
+    state.boardProgress,
     state.activeThemeId,
     state.customThemes,
     state.snapEnabled,
@@ -79,6 +87,22 @@ export function App() {
     state.solveMode,
     state.stlParameters,
   ]);
+
+  useEffect(() => {
+    const flushSave = () => {
+      userDataRepository.save(persistedDataRef.current);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushSave();
+    };
+    window.addEventListener('pagehide', flushSave);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushSave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      flushSave();
+    };
+  }, []);
 
   const activePuzzle = useMemo(
     () => getPuzzleById(state.puzzleId) ?? PUZZLE_CATALOG[0]!,

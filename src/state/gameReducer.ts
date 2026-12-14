@@ -27,7 +27,11 @@ import {
   type ValidationResult,
   type Vec2,
 } from '../core';
-import { createDefaultUserData, type PersistedUserData } from '../storage/userDataStore';
+import {
+  createDefaultUserData,
+  type BoardProgressMap,
+  type PersistedUserData,
+} from '../storage/userDataStore';
 
 export interface GameState {
   readonly puzzleId: string;
@@ -44,6 +48,7 @@ export interface GameState {
   readonly physicalRevealedCount: number;
   readonly stlParameters: StlParameters;
   readonly completions: CompletionMap;
+  readonly boardProgress: BoardProgressMap;
   readonly activeThemeId: string;
   readonly customThemes: readonly TangramTheme[];
 }
@@ -171,6 +176,31 @@ function reconcileActiveHint(
   };
 }
 
+function withoutPuzzleProgress(
+  boardProgress: BoardProgressMap,
+  puzzleId: string,
+): BoardProgressMap {
+  if (!(puzzleId in boardProgress)) return boardProgress;
+  const next = { ...boardProgress };
+  delete next[puzzleId];
+  return next;
+}
+
+function withPuzzleProgress(
+  boardProgress: BoardProgressMap,
+  puzzleId: string,
+  placements: readonly PiecePlacement[],
+  isSolved: boolean,
+): BoardProgressMap {
+  if (isSolved) {
+    return withoutPuzzleProgress(boardProgress, puzzleId);
+  }
+  return {
+    ...boardProgress,
+    [puzzleId]: placements,
+  };
+}
+
 export function createInitialGameState(
   persisted?: PersistedUserData,
   overridePuzzleId?: string,
@@ -178,7 +208,10 @@ export function createInitialGameState(
 ): GameState {
   const data = persisted ?? createDefaultUserData();
   const puzzle = getActivePuzzle(overridePuzzleId ?? data.preferences.lastPuzzleId);
-  const placements = createInitialBoardPlacements(puzzle, boardLayout);
+  const savedPlacements = data.boardProgress[puzzle.id];
+  const placements = savedPlacements
+    ? [...savedPlacements]
+    : createInitialBoardPlacements(puzzle, boardLayout);
   const validation = validateSolution(placements, puzzle.referencePolygons);
   const activeTheme = resolveActiveTheme(data.activeThemeId, data.customThemes);
 
@@ -197,6 +230,7 @@ export function createInitialGameState(
     physicalRevealedCount: 0,
     stlParameters: data.preferences.stlParameters,
     completions: data.completions,
+    boardProgress: data.boardProgress,
     activeThemeId: activeTheme.id,
     customThemes: data.customThemes,
   };
@@ -206,6 +240,7 @@ export function extractPersistedUserData(state: GameState): PersistedUserData {
   return {
     version: 1,
     completions: state.completions,
+    boardProgress: state.boardProgress,
     activeThemeId: state.activeThemeId,
     customThemes: state.customThemes,
     preferences: {
@@ -224,7 +259,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'SELECT_PUZZLE': {
       const nextPuzzle = getActivePuzzle(action.puzzleId);
-      const placements = createInitialBoardPlacements(nextPuzzle, state.boardLayout);
+      const savedPlacements = state.boardProgress[nextPuzzle.id];
+      const placements = savedPlacements
+        ? [...savedPlacements]
+        : createInitialBoardPlacements(nextPuzzle, state.boardLayout);
       const validation = validateSolution(placements, nextPuzzle.referencePolygons);
       return {
         ...state,
@@ -242,7 +280,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'SET_BOARD_LAYOUT': {
       if (action.layout === state.boardLayout) return state;
-      if (!action.restage) {
+      if (!action.restage || state.boardProgress[puzzle.id]) {
         return { ...state, boardLayout: action.layout };
       }
       const placements = createInitialBoardPlacements(puzzle, action.layout);
@@ -307,6 +345,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         validation,
         activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
+        boardProgress: withPuzzleProgress(
+          state.boardProgress,
+          puzzle.id,
+          nextPlacements,
+          validation.isSolved,
+        ),
       };
     }
 
@@ -348,6 +392,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         validation,
         activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
+        boardProgress: withPuzzleProgress(
+          state.boardProgress,
+          puzzle.id,
+          nextPlacements,
+          validation.isSolved,
+        ),
       };
     }
 
@@ -388,6 +438,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         validation,
         activeHint: reconcileActiveHint(state.activeHint, nextPlacements, validation.isSolved),
         completions,
+        boardProgress: withPuzzleProgress(
+          state.boardProgress,
+          puzzle.id,
+          nextPlacements,
+          validation.isSolved,
+        ),
       };
     }
 
@@ -403,6 +459,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         activeHint: null,
         hintsUsedCount: 0,
         physicalRevealedCount: 0,
+        boardProgress: withoutPuzzleProgress(state.boardProgress, puzzle.id),
       };
     }
 
