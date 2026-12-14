@@ -2,7 +2,7 @@
 
 A browser-based Tangram puzzle platform designed to bridge digital and physical Tangram experiences.
 
-**Play live:** [https://rugudev.github.io/tangram/](https://rugudev.github.io/tangram/)
+**Play live:** [https://rugudev.github.io/tangram/](https://rugudev.github.io/tangram/) *(installable offline PWA for iOS, Android, and desktop)*
 
 ## Vision
 
