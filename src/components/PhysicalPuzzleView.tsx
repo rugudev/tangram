@@ -96,14 +96,6 @@ export function PhysicalPuzzleView({
           <div className="physical-top-actions">
             <button
               type="button"
-              className="btn btn-photo"
-              onClick={onOpenPhotoVerify}
-              title="Take or upload a photo of your physical puzzle to verify it automatically"
-            >
-              📷 Verify Photo
-            </button>
-            <button
-              type="button"
               className="btn btn-stl"
               onClick={onOpenStlExport}
               title="Generate a parametric 3D-printable STL tray, stencil, or piece set"
@@ -207,8 +199,9 @@ export function PhysicalPuzzleView({
 
       <p className="shortcuts-hint">
         Arrange your real Tangram pieces on your desk to match the silhouette. Use{' '}
-        <strong>Reveal Piece Hint</strong> to show pieces in your set&apos;s colors one at a time,
-        or export a custom 3D-printable tray via <strong>Export 3D STL</strong>.
+        <strong>✦ Hint</strong> to reveal pieces in your set&apos;s colors one at a time,{' '}
+        <strong>Verify with Photo</strong> to check your arrangement, or{' '}
+        <strong>⬡ 3D Print</strong> for a custom printable tray.
       </p>
     </section>
   );

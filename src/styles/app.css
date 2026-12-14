@@ -651,36 +651,7 @@ body,
   stroke-width: 0.11;
 }
 
-/* Progressive hint board overlays */
-@keyframes hintPulse {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.hint-region-fill {
-  opacity: 0.24;
-  animation: hintPulse 2s ease-in-out infinite;
-}
-
-.hint-region-ring {
-  fill: none;
-  stroke: #f5b841;
-  stroke-width: 0.065;
-  stroke-dasharray: 0.18 0.14;
-  animation: hintPulse 2s ease-in-out infinite;
-}
-
-.hint-region-center {
-  fill: #f5b841;
-  stroke: #ffffff;
-  stroke-width: 0.035;
-}
-
+/* Single-piece hint outline overlay */
 .hint-ghost-polygon {
   fill-opacity: 0.32;
   stroke: #f5b841;

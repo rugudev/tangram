@@ -98,45 +98,41 @@ describe('gameReducer', () => {
     expect(state.activeThemeId).toBe(DEFAULT_THEME.id);
   });
 
-  it('progresses hints from Level 1 -> Level 2 -> optional placement and clears when satisfied', () => {
+  it('shows one piece outline immediately on hint request, toggles off on repeat, and clears when placed', () => {
     let state = createInitialGameState(undefined, 'sailing-boat');
     expect(state.activeHint).toBeNull();
     expect(state.hintsUsedCount).toBe(0);
 
-    // First request -> Level 1 region hint
+    // First request -> directly shows exact outline for one piece
     state = gameReducer(state, { type: 'REQUEST_HINT' });
-    expect(state.activeHint?.level).toBe(1);
+    expect(state.activeHint?.level).toBe(2);
     expect(state.hintsUsedCount).toBe(1);
     const hintedId = state.activeHint!.pieceId;
     expect(state.selectedPieceId).toBe(hintedId);
 
-    // Second request -> escalates same piece to Level 2 ghost outline
+    // Requesting again toggles the hint off cleanly
     state = gameReducer(state, { type: 'REQUEST_HINT' });
-    expect(state.activeHint?.level).toBe(2);
-    expect(state.activeHint?.pieceId).toBe(hintedId);
-    expect(state.hintsUsedCount).toBe(2);
-
-    // Explicit Level 3 placement places the piece and clears the hint
-    state = gameReducer(state, { type: 'APPLY_HINT_PLACEMENT' });
     expect(state.activeHint).toBeNull();
-    expect(state.hintsUsedCount).toBe(3);
+    expect(state.hintsUsedCount).toBe(1);
 
-    // Next hint request automatically guides a DIFFERENT unplaced piece at Level 1
+    // Request again, then move the hinted piece manually to its target -> clears automatically
     state = gameReducer(state, { type: 'REQUEST_HINT' });
-    expect(state.activeHint?.level).toBe(1);
-    expect(state.activeHint?.pieceId).not.toBe(hintedId);
-
-    // Moving the hinted piece manually to its target clears the hint automatically
-    const nextTarget = state.activeHint!.targetPlacement;
+    expect(state.activeHint?.pieceId).toBe(hintedId);
+    const target = state.activeHint!.targetPlacement;
     state = gameReducer(state, {
       type: 'UPDATE_PIECE',
-      pieceId: nextTarget.pieceId,
-      x: nextTarget.x,
-      y: nextTarget.y,
-      rotationDeg: nextTarget.rotationDeg,
+      pieceId: target.pieceId,
+      x: target.x,
+      y: target.y,
+      rotationDeg: target.rotationDeg,
       applySnap: false,
     });
     expect(state.activeHint).toBeNull();
+
+    // Next hint request automatically guides a DIFFERENT unplaced piece
+    state = gameReducer(state, { type: 'REQUEST_HINT' });
+    expect(state.activeHint).not.toBeNull();
+    expect(state.activeHint?.pieceId).not.toBe(hintedId);
   });
 
   it('supports Physical mode completions, progressive physical hints, and clamped STL parameters', () => {

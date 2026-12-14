@@ -63,7 +63,8 @@ export function PhotoVerifyModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [draggingCorner, setDraggingCorner] = useState<number | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -223,7 +224,7 @@ export function PhotoVerifyModal({
   const handleStartLiveCamera = async () => {
     setCameraError(null);
     if (!supportsLiveCamera) {
-      setCameraError('Live camera is unavailable here. Use "Take / Choose Photo" instead.');
+      setCameraError('Live camera is unavailable here. Use "Take Photo" or "Upload Photo" instead.');
       return;
     }
 
@@ -247,7 +248,7 @@ export function PhotoVerifyModal({
       });
     } catch {
       setCameraError(
-        'Camera permission was denied or requires HTTPS. You can still use "Take / Choose Photo".',
+        'Camera permission was denied or requires HTTPS. You can still use "Take Photo" or "Upload Photo".',
       );
     }
   };
@@ -322,10 +323,21 @@ export function PhotoVerifyModal({
 
         <div className="photo-modal-body">
           <input
-            ref={fileInputRef}
+            ref={cameraInputRef}
             type="file"
             accept="image/*"
             capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleLoadImageFile(file);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -375,9 +387,16 @@ export function PhotoVerifyModal({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => cameraInputRef.current?.click()}
                 >
-                  📷 Take / Choose Photo
+                  📷 Take Photo
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  🖼 Upload Photo
                 </button>
                 {supportsLiveCamera && (
                   <button
@@ -385,7 +404,7 @@ export function PhotoVerifyModal({
                     className="btn btn-secondary"
                     onClick={handleStartLiveCamera}
                   >
-                    Live Camera Viewfinder
+                    Live Viewfinder
                   </button>
                 )}
               </div>
@@ -594,9 +613,16 @@ export function PhotoVerifyModal({
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => cameraInputRef.current?.click()}
                     >
-                      📷 New Photo
+                      📷 Take Photo
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => galleryInputRef.current?.click()}
+                    >
+                      🖼 Upload
                     </button>
                     {supportsLiveCamera && (
                       <button

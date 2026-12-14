@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   DIFFICULTY_LABELS,
   getPuzzleById,
@@ -44,6 +44,9 @@ export function App() {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isMobilePuzzleDrawerOpen, setIsMobilePuzzleDrawerOpen] = useState(false);
 
+  const coverageRatioRef = useRef(state.validation.coverageRatio);
+  coverageRatioRef.current = state.validation.coverageRatio;
+
   // Track viewport size so phones automatically use portrait piece staging & bottom-sheet puzzle drawer
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 900px)');
@@ -55,12 +58,12 @@ export function App() {
       dispatch({
         type: 'SET_BOARD_LAYOUT',
         layout: mobile ? 'portrait' : 'landscape',
-        restage: state.validation.coverageRatio < 0.08,
+        restage: coverageRatioRef.current < 0.08,
       });
     };
     mq.addEventListener('change', handleChange);
     return () => mq.removeEventListener('change', handleChange);
-  }, [state.validation.coverageRatio]);
+  }, []);
 
   // Persist completions, custom themes, active theme, mode, and STL preferences locally.
   useEffect(() => {
@@ -403,35 +406,18 @@ export function App() {
                     aria-hidden="true"
                   />
                   <div className="hint-banner-copy">
-                    <strong>
-                      Hint {state.activeHint.level}/2 · {state.activeHint.pieceLabel}
-                    </strong>
+                    <strong>Hint · {state.activeHint.pieceLabel}</strong>
                     <span>
-                      {state.activeHint.level === 1
-                        ? 'Try moving this piece into the highlighted region.'
-                        : 'Align this piece with the dashed outline.'}
-                      {state.activeHint.needsFlip ? ' Flip needed (F).' : ''}
+                      Align this piece with the dashed outline.
+                      {state.activeHint.needsFlip
+                        ? isMobileViewport
+                          ? ' Flip needed (double-tap).'
+                          : ' Flip needed (F).'
+                        : ''}
                     </span>
                   </div>
                 </div>
                 <div className="hint-banner-actions">
-                  {state.activeHint.level === 1 ? (
-                    <button
-                      type="button"
-                      className="btn btn-hint"
-                      onClick={() => dispatch({ type: 'REQUEST_HINT' })}
-                    >
-                      Show Exact Outline
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-hint"
-                      onClick={() => dispatch({ type: 'APPLY_HINT_PLACEMENT' })}
-                    >
-                      Place Piece
-                    </button>
-                  )}
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -490,9 +476,9 @@ export function App() {
           />
 
           <p className="shortcuts-hint">
-            Tip: Drag pieces to move · Double-click or use the ring handle to rotate · Keys:{' '}
-            <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>F</kbd> flip, <kbd>H</kbd> hint, <kbd>R</kbd>{' '}
-            reset
+            Tip: Drag to move · Tap for rotate ring · Double-click to rotate (or flip Parallelogram)
+            · Keys: <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>F</kbd> flip, <kbd>H</kbd> hint,{' '}
+            <kbd>R</kbd> reset
           </p>
         </section>
         )}

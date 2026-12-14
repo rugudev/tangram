@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getPieceDefinition,
   getPieceWorldPolygon,
@@ -81,6 +81,7 @@ export function TangramBoard({
 }: TangramBoardProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragMode | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
   const lastTapRef = useRef<{ readonly pieceId: PieceId; readonly timeMs: number } | null>(null);
   const activeTouchesRef = useRef<Map<number, Vec2>>(new Map());
   const pinchStartRef = useRef<{
@@ -91,6 +92,37 @@ export function TangramBoard({
     readonly centerY: number;
   } | null>(null);
   const [draggingPieceId, setDraggingPieceId] = useState<PieceId | null>(null);
+
+  const clearSnapTimer = useCallback(() => {
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearSnapTimer, [clearSnapTimer]);
+
+  // Attach a non-passive native wheel listener so scrolling over the selected piece rotates it
+  // cleanly without browser passive-event console warnings or accidental page scroll.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const handleNativeWheel = (event: WheelEvent) => {
+      if (!selectedPieceId) return;
+      const targetEl = event.target as Element | null;
+      const pieceGroup = targetEl?.closest('[data-piece-id]');
+      if (pieceGroup?.getAttribute('data-piece-id') !== selectedPieceId) return;
+
+      event.preventDefault();
+      const step = event.shiftKey ? 15 : rotationStepDeg;
+      const direction = event.deltaY > 0 ? 1 : -1;
+      onRotatePiece(selectedPieceId, direction * step);
+    };
+
+    svg.addEventListener('wheel', handleNativeWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', handleNativeWheel);
+  }, [selectedPieceId, rotationStepDeg, onRotatePiece]);
 
   // Compute responsive viewBox: landscape puts pieces left/right; portrait puts pieces below silhouette
   // so every piece is ~65% larger and far easier to grab on phones.
@@ -138,15 +170,43 @@ export function TangramBoard({
     return set;
   }, [validation.overlappingPairs]);
 
+  const tryStartPinchRotation = (fallbackPieceId?: PieceId): boolean => {
+    if (activeTouchesRef.current.size !== 2) return false;
+    const targetPieceId = selectedPieceId ?? fallbackPieceId ?? null;
+    if (!targetPieceId) return false;
+
+    const selected = placements.find((p) => p.pieceId === targetPieceId);
+    if (!selected) return false;
+
+    const pts = [...activeTouchesRef.current.values()];
+    const a = pts[0]!;
+    const b = pts[1]!;
+    const angleDeg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    dragRef.current = null;
+    setDraggingPieceId(selected.pieceId);
+    pinchStartRef.current = {
+      pieceId: selected.pieceId,
+      startTouchAngleDeg: angleDeg,
+      startPieceAngleDeg: selected.rotationDeg,
+      centerX: selected.x,
+      centerY: selected.y,
+    };
+    return true;
+  };
+
   const handlePiecePointerDown = (
     event: React.PointerEvent<SVGGElement>,
     placement: PiecePlacement,
   ) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     event.stopPropagation();
+    clearSnapTimer();
 
     if (event.pointerType === 'touch') {
       activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (tryStartPinchRotation(placement.pieceId)) {
+        return;
+      }
     }
 
     const point = clientToSvg(event.clientX, event.clientY);
@@ -174,9 +234,13 @@ export function TangramBoard({
   ) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     event.stopPropagation();
+    clearSnapTimer();
 
     if (event.pointerType === 'touch') {
       activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (tryStartPinchRotation(placement.pieceId)) {
+        return;
+      }
     }
 
     const point = clientToSvg(event.clientX, event.clientY);
@@ -204,23 +268,8 @@ export function TangramBoard({
       activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
       // Start two-finger twist-to-rotate whenever a second finger touches the board with a piece selected
-      if (activeTouchesRef.current.size === 2 && selectedPieceId) {
-        const selected = placements.find((p) => p.pieceId === selectedPieceId);
-        if (selected) {
-          const pts = [...activeTouchesRef.current.values()];
-          const a = pts[0]!;
-          const b = pts[1]!;
-          const angleDeg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-          dragRef.current = null;
-          pinchStartRef.current = {
-            pieceId: selected.pieceId,
-            startTouchAngleDeg: angleDeg,
-            startPieceAngleDeg: selected.rotationDeg,
-            centerX: selected.x,
-            centerY: selected.y,
-          };
-          return;
-        }
+      if (tryStartPinchRotation()) {
+        return;
       }
     }
 
@@ -291,8 +340,9 @@ export function TangramBoard({
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.pointerType === 'touch') {
       activeTouchesRef.current.delete(event.pointerId);
-      if (activeTouchesRef.current.size < 2) {
+      if (activeTouchesRef.current.size < 2 && pinchStartRef.current) {
         pinchStartRef.current = null;
+        setDraggingPieceId(null);
       }
     }
 
@@ -322,18 +372,11 @@ export function TangramBoard({
       lastTapRef.current = null;
     }
 
-    window.setTimeout(onClearSnapIndicator, 350);
-  };
-
-  const handlePieceWheel = (
-    event: React.WheelEvent<SVGGElement>,
-    pieceId: PieceId,
-  ) => {
-    if (pieceId !== selectedPieceId) return;
-    event.preventDefault();
-    const step = event.shiftKey ? 15 : rotationStepDeg;
-    const direction = event.deltaY > 0 ? 1 : -1;
-    onRotatePiece(pieceId, direction * step);
+    clearSnapTimer();
+    snapTimerRef.current = window.setTimeout(() => {
+      snapTimerRef.current = null;
+      onClearSnapIndicator();
+    }, 350);
   };
 
   const selectedPlacement = useMemo(
@@ -405,38 +448,14 @@ export function TangramBoard({
           />
         </g>
 
-        {/* Progressive Hint Overlay (Level 1: region beacon, Level 2: exact ghost outline) */}
+        {/* Single-Piece Hint Outline Overlay */}
         {activeHint && !validation.isSolved && (
           <g className="hint-layer" pointerEvents="none">
-            {activeHint.level === 1 ? (
-              <g className="hint-region-beacon">
-                <circle
-                  cx={activeHint.regionCenter.x}
-                  cy={activeHint.regionCenter.y}
-                  r={activeHint.regionRadius}
-                  fill={pieceColors[activeHint.pieceId]}
-                  className="hint-region-fill"
-                />
-                <circle
-                  cx={activeHint.regionCenter.x}
-                  cy={activeHint.regionCenter.y}
-                  r={activeHint.regionRadius}
-                  className="hint-region-ring"
-                />
-                <circle
-                  cx={activeHint.regionCenter.x}
-                  cy={activeHint.regionCenter.y}
-                  r="0.11"
-                  className="hint-region-center"
-                />
-              </g>
-            ) : (
-              <polygon
-                points={polygonToSvgPoints(activeHint.targetPolygon)}
-                fill={pieceColors[activeHint.pieceId]}
-                className="hint-ghost-polygon"
-              />
-            )}
+            <polygon
+              points={polygonToSvgPoints(activeHint.targetPolygon)}
+              fill={pieceColors[activeHint.pieceId]}
+              className="hint-ghost-polygon"
+            />
           </g>
         )}
 
@@ -453,6 +472,7 @@ export function TangramBoard({
             return (
               <g
                 key={placement.pieceId}
+                data-piece-id={placement.pieceId}
                 className={[
                   'tangram-piece',
                   isSelected ? 'selected' : '',
@@ -464,7 +484,6 @@ export function TangramBoard({
                   .join(' ')}
                 filter={isDragging ? 'url(#piece-shadow-lifted)' : 'url(#piece-shadow)'}
                 onPointerDown={(e) => handlePiecePointerDown(e, placement)}
-                onWheel={(e) => handlePieceWheel(e, placement.pieceId)}
                 role="button"
                 tabIndex={0}
                 aria-label={`${def.label}, angle ${Math.round(placement.rotationDeg)} degrees${placement.flipped ? ', flipped' : ''}`}

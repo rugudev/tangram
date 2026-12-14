@@ -93,13 +93,9 @@ export function ControlBar({
           className={`btn btn-hint ${activeHint ? 'active' : ''}`}
           disabled={isSolved}
           onClick={onRequestHint}
-          title="Request a progressive hint for one piece (H)"
+          title="Show or hide an outline hint for one piece (H)"
         >
-          {activeHint?.level === 1
-            ? '✦ Show Outline'
-            : activeHint?.level === 2
-              ? '✦ Hint Active'
-              : '✦ Hint'}
+          {activeHint ? '✦ Hide Hint' : '✦ Hint'}
         </button>
 
         <button

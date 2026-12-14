@@ -64,10 +64,7 @@ export type GameAction =
   | { readonly type: 'ROTATE_PIECE'; readonly pieceId: PieceId; readonly deltaDeg: number }
   | { readonly type: 'FLIP_SELECTED' }
   | { readonly type: 'FLIP_PIECE'; readonly pieceId: PieceId }
-  | { readonly type: 'CYCLE_SELECTION' }
   | { readonly type: 'RESET_BOARD' }
-  | { readonly type: 'TOGGLE_SNAP' }
-  | { readonly type: 'SET_ROTATION_STEP'; readonly stepDeg: 15 | 45 }
   | { readonly type: 'CLEAR_SNAP_INDICATOR' }
   | { readonly type: 'SELECT_THEME'; readonly themeId: string }
   | { readonly type: 'CREATE_CUSTOM_THEME'; readonly name: string; readonly baseThemeId?: string }
@@ -77,7 +74,6 @@ export type GameAction =
   | { readonly type: 'DELETE_CUSTOM_THEME'; readonly themeId: string }
   | { readonly type: 'RESET_PROGRESS' }
   | { readonly type: 'REQUEST_HINT' }
-  | { readonly type: 'APPLY_HINT_PLACEMENT' }
   | { readonly type: 'DISMISS_HINT' }
   | { readonly type: 'SET_SOLVE_MODE'; readonly mode: SolveMode }
   | { readonly type: 'MARK_PHYSICAL_SOLVED' }
@@ -395,18 +391,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
-    case 'CYCLE_SELECTION': {
-      if (state.placements.length === 0) return state;
-      const sortedIds = [...state.placements.map((p) => p.pieceId)].sort();
-      const idx = state.selectedPieceId ? sortedIds.indexOf(state.selectedPieceId) : -1;
-      const nextId = sortedIds[(idx + 1) % sortedIds.length]!;
-      return {
-        ...state,
-        selectedPieceId: nextId,
-        placements: bringToFront(state.placements, nextId),
-      };
-    }
-
     case 'RESET_BOARD': {
       const placements = createInitialBoardPlacements(puzzle, state.boardLayout);
       const validation = validateSolution(placements, puzzle.referencePolygons);
@@ -421,19 +405,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         physicalRevealedCount: 0,
       };
     }
-
-    case 'TOGGLE_SNAP':
-      return {
-        ...state,
-        snapEnabled: !state.snapEnabled,
-        lastSnapPoint: null,
-      };
-
-    case 'SET_ROTATION_STEP':
-      return {
-        ...state,
-        rotationStepDeg: action.stepDeg,
-      };
 
     case 'CLEAR_SNAP_INDICATOR':
       return state.lastSnapPoint ? { ...state, lastSnapPoint: null } : state;
@@ -509,52 +480,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'REQUEST_HINT': {
       if (state.validation.isSolved) return state;
 
-      // If no hint is active, issue Level 1 (region nudge). If Level 1 is active, escalate to Level 2 (outline).
-      const nextLevel = state.activeHint ? 2 : 1;
-      const lockedPieceId = state.activeHint?.pieceId ?? null;
+      // Toggle off if an outline hint is already active
+      if (state.activeHint) {
+        return { ...state, activeHint: null };
+      }
+
       const hint = computeNextHint(state.placements, puzzle, {
-        level: nextLevel,
-        lockedPieceId,
+        level: 2,
         selectedPieceId: state.selectedPieceId,
       });
       if (!hint) return state;
-
-      const isAlreadyAtSameLevel =
-        state.activeHint !== null &&
-        state.activeHint.pieceId === hint.pieceId &&
-        state.activeHint.level === hint.level;
 
       return {
         ...state,
         activeHint: hint,
         selectedPieceId: hint.pieceId,
         placements: bringToFront(state.placements, hint.pieceId),
-        hintsUsedCount: isAlreadyAtSameLevel ? state.hintsUsedCount : state.hintsUsedCount + 1,
-      };
-    }
-
-    case 'APPLY_HINT_PLACEMENT': {
-      if (!state.activeHint || state.validation.isSolved) return state;
-
-      const target = state.activeHint.targetPlacement;
-      const others = state.placements.filter((p) => p.pieceId !== target.pieceId);
-      const nextPlacements = [...others, target];
-      const { validation, completions } = evaluateBoard(
-        puzzle,
-        nextPlacements,
-        state.validation.isSolved,
-        state.completions,
-      );
-
-      return {
-        ...state,
-        selectedPieceId: target.pieceId,
-        placements: nextPlacements,
-        lastSnapPoint: { x: target.x, y: target.y },
-        validation,
-        activeHint: null,
         hintsUsedCount: state.hintsUsedCount + 1,
-        completions,
       };
     }
 
