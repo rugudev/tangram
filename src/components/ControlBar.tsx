@@ -12,7 +12,6 @@ interface ControlBarProps {
   readonly isSolved: boolean;
   readonly onRotate: (deltaDeg: number) => void;
   readonly onFlip: () => void;
-  readonly onDeselect: () => void;
   readonly onRequestHint: () => void;
   readonly onReset: () => void;
 }
@@ -24,7 +23,6 @@ export function ControlBar({
   isSolved,
   onRotate,
   onFlip,
-  onDeselect,
   onRequestHint,
   onReset,
 }: ControlBarProps) {
@@ -39,27 +37,17 @@ export function ControlBar({
       {/* Selected piece info & direct manipulation actions */}
       <div className="control-group piece-controls">
         {selectedDef && selectedPlacement ? (
-          <div className="selected-piece-header">
-            <div className="selected-piece-chip">
-              <span
-                className="piece-swatch"
-                style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
-                aria-hidden="true"
-              />
-              <span className="selected-piece-name">{selectedDef.label}</span>
-              <span className="selected-piece-angle">
-                {Math.round(selectedPlacement.rotationDeg)}°
-                {selectedPlacement.flipped ? ' · Flipped' : ''}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="mini-btn mobile-deselect-btn"
-              onClick={onDeselect}
-              aria-label="Deselect piece"
-            >
-              Done
-            </button>
+          <div className="selected-piece-chip">
+            <span
+              className="piece-swatch"
+              style={{ backgroundColor: pieceColors[selectedPlacement.pieceId] }}
+              aria-hidden="true"
+            />
+            <span className="selected-piece-name">{selectedDef.label}</span>
+            <span className="selected-piece-angle">
+              {Math.round(selectedPlacement.rotationDeg)}°
+              {selectedPlacement.flipped ? ' · Flipped' : ''}
+            </span>
           </div>
         ) : (
           <span className="selection-hint">Drag any piece to move · Tap to rotate or flip</span>

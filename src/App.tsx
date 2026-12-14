@@ -483,7 +483,6 @@ export function App() {
             isSolved={state.validation.isSolved}
             onRotate={(deltaDeg) => dispatch({ type: 'ROTATE_SELECTED', deltaDeg })}
             onFlip={() => dispatch({ type: 'FLIP_SELECTED' })}
-            onDeselect={() => dispatch({ type: 'SELECT_PIECE', pieceId: null })}
             onRequestHint={() => dispatch({ type: 'REQUEST_HINT' })}
             onReset={() => dispatch({ type: 'RESET_BOARD' })}
           />
