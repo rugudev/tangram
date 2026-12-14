@@ -157,6 +157,7 @@ export const BEGINNER_PUZZLES: readonly PuzzleDefinition[] = [
     code: 'TG-019',
     name: 'Tall Lighthouse',
     difficulty: 'beginner',
+    difficultyRating: 2,
     description: 'A sturdy coastal beacon rising from a wide stone foundation.',
     referenceSolution: [
       // Wide foundation base: (-2*S2, 2*S2) -> (2*S2, 2*S2) -> (0, 0)
