@@ -47,6 +47,11 @@ export interface TranslationCatalog {
     readonly modePhysical: string;
     readonly languageSwitcherAria: string;
     readonly switchLanguageTo: string;
+    readonly moreMenuAria: string;
+    readonly menuThemeLabel: string;
+    readonly menuPrintLabel: string;
+    readonly menuPrintSubtitle: string;
+    readonly menuLanguageLabel: string;
     readonly themeButtonTitle: string;
     readonly printButtonLabel: string;
     readonly printButtonShort: string;

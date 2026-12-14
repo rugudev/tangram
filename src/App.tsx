@@ -6,6 +6,7 @@ import {
   resolveActiveTheme,
 } from './core';
 import { ControlBar } from './components/ControlBar';
+import { HeaderMenu } from './components/HeaderMenu';
 import { PhotoVerifyModal } from './components/PhotoVerifyModal';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
 import { PuzzleList } from './components/PuzzleList';
@@ -13,13 +14,7 @@ import { StlExportModal } from './components/StlExportModal';
 import { TangramBoard } from './components/TangramBoard';
 import { ThemePreviewIcon } from './components/ThemePreviewIcon';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
-import {
-  I18nProvider,
-  LOCALE_META,
-  SUPPORTED_LOCALES,
-  useI18n,
-  type Locale,
-} from './i18n';
+import { I18nProvider, useI18n, type Locale } from './i18n';
 import {
   createInitialGameState,
   extractPersistedUserData,
@@ -65,8 +60,9 @@ interface TangramAppShellProps {
 }
 
 function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
-  const { locale, setLocale, t, format, themeName, puzzleText } = useI18n();
+  const { t, format, themeName, puzzleText } = useI18n();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
+  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
@@ -192,6 +188,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
   // Keyboard shortcuts for smooth desktop manipulation (paused in Physical mode or when a modal is open)
   useEffect(() => {
     if (
+      isHeaderMenuOpen ||
       isThemeStudioOpen ||
       isStlModalOpen ||
       isPhotoModalOpen ||
@@ -281,6 +278,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     dispatch,
+    isHeaderMenuOpen,
     isThemeStudioOpen,
     isStlModalOpen,
     isPhotoModalOpen,
@@ -303,32 +301,11 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="header-left-group">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <ThemePreviewIcon colors={activeTheme.colors} size={26} />
-            </span>
-            <h1>{t.app.brandTitle}</h1>
-          </div>
-
-          <div className="mode-switcher" role="group" aria-label={t.app.solvingModeAria}>
-            <button
-              type="button"
-              className={`mode-btn ${state.solveMode === 'digital' ? 'active' : ''}`}
-              aria-pressed={state.solveMode === 'digital'}
-              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'digital' })}
-            >
-              {t.app.modeDigital}
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${state.solveMode === 'physical' ? 'active' : ''}`}
-              aria-pressed={state.solveMode === 'physical'}
-              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'physical' })}
-            >
-              {t.app.modePhysical}
-            </button>
-          </div>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <ThemePreviewIcon colors={activeTheme.colors} size={24} />
+          </span>
+          <h1>{t.app.brandTitle}</h1>
         </div>
 
         <div className="header-center-info">
@@ -377,44 +354,33 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
         </div>
 
         <div className="header-actions">
-          <div className="lang-switcher" role="group" aria-label={t.app.languageSwitcherAria}>
-            {SUPPORTED_LOCALES.map((code) => {
-              const meta = LOCALE_META[code];
-              const isActive = locale === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  className={`lang-btn ${isActive ? 'active' : ''}`}
-                  aria-pressed={isActive}
-                  title={format(t.app.switchLanguageTo, { language: meta.nativeName })}
-                  onClick={() => setLocale(code)}
-                >
-                  {meta.shortLabel}
-                </button>
-              );
-            })}
+          <div className="mode-switcher" role="group" aria-label={t.app.solvingModeAria}>
+            <button
+              type="button"
+              className={`mode-btn ${state.solveMode === 'digital' ? 'active' : ''}`}
+              aria-pressed={state.solveMode === 'digital'}
+              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'digital' })}
+            >
+              {t.app.modeDigital}
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${state.solveMode === 'physical' ? 'active' : ''}`}
+              aria-pressed={state.solveMode === 'physical'}
+              onClick={() => dispatch({ type: 'SET_SOLVE_MODE', mode: 'physical' })}
+            >
+              {t.app.modePhysical}
+            </button>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-theme-pill"
-            onClick={() => setIsThemeStudioOpen(true)}
-            title={t.app.themeButtonTitle}
-          >
-            <ThemePreviewIcon colors={activeTheme.colors} size={18} />
-            <span className="hide-on-compact-mobile">{localizedThemeName}</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-stl"
-            onClick={() => setIsStlModalOpen(true)}
-            title={t.app.printButtonTitle}
-          >
-            ⬡ <span className="hide-on-compact-mobile">{t.app.printButtonLabel}</span>
-            <span className="show-on-compact-mobile">{t.app.printButtonShort}</span>
-          </button>
+          <HeaderMenu
+            isOpen={isHeaderMenuOpen}
+            onOpenChange={setIsHeaderMenuOpen}
+            activeThemeColors={activeTheme.colors}
+            activeThemeName={localizedThemeName}
+            onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
+            onOpenStlModal={() => setIsStlModalOpen(true)}
+          />
         </div>
       </header>
 
