@@ -649,16 +649,11 @@ body,
   opacity: 0.9;
 }
 
-.tangram-piece.hinted .tangram-piece-polygon {
-  stroke: #f5b841;
-  stroke-width: 0.11;
-}
-
-/* Single-piece hint outline overlay */
+/* Single-piece hint dashed border */
 .hint-ghost-polygon {
-  fill-opacity: 0.3;
+  fill: none;
   stroke: #f5b841;
-  stroke-width: 0.09;
+  stroke-width: 0.095;
   stroke-dasharray: 0.22 0.12;
   stroke-linejoin: round;
 }
@@ -2072,14 +2067,6 @@ body,
     align-items: stretch;
   }
 
-  .control-bar.no-selection .piece-controls {
-    display: none;
-  }
-
-  .control-bar.has-selection .board-options {
-    display: none;
-  }
-
   .control-group {
     width: 100%;
     gap: 8px;
@@ -2107,6 +2094,14 @@ body,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .control-bar.no-selection .piece-controls {
+    display: none;
+  }
+
+  .control-bar.has-selection .board-options {
+    display: none;
   }
 
   .control-bar .btn {

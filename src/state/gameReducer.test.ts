@@ -103,12 +103,12 @@ describe('gameReducer', () => {
     expect(state.activeHint).toBeNull();
     expect(state.hintsUsedCount).toBe(0);
 
-    // First request -> directly shows exact outline for one piece
+    // First request -> directly shows exact outline for one piece without hijacking selection
     state = gameReducer(state, { type: 'REQUEST_HINT' });
     expect(state.activeHint?.level).toBe(2);
     expect(state.hintsUsedCount).toBe(1);
     const hintedId = state.activeHint!.pieceId;
-    expect(state.selectedPieceId).toBe(hintedId);
+    expect(state.selectedPieceId).toBeNull();
 
     // Requesting again toggles the hint off cleanly
     state = gameReducer(state, { type: 'REQUEST_HINT' });

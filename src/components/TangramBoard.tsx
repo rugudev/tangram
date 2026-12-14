@@ -288,7 +288,7 @@ export function TangramBoard({
     const point = clientToSvg(event.clientX, event.clientY);
     if (!point) return;
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    svgRef.current?.setPointerCapture(event.pointerId);
     onSelectPiece(placement.pieceId);
 
     dragRef.current = {
@@ -322,7 +322,7 @@ export function TangramBoard({
     const point = clientToSvg(event.clientX, event.clientY);
     if (!point) return;
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    svgRef.current?.setPointerCapture(event.pointerId);
     setDraggingPieceId(placement.pieceId);
 
     const startPointerAngleDeg =
@@ -656,12 +656,11 @@ export function TangramBoard({
           />
         </g>
 
-        {/* Single-Piece Hint Outline Overlay */}
+        {/* Single-Piece Hint Outline Border */}
         {activeHint && !validation.isSolved && (
           <g className="hint-layer" pointerEvents="none">
             <polygon
               points={polygonToSvgPoints(activeHint.targetPolygon)}
-              fill={pieceColors[activeHint.pieceId]}
               className="hint-ghost-polygon"
             />
           </g>
@@ -675,7 +674,6 @@ export function TangramBoard({
             const isSelected = placement.pieceId === selectedPieceId;
             const isDragging = placement.pieceId === draggingPieceId;
             const isOverlapping = overlappingPieceIds.has(placement.pieceId);
-            const isHinted = activeHint?.pieceId === placement.pieceId;
 
             return (
               <g
@@ -686,7 +684,6 @@ export function TangramBoard({
                   isSelected ? 'selected' : '',
                   isDragging ? 'dragging' : '',
                   isOverlapping ? 'overlapping' : '',
-                  isHinted ? 'hinted' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}

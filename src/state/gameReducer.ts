@@ -494,8 +494,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         activeHint: hint,
-        selectedPieceId: hint.pieceId,
-        placements: bringToFront(state.placements, hint.pieceId),
         hintsUsedCount: state.hintsUsedCount + 1,
       };
     }
