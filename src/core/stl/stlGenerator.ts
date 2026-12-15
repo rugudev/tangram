@@ -1,3 +1,7 @@
+import {
+  DEFAULT_FILAMENT, perimeter, pieceSection, sanitizeFilament,
+  type FilamentSettings, type PrintSection,
+} from './filament';
 import { combinedBounds, signedArea, ensurePositiveWinding } from '../geometry/polygon';
 import type { BoundingBox, Polygon, SilhouetteContour, Vec2 } from '../geometry/types';
 import type { CompiledPuzzle } from '../puzzles/types';
@@ -11,6 +15,7 @@ import {
 export type StlExportStyle = 'tray' | 'stencil' | 'pieces';
 
 export interface StlParameters {
+  readonly filament: FilamentSettings;
   readonly outerShape: 'rectangular' | 'contour';
   readonly contourWidthMm: number;
   readonly style: StlExportStyle;
@@ -27,6 +32,7 @@ export interface StlParameters {
 }
 
 export const DEFAULT_STL_PARAMETERS: StlParameters = {
+  filament: DEFAULT_FILAMENT,
   outerShape: 'contour',
   contourWidthMm: 3,
   style: 'tray',
@@ -50,9 +56,9 @@ export interface Triangle3D {
 }
 
 export interface StlExportResult {
+  readonly sections: readonly PrintSection[];
   readonly frame?: {
     readonly volumeMm3: number;
-    readonly rectangularTrayMm3: number;
     readonly parts: number;
   };
   readonly buffer: ArrayBuffer;
@@ -69,6 +75,7 @@ export interface StlExportResult {
 
 export function clampStlParameters(params: StlParameters): StlParameters {
   return {
+    filament: sanitizeFilament(params.filament),
     outerShape: params.outerShape,
     contourWidthMm: clamp(params.contourWidthMm, 1, 10),
     style: params.style,
@@ -285,11 +292,19 @@ export function generatePuzzleStl(
   const trayPocket = opening + area(shiftedHoleIslands);
   const cutout = params.style === 'tray' ? trayPocket : opening;
 
+  // Split the model vertically into the full-height rim and the exposed floor.
+  // Only the rim has perimeter walls. The floor shares its edges with the rim.
+  const outerArea = area(footprint);
+  const rimLength = perimeter(footprint) + perimeter(shiftedOuterPockets)
+    + (params.style === 'tray' ? perimeter(shiftedHoleIslands) : 0);
+
   return {
+    sections: [
+      { area: outerArea - cutout, perimeter: rimLength, height: totalHeightMm },
+      { area: cutout, perimeter: 0, height: totalHeightMm - params.pocketDepthMm },
+    ],
     frame: {
-      volumeMm3: area(footprint) * totalHeightMm - cutout * params.pocketDepthMm,
-      rectangularTrayMm3: rectangle.width * rectangle.height *
-        (params.baseThicknessMm + params.pocketDepthMm) - trayPocket * params.pocketDepthMm,
+      volumeMm3: outerArea * totalHeightMm - cutout * params.pocketDepthMm,
       parts: footprint.length,
     },
     buffer,
@@ -354,6 +369,7 @@ function generateSevenPiecesSetStl(params: StlParameters): StlExportResult {
   const buffer = encodeBinaryStl(triangles, headerText);
 
   return {
+    sections: placedPolys.map((piece) => pieceSection(piece, params.pocketDepthMm)),
     buffer,
     triangleCount: triangles.length,
     dimensionsMm: {

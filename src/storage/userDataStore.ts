@@ -7,6 +7,7 @@ import {
   PIECE_IDS,
   PUZZLE_CATALOG,
   sanitizeCustomTheme,
+  sanitizeFilament,
   type CompletionMap,
   type PieceId,
   type PiecePlacement,
@@ -172,6 +173,7 @@ function sanitizeStlParameters(raw: unknown): StlParameters {
 
   return clampStlParameters({
     style,
+    filament: sanitizeFilament(obj.filament),
     outerShape: obj.outerShape === 'rectangular' ? 'rectangular' : 'contour',
     contourWidthMm: typeof obj.contourWidthMm === 'number'
       ? obj.contourWidthMm : DEFAULT_STL_PARAMETERS.contourWidthMm,

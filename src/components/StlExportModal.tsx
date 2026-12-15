@@ -1,3 +1,4 @@
+import { FilamentEstimate } from './FilamentEstimate';
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import {
   DEFAULT_STL_PARAMETERS,
@@ -53,7 +54,6 @@ export function StlExportModal({
   if (!isOpen || !stlResult) return null;
 
   const { frame } = stlResult;
-  const difference = frame && Math.round(100 * (frame.volumeMm3 / frame.rectangularTrayMm3 - 1));
   const { minX, minY, width, height } = puzzle.bounds;
   const padding = Math.max(width, height) * 0.12;
   const contour = parameters.outerShape === 'contour';
@@ -312,40 +312,40 @@ export function StlExportModal({
             </Suspense>
 
             <div className="stl-specs-card">
-              <div className="stl-spec-row">
-                <span>{t.stlExport.printSizeLabel}</span>
-                <strong>
-                  {stlResult.dimensionsMm.width.toFixed(1)} ×{' '}
-                  {stlResult.dimensionsMm.height.toFixed(1)} ×{' '}
-                  {stlResult.dimensionsMm.depth.toFixed(1)} mm
-                </strong>
-              </div>
-              {frame && (
-                <>
-                  <div className="stl-spec-row">
-                    <span>{t.stlExport.volume}</span>
-                    <strong>{(frame.volumeMm3 / 1000).toFixed(1)} cm³</strong>
-                  </div>
-                  {(contour || parameters.style === 'stencil') && (
+              <FilamentEstimate
+                result={stlResult}
+                settings={parameters.filament}
+                onChange={(filament) => onUpdateParameters({ filament })}
+              >
+                <div className="stl-spec-row">
+                  <span>{t.stlExport.printSizeLabel}</span>
+                  <strong>
+                    {stlResult.dimensionsMm.width.toFixed(1)} ×{' '}
+                    {stlResult.dimensionsMm.height.toFixed(1)} ×{' '}
+                    {stlResult.dimensionsMm.depth.toFixed(1)} mm
+                  </strong>
+                </div>
+                {frame && (
+                  <>
                     <div className="stl-spec-row">
-                      <span>{t.stlExport.comparison}</span>
-                      <strong>{difference && difference > 0 ? '+' : ''}{difference}%</strong>
+                      <span>{t.stlExport.volume}</span>
+                      <strong>{(frame.volumeMm3 / 1000).toFixed(1)} cm³</strong>
                     </div>
-                  )}
-                  {frame.parts > 1 && (
-                    <strong>{format(t.stlExport.parts, { count: frame.parts })}</strong>
-                  )}
-                </>
-              )}
-              <div className="stl-spec-row">
-                <span>{t.stlExport.watertightMeshLabel}</span>
-                <strong>
-                  {format(t.stlExport.meshStats, {
-                    triangles: stlResult.triangleCount,
-                    sizeKb: fileSizeKb,
-                  })}
-                </strong>
-              </div>
+                    {frame.parts > 1 && (
+                      <strong>{format(t.stlExport.parts, { count: frame.parts })}</strong>
+                    )}
+                  </>
+                )}
+                <div className="stl-spec-row">
+                  <span>{t.stlExport.watertightMeshLabel}</span>
+                  <strong>
+                    {format(t.stlExport.meshStats, {
+                      triangles: stlResult.triangleCount,
+                      sizeKb: fileSizeKb,
+                    })}
+                  </strong>
+                </div>
+              </FilamentEstimate>
             </div>
 
             <button

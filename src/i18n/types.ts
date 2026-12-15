@@ -219,7 +219,17 @@ export interface TranslationCatalog {
     readonly rectangular: string;
     readonly contour: string;
     readonly volume: string;
-    readonly comparison: string;
+    readonly filament: string;
+    readonly cost: string;
+    readonly settings: string;
+    readonly material: string;
+    readonly diameter: string;
+    readonly infill: string;
+    readonly loops: string;
+    readonly layerHeight: string;
+    readonly currency: string;
+    readonly price: string;
+    readonly assumptions: string;
     readonly parts: string;
     readonly styleGroupAria: string;
     readonly styles: {

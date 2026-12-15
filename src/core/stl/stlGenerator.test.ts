@@ -147,7 +147,6 @@ describe('parametric binary STL generator', () => {
           const result = generatePuzzleStl(puzzle, { ...DEFAULT_STL_PARAMETERS, style, outerShape });
           const { volumeMm3 } = assertWatertightManifoldMesh(result.buffer);
           expect(result.frame?.volumeMm3).toBeCloseTo(volumeMm3, 1);
-          expect(result.frame?.rectangularTrayMm3).toBeCloseTo(baseline, 1);
           if (outerShape === 'contour') expect(volumeMm3).toBeLessThan(baseline);
         }
       }

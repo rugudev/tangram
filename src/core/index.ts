@@ -17,3 +17,4 @@ export * from './vision/types';
 export * from './vision/homography';
 export * from './vision/segmentation';
 export * from './vision/matcher';
+export * from './stl/filament';

@@ -1770,8 +1770,8 @@ body,
 
 /* Parametric STL Export Modal */
 .stl-modal {
-  width: min(880px, 100%);
-  max-height: min(90vh, 760px);
+  width: min(960px, 100%);
+  height: min(700px, 100%);
   display: flex;
   flex-direction: column;
   background: var(--bg-elevated);
@@ -1783,7 +1783,8 @@ body,
 
 .stl-modal-body {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 20px;
   padding: 18px 20px;
   overflow-y: auto;
@@ -1815,6 +1816,7 @@ body,
 }
 
 .stl-value {
+  white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem;
   font-weight: 700;
@@ -1822,6 +1824,7 @@ body,
 }
 
 .stl-field-group input[type='range'] {
+  margin: 0;
   width: 100%;
   accent-color: var(--accent);
   cursor: pointer;
@@ -1906,6 +1909,7 @@ body,
 }
 
 .stl-3d-shell {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1913,12 +1917,19 @@ body,
 
 .stl-3d-viewport {
   width: 100%;
-  height: 290px;
+  /* Keep the renderer’s previous canvas size out of grid sizing on resize. */
+  contain: size;
+  flex: 1;
+  min-height: 110px;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: #19222d;
   border: 1px solid #2e3d4f;
   cursor: grab;
+}
+
+.stl-3d-viewport canvas {
+  display: block;
 }
 
 .stl-3d-viewport:active {
@@ -2516,7 +2527,6 @@ body,
   }
 
   .theme-modal,
-  .stl-modal,
   .photo-modal {
     width: 100%;
     max-height: 92dvh;
@@ -2530,22 +2540,21 @@ body,
   }
 
   .theme-modal-body,
-  .stl-modal-body,
   .photo-modal-body {
     padding: 14px;
     grid-template-columns: 1fr;
   }
 
-  .editor-column,
-  .stl-preview-column {
+  .editor-column {
     padding-left: 0;
     padding-top: 14px;
     border-left: none;
     border-top: 1px solid var(--border-subtle);
   }
 
-  .stl-3d-viewport {
-    height: 230px;
+  .modal-backdrop:has(.stl-modal) {
+    align-items: center;
+    padding: 8px;
   }
 
   .photo-review-grid {
@@ -2592,4 +2601,80 @@ body,
   .physical-canvas-area {
     min-height: 260px;
   }
+}
+
+.stl-print-details {
+  display: grid;
+  gap: 6px;
+}
+
+.stl-filament summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: 4px;
+  font-weight: 600;
+}
+
+.stl-filament-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-block: 6px;
+}
+
+.stl-filament-fields label {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+}
+
+.stl-filament-fields select,
+.stl-filament-fields input[type="number"] {
+  min-width: 0;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.stl-filament-fields input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.stl-filament .stl-help-text {
+  margin: 0;
+}
+
+@media (max-height: 720px), (max-width: 820px) {
+  .stl-modal .theme-modal-header,
+  .stl-modal-body {
+    padding: 10px 12px;
+  }
+
+  .stl-modal-body,
+  .stl-controls-column {
+    gap: 9px;
+  }
+
+  .stl-field-group {
+    gap: 4px;
+  }
+
+  .stl-style-card {
+    padding: 6px;
+  }
+}
+
+.stl-preview-column:has(details[open]) {
+  gap: 6px;
+}
+
+.stl-specs-card:has(details[open]) {
+  padding: 6px 10px;
+  gap: 3px;
 }
