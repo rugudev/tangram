@@ -172,6 +172,9 @@ function sanitizeStlParameters(raw: unknown): StlParameters {
 
   return clampStlParameters({
     style,
+    outerShape: obj.outerShape === 'rectangular' ? 'rectangular' : 'contour',
+    contourWidthMm: typeof obj.contourWidthMm === 'number'
+      ? obj.contourWidthMm : DEFAULT_STL_PARAMETERS.contourWidthMm,
     baseSquareSizeMm:
       typeof obj.baseSquareSizeMm === 'number'
         ? obj.baseSquareSizeMm

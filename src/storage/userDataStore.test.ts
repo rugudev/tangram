@@ -60,6 +60,8 @@ describe('local user data repository', () => {
         solveMode: 'physical',
         stlParameters: {
           style: 'stencil',
+          outerShape: 'rectangular',
+          contourWidthMm: 2,
           baseSquareSizeMm: 120,
           pocketDepthMm: 5,
           baseThicknessMm: 2.5,

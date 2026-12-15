@@ -101,6 +101,8 @@ describe('parametric binary STL generator', () => {
   it('generates exact dimensions and volume for Classic Square 100mm recessed tray', () => {
     const square = getPuzzleById('classic-square')!;
     const result = generatePuzzleStl(square, {
+      ...DEFAULT_STL_PARAMETERS,
+      outerShape: 'rectangular',
       style: 'tray',
       baseSquareSizeMm: 100,
       pocketDepthMm: 4,
@@ -134,15 +136,21 @@ describe('parametric binary STL generator', () => {
   });
 
   for (const puzzle of PUZZLE_CATALOG) {
-    it(`generates strictly watertight 2-manifold tray and stencil STLs for ${puzzle.code} ${puzzle.name}`, () => {
-      const tray = generatePuzzleStl(puzzle, DEFAULT_STL_PARAMETERS);
-      assertWatertightManifoldMesh(tray.buffer);
-
-      const stencil = generatePuzzleStl(puzzle, {
+    it(`exports watertight frames with accurate volumes for ${puzzle.code} ${puzzle.name}`, () => {
+      const rectangle = generatePuzzleStl(puzzle, {
         ...DEFAULT_STL_PARAMETERS,
-        style: 'stencil',
+        outerShape: 'rectangular',
       });
-      assertWatertightManifoldMesh(stencil.buffer);
+      const baseline = assertWatertightManifoldMesh(rectangle.buffer).volumeMm3;
+      for (const style of ['tray', 'stencil'] as const) {
+        for (const outerShape of ['rectangular', 'contour'] as const) {
+          const result = generatePuzzleStl(puzzle, { ...DEFAULT_STL_PARAMETERS, style, outerShape });
+          const { volumeMm3 } = assertWatertightManifoldMesh(result.buffer);
+          expect(result.frame?.volumeMm3).toBeCloseTo(volumeMm3, 1);
+          expect(result.frame?.rectangularTrayMm3).toBeCloseTo(baseline, 1);
+          if (outerShape === 'contour') expect(volumeMm3).toBeLessThan(baseline);
+        }
+      }
     });
   }
 });

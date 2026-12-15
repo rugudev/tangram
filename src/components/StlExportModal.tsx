@@ -52,6 +52,13 @@ export function StlExportModal({
 
   if (!isOpen || !stlResult) return null;
 
+  const { frame } = stlResult;
+  const difference = frame && Math.round(100 * (frame.volumeMm3 / frame.rectangularTrayMm3 - 1));
+  const { minX, minY, width, height } = puzzle.bounds;
+  const padding = Math.max(width, height) * 0.12;
+  const contour = parameters.outerShape === 'contour';
+  const widthKey = contour ? 'contourWidthMm' : 'wallWidthMm';
+
   const handleDownload = () => {
     const blob = new Blob([stlResult.buffer], { type: 'model/stl' });
     const url = URL.createObjectURL(blob);
@@ -125,6 +132,36 @@ export function StlExportModal({
                 })}
               </div>
             </div>
+
+            {parameters.style !== 'pieces' && (
+              <div className="stl-field-group">
+                <span className="stl-label">{t.stlExport.outerShape}</span>
+                <div className="stl-shapes" role="group" aria-label={t.stlExport.outerShape}>
+                  {(['rectangular', 'contour'] as const).map((outerShape) => (
+                    <button
+                      key={outerShape}
+                      type="button"
+                      aria-pressed={parameters.outerShape === outerShape}
+                      className={`stl-style-card ${parameters.outerShape === outerShape ? 'active' : ''}`}
+                      onClick={() => onUpdateParameters({ outerShape })}
+                    >
+                      <svg width="34" height="34" aria-hidden="true" fill="currentColor"
+                        viewBox={`${minX - padding} ${minY - padding} ${width + 2 * padding} ${height + 2 * padding}`}>
+                        {outerShape === 'rectangular' ? (
+                          <rect x={minX - padding} y={minY - padding}
+                            width={width + 2 * padding} height={height + 2 * padding} opacity=".3" />
+                        ) : (
+                          <path d={puzzle.silhouettePath} stroke="currentColor"
+                            strokeWidth={padding * 1.8} strokeLinejoin="round" opacity=".3" />
+                        )}
+                        <path d={puzzle.silhouettePath} fillRule="evenodd" />
+                      </svg>
+                      <strong>{t.stlExport[outerShape]}</strong>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="stl-field-group">
               <div className="stl-label-row">
@@ -212,17 +249,17 @@ export function StlExportModal({
                     <label className="stl-label" htmlFor="stl-wall-width">
                       {t.stlExport.wallWidthLabel}
                     </label>
-                    <span className="stl-value">{parameters.wallWidthMm.toFixed(1)} mm</span>
+                    <span className="stl-value">{parameters[widthKey].toFixed(1)} mm</span>
                   </div>
                   <input
                     id="stl-wall-width"
                     type="range"
-                    min={5}
-                    max={25}
+                    min={contour ? 1 : 4}
+                    max={contour ? 10 : 25}
                     step={1}
-                    value={parameters.wallWidthMm}
+                    value={parameters[widthKey]}
                     onChange={(e) =>
-                      onUpdateParameters({ wallWidthMm: Number(e.target.value) })
+                      onUpdateParameters({ [widthKey]: Number(e.target.value) })
                     }
                   />
                 </div>
@@ -283,6 +320,23 @@ export function StlExportModal({
                   {stlResult.dimensionsMm.depth.toFixed(1)} mm
                 </strong>
               </div>
+              {frame && (
+                <>
+                  <div className="stl-spec-row">
+                    <span>{t.stlExport.volume}</span>
+                    <strong>{(frame.volumeMm3 / 1000).toFixed(1)} cm³</strong>
+                  </div>
+                  {(contour || parameters.style === 'stencil') && (
+                    <div className="stl-spec-row">
+                      <span>{t.stlExport.comparison}</span>
+                      <strong>{difference && difference > 0 ? '+' : ''}{difference}%</strong>
+                    </div>
+                  )}
+                  {frame.parts > 1 && (
+                    <strong>{format(t.stlExport.parts, { count: frame.parts })}</strong>
+                  )}
+                </>
+              )}
               <div className="stl-spec-row">
                 <span>{t.stlExport.watertightMeshLabel}</span>
                 <strong>

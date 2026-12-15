@@ -215,6 +215,12 @@ export interface TranslationCatalog {
     readonly done: string;
     readonly closeAria: string;
     readonly whatToPrint: string;
+    readonly outerShape: string;
+    readonly rectangular: string;
+    readonly contour: string;
+    readonly volume: string;
+    readonly comparison: string;
+    readonly parts: string;
     readonly styleGroupAria: string;
     readonly styles: {
       readonly tray: { readonly label: string; readonly subtitle: string };

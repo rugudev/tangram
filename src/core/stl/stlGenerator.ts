@@ -1,4 +1,4 @@
-import { combinedBounds, ensurePositiveWinding } from '../geometry/polygon';
+import { combinedBounds, signedArea, ensurePositiveWinding } from '../geometry/polygon';
 import type { BoundingBox, Polygon, SilhouetteContour, Vec2 } from '../geometry/types';
 import type { CompiledPuzzle } from '../puzzles/types';
 import { PIECE_DEFINITIONS } from '../tangram/pieces';
@@ -11,6 +11,8 @@ import {
 export type StlExportStyle = 'tray' | 'stencil' | 'pieces';
 
 export interface StlParameters {
+  readonly outerShape: 'rectangular' | 'contour';
+  readonly contourWidthMm: number;
   readonly style: StlExportStyle;
   /** Physical side length (mm) of the assembled 4x4 Tangram square (typical: 80–150 mm). */
   readonly baseSquareSizeMm: number;
@@ -18,13 +20,15 @@ export interface StlParameters {
   readonly pocketDepthMm: number;
   /** Solid floor thickness underneath the pocket for 'tray' style (mm, typical: 1.6–3 mm). */
   readonly baseThicknessMm: number;
-  /** Outer rim wall width around the puzzle pocket (mm, typical: 6–15 mm). */
+  /** Rectangular rim width around the puzzle pocket (mm, typical: 6–15 mm). */
   readonly wallWidthMm: number;
   /** XY clearance offset added outward to puzzle pockets for easy physical fit (mm, typical: 0.25–0.5 mm). */
   readonly clearanceMm: number;
 }
 
 export const DEFAULT_STL_PARAMETERS: StlParameters = {
+  outerShape: 'contour',
+  contourWidthMm: 3,
   style: 'tray',
   baseSquareSizeMm: 100,
   pocketDepthMm: 4.0,
@@ -46,6 +50,11 @@ export interface Triangle3D {
 }
 
 export interface StlExportResult {
+  readonly frame?: {
+    readonly volumeMm3: number;
+    readonly rectangularTrayMm3: number;
+    readonly parts: number;
+  };
   readonly buffer: ArrayBuffer;
   readonly triangleCount: number;
   readonly dimensionsMm: {
@@ -60,6 +69,8 @@ export interface StlExportResult {
 
 export function clampStlParameters(params: StlParameters): StlParameters {
   return {
+    outerShape: params.outerShape,
+    contourWidthMm: clamp(params.contourWidthMm, 1, 10),
     style: params.style,
     baseSquareSizeMm: clamp(params.baseSquareSizeMm, 40, 260),
     pocketDepthMm: clamp(params.pocketDepthMm, 1.5, 20),
@@ -191,7 +202,7 @@ export function generatePuzzleStl(
   );
   const pocketBounds = combinedBounds(pocketContour.outerRings);
 
-  const outerRectBounds: BoundingBox = {
+  const rectangle: BoundingBox = {
     minX: pocketBounds.minX - params.wallWidthMm,
     minY: pocketBounds.minY - params.wallWidthMm,
     maxX: pocketBounds.maxX + params.wallWidthMm,
@@ -200,21 +211,23 @@ export function generatePuzzleStl(
     height: pocketBounds.height + params.wallWidthMm * 2,
   };
 
-  // Shift so the build plate footprint starts cleanly at (0, 0) for convenience in slicers.
-  const shiftX = -outerRectBounds.minX;
-  const shiftY = -outerRectBounds.minY;
+  const footprint = params.outerShape === 'contour'
+    ? unionSimplePolygons(pocketContour.outerRings.map((ring) =>
+        offsetSimplePolygon(ring, params.contourWidthMm),
+      )).outerRings
+    : [[
+        { x: rectangle.minX, y: rectangle.minY },
+        { x: rectangle.maxX, y: rectangle.minY },
+        { x: rectangle.maxX, y: rectangle.maxY },
+        { x: rectangle.minX, y: rectangle.maxY },
+      ]];
+
+  const outerRectBounds = combinedBounds(footprint);
   const shiftRing = (ring: Polygon): Polygon =>
-    ring.map((v) => ({ x: v.x + shiftX, y: v.y + shiftY }));
+    ring.map(({ x, y }) => ({ x: x - outerRectBounds.minX, y: y - outerRectBounds.minY }));
 
   const shiftedOuterPockets = pocketContour.outerRings.map(shiftRing);
   const shiftedHoleIslands = pocketContour.holeRings.map(shiftRing);
-
-  const outerRectCCW: Polygon = [
-    { x: 0, y: 0 },
-    { x: outerRectBounds.width, y: 0 },
-    { x: outerRectBounds.width, y: outerRectBounds.height },
-    { x: 0, y: outerRectBounds.height },
-  ];
 
   // Reversed outer pocket rings (CW) serve as holes in the top rim and as inward-facing pocket walls.
   const pocketHolesCW: Polygon[] = shiftedOuterPockets.map((ring) => [...ring].reverse());
@@ -227,17 +240,16 @@ export function generatePuzzleStl(
       ? params.baseThicknessMm + params.pocketDepthMm
       : params.pocketDepthMm;
 
+  for (const ring of footprint) {
+    const outer = shiftRing(ring);
+    const openings = pocketHolesCW.filter((hole) => pointInsidePolygon(hole[0]!, outer));
+    appendHorizontalCap(triangles, outer, params.style === 'tray' ? [] : openings, 0, false);
+    appendVerticalWalls(triangles, outer, 0, totalHeightMm);
+    appendHorizontalCap(triangles, outer, openings, totalHeightMm, true);
+  }
+
   if (params.style === 'tray') {
     const zBase = params.baseThicknessMm;
-
-    // 1. Solid bottom plate at z = 0 (facing down)
-    appendHorizontalCap(triangles, outerRectCCW, [], 0, false);
-
-    // 2. Outer vertical perimeter walls from z = 0 to totalHeightMm
-    appendVerticalWalls(triangles, outerRectCCW, 0, totalHeightMm);
-
-    // 3. Top rim face at z = totalHeightMm: Outer Rectangle minus Pocket Outer Rings
-    appendHorizontalCap(triangles, outerRectCCW, pocketHolesCW, totalHeightMm, true);
 
     // 4. Pocket floor at z = zBase & pocket inner walls
     for (let i = 0; i < shiftedOuterPockets.length; i++) {
@@ -258,11 +270,6 @@ export function generatePuzzleStl(
       appendVerticalWalls(triangles, islandCCW, zBase, totalHeightMm);
     }
   } else {
-    // Stencil / open-bottom frame: cutout goes straight through from z = 0 to z = pocketDepthMm
-    appendHorizontalCap(triangles, outerRectCCW, pocketHolesCW, 0, false);
-    appendHorizontalCap(triangles, outerRectCCW, pocketHolesCW, totalHeightMm, true);
-    appendVerticalWalls(triangles, outerRectCCW, 0, totalHeightMm);
-
     for (const pocketCW of pocketHolesCW) {
       appendVerticalWalls(triangles, pocketCW, 0, totalHeightMm);
     }
@@ -270,9 +277,21 @@ export function generatePuzzleStl(
 
   const headerText = `Tangram ${puzzle.code} ${puzzle.id} (${params.style}) ${params.baseSquareSizeMm}mm`;
   const buffer = encodeBinaryStl(triangles, headerText);
-  const slug = `${puzzle.code.toLowerCase()}-${puzzle.id}-${params.style}-${Math.round(params.baseSquareSizeMm)}mm.stl`;
+  const slug = `${puzzle.code.toLowerCase()}-${puzzle.id}-${params.style}-${params.outerShape}-${Math.round(params.baseSquareSizeMm)}mm.stl`;
+
+  const area = (rings: readonly Polygon[]) =>
+    rings.reduce((sum, ring) => sum + signedArea(ring), 0);
+  const opening = area(shiftedOuterPockets);
+  const trayPocket = opening + area(shiftedHoleIslands);
+  const cutout = params.style === 'tray' ? trayPocket : opening;
 
   return {
+    frame: {
+      volumeMm3: area(footprint) * totalHeightMm - cutout * params.pocketDepthMm,
+      rectangularTrayMm3: rectangle.width * rectangle.height *
+        (params.baseThicknessMm + params.pocketDepthMm) - trayPocket * params.pocketDepthMm,
+      parts: footprint.length,
+    },
     buffer,
     triangleCount: triangles.length,
     dimensionsMm: {
