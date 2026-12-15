@@ -218,18 +218,7 @@ export interface TranslationCatalog {
     readonly outerShape: string;
     readonly rectangular: string;
     readonly contour: string;
-    readonly volume: string;
     readonly filament: string;
-    readonly cost: string;
-    readonly settings: string;
-    readonly material: string;
-    readonly diameter: string;
-    readonly infill: string;
-    readonly loops: string;
-    readonly layerHeight: string;
-    readonly currency: string;
-    readonly price: string;
-    readonly assumptions: string;
     readonly parts: string;
     readonly styleGroupAria: string;
     readonly styles: {
@@ -247,9 +236,6 @@ export interface TranslationCatalog {
     readonly clearanceHelp: string;
     readonly resetDefaults: string;
     readonly loadingPreview: string;
-    readonly printSizeLabel: string;
-    readonly watertightMeshLabel: string;
-    readonly meshStats: string;
     readonly downloadButton: string;
     readonly webglUnavailableLine1: string;
     readonly webglUnavailableLine2: string;

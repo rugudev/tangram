@@ -1,4 +1,3 @@
-import { DEFAULT_FILAMENT } from '../core/stl/filament';
 import { describe, expect, it } from 'vitest';
 import { createCustomTheme, DEFAULT_THEME, PUZZLE_CATALOG } from '../core';
 import {
@@ -60,7 +59,6 @@ describe('local user data repository', () => {
         lastPuzzleId: 'sailing-boat',
         solveMode: 'physical',
         stlParameters: {
-          filament: { ...DEFAULT_FILAMENT, material: 'PETG', infill: 25, pricePerKg: 23 },
           style: 'stencil',
           outerShape: 'rectangular',
           contourWidthMm: 2,

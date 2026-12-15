@@ -1,51 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { getPuzzleById } from '../puzzles/catalog';
-import { DEFAULT_FILAMENT, estimateFilament, sanitizeFilament } from './filament';
+import { estimateFilament } from './filament';
 import { DEFAULT_STL_PARAMETERS, generatePuzzleStl } from './stlGenerator';
 
-describe('filament estimates', () => {
-  const square = getPuzzleById('classic-square')!;
-  const pieces = generatePuzzleStl(square, { ...DEFAULT_STL_PARAMETERS, style: 'pieces' });
-
-  it('converts 40 cm³ of solid PLA into mass, filament length and cost', () => {
-    const settings = { ...DEFAULT_FILAMENT, infill: 100, pricePerKg: 20 };
-    const result = estimateFilament(pieces.sections, settings);
-    expect(result.grams).toBeCloseTo(49.6);
-    expect(result.meters).toBeCloseTo(40 / (Math.PI * 0.875 ** 2));
-    expect(result.cost).toBeCloseTo(0.992, 3);
-    const thick = estimateFilament(pieces.sections, { ...settings, diameter: 2.85 });
-    expect(thick.grams).toBe(result.grams);
-    expect(thick.meters).toBeLessThan(result.meters);
-    const petg = estimateFilament(pieces.sections, { ...settings, material: 'PETG' });
-    expect(petg.grams).toBeCloseTo(50.8);
-    expect(petg.meters).toBe(result.meters);
+describe('default PLA estimates', () => {
+  it('counts solid skins and narrow walls without double counting overlaps', () => {
+    const estimate = estimateFilament([
+      { area: 1000, perimeter: 0, height: 1 },
+      { area: 100, perimeter: 202, height: 10 },
+    ]);
+    expect(estimate.grams).toBeCloseTo(2.48);
+    expect(estimate.meters).toBeCloseTo(2 / (Math.PI * 0.875 ** 2));
   });
 
-  it('keeps walls and skins solid even at zero infill', () => {
-    const empty = { ...DEFAULT_FILAMENT, infill: 0 };
-    const stencil = generatePuzzleStl(square, {
-      ...DEFAULT_STL_PARAMETERS, style: 'stencil', contourWidthMm: 1,
-    });
-    expect(estimateFilament(stencil.sections, empty).grams)
-      .toBeCloseTo(stencil.frame!.volumeMm3 * 1.24 / 1000);
-    const thin = [{ area: 1000, perimeter: 0, height: 1 }];
-    expect(estimateFilament(thin, empty).grams).toBeCloseTo(1.24);
-    const hollow = estimateFilament(pieces.sections, empty).grams;
-    for (const patch of [{ loops: 3 }, { layerHeight: 0.25 }, { infill: 20 }]) {
-      expect(estimateFilament(pieces.sections, { ...empty, ...patch }).grams).toBeGreaterThan(hollow);
-    }
+  it('applies 15% infill only inside the walls and skins', () => {
+    const estimate = estimateFilament([{ area: 10000, perimeter: 400, height: 4 }]);
+    const core = (10000 - 400 * 0.8) * (4 - 1.6);
+    expect(estimate.grams).toBeCloseTo((40000 - core * 0.85) * 1.24 / 1000);
   });
 
-  it('estimates less filament for a contour stencil than a rectangular tray', () => {
-    const tray = generatePuzzleStl(square, { ...DEFAULT_STL_PARAMETERS, outerShape: 'rectangular' });
-    const stencil = generatePuzzleStl(square, { ...DEFAULT_STL_PARAMETERS, style: 'stencil' });
-    expect(estimateFilament(stencil.sections, DEFAULT_FILAMENT).grams)
-      .toBeLessThan(estimateFilament(tray.sections, DEFAULT_FILAMENT).grams);
-  });
-
-  it('handles old and invalid saved preferences', () => {
-    expect(sanitizeFilament(undefined)).toEqual(DEFAULT_FILAMENT);
-    expect(sanitizeFilament({ material: 'unknown', diameter: 0, pricePerKg: -2, loops: NaN }))
-      .toEqual(DEFAULT_FILAMENT);
+  it('estimates usage for trays, stencils and pieces', () => {
+    const square = getPuzzleById('classic-square')!;
+    const usage = (style: 'tray' | 'stencil' | 'pieces') =>
+      estimateFilament(generatePuzzleStl(square, { ...DEFAULT_STL_PARAMETERS, style }).sections);
+    expect(usage('tray').grams).toBeGreaterThan(usage('stencil').grams);
+    expect(usage('stencil').grams).toBeGreaterThan(0);
+    expect(usage('pieces').meters).toBeGreaterThan(0);
   });
 });

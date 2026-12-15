@@ -2603,53 +2603,6 @@ body,
   }
 }
 
-.stl-print-details {
-  display: grid;
-  gap: 6px;
-}
-
-.stl-filament summary {
-  color: var(--accent);
-  cursor: pointer;
-  padding-block: 4px;
-  font-weight: 600;
-}
-
-.stl-filament-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin-block: 6px;
-}
-
-.stl-filament-fields label {
-  display: grid;
-  gap: 4px;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: space-between;
-}
-
-.stl-filament-fields select,
-.stl-filament-fields input[type="number"] {
-  min-width: 0;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  font: inherit;
-}
-
-.stl-filament-fields input[type="range"] {
-  width: 100%;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.stl-filament .stl-help-text {
-  margin: 0;
-}
-
 @media (max-height: 720px), (max-width: 820px) {
   .stl-modal .theme-modal-header,
   .stl-modal-body {
@@ -2668,13 +2621,4 @@ body,
   .stl-style-card {
     padding: 6px;
   }
-}
-
-.stl-preview-column:has(details[open]) {
-  gap: 6px;
-}
-
-.stl-specs-card:has(details[open]) {
-  padding: 6px 10px;
-  gap: 3px;
 }

@@ -1,7 +1,7 @@
-import { FilamentEstimate } from './FilamentEstimate';
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import {
   DEFAULT_STL_PARAMETERS,
+  estimateFilament,
   generatePuzzleStl,
   type CompiledPuzzle,
   type StlExportStyle,
@@ -34,7 +34,7 @@ export function StlExportModal({
   onUpdateParameters,
   onClose,
 }: StlExportModalProps) {
-  const { t, format, puzzleText } = useI18n();
+  const { t, format, puzzleText, locale } = useI18n();
   const localizedPuzzle = puzzleText(puzzle);
 
   useEffect(() => {
@@ -71,7 +71,8 @@ export function StlExportModal({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const fileSizeKb = (stlResult.buffer.byteLength / 1024).toFixed(1);
+  const { grams, meters } = estimateFilament(stlResult.sections);
+  const quantity = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
   return (
     <div
@@ -312,40 +313,13 @@ export function StlExportModal({
             </Suspense>
 
             <div className="stl-specs-card">
-              <FilamentEstimate
-                result={stlResult}
-                settings={parameters.filament}
-                onChange={(filament) => onUpdateParameters({ filament })}
-              >
-                <div className="stl-spec-row">
-                  <span>{t.stlExport.printSizeLabel}</span>
-                  <strong>
-                    {stlResult.dimensionsMm.width.toFixed(1)} ×{' '}
-                    {stlResult.dimensionsMm.height.toFixed(1)} ×{' '}
-                    {stlResult.dimensionsMm.depth.toFixed(1)} mm
-                  </strong>
-                </div>
-                {frame && (
-                  <>
-                    <div className="stl-spec-row">
-                      <span>{t.stlExport.volume}</span>
-                      <strong>{(frame.volumeMm3 / 1000).toFixed(1)} cm³</strong>
-                    </div>
-                    {frame.parts > 1 && (
-                      <strong>{format(t.stlExport.parts, { count: frame.parts })}</strong>
-                    )}
-                  </>
-                )}
-                <div className="stl-spec-row">
-                  <span>{t.stlExport.watertightMeshLabel}</span>
-                  <strong>
-                    {format(t.stlExport.meshStats, {
-                      triangles: stlResult.triangleCount,
-                      sizeKb: fileSizeKb,
-                    })}
-                  </strong>
-                </div>
-              </FilamentEstimate>
+              <div className="stl-spec-row">
+                <span>{t.stlExport.filament}</span>
+                <strong>≈ {quantity.format(grams)} g · {quantity.format(meters)} m</strong>
+              </div>
+              {frame && frame.parts > 1 && (
+                <strong>{format(t.stlExport.parts, { count: frame.parts })}</strong>
+              )}
             </div>
 
             <button

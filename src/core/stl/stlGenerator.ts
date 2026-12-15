@@ -1,6 +1,5 @@
 import {
-  DEFAULT_FILAMENT, perimeter, pieceSection, sanitizeFilament,
-  type FilamentSettings, type PrintSection,
+  perimeter, pieceSection, type PrintSection,
 } from './filament';
 import { combinedBounds, signedArea, ensurePositiveWinding } from '../geometry/polygon';
 import type { BoundingBox, Polygon, SilhouetteContour, Vec2 } from '../geometry/types';
@@ -15,7 +14,6 @@ import {
 export type StlExportStyle = 'tray' | 'stencil' | 'pieces';
 
 export interface StlParameters {
-  readonly filament: FilamentSettings;
   readonly outerShape: 'rectangular' | 'contour';
   readonly contourWidthMm: number;
   readonly style: StlExportStyle;
@@ -32,7 +30,6 @@ export interface StlParameters {
 }
 
 export const DEFAULT_STL_PARAMETERS: StlParameters = {
-  filament: DEFAULT_FILAMENT,
   outerShape: 'contour',
   contourWidthMm: 3,
   style: 'tray',
@@ -75,7 +72,6 @@ export interface StlExportResult {
 
 export function clampStlParameters(params: StlParameters): StlParameters {
   return {
-    filament: sanitizeFilament(params.filament),
     outerShape: params.outerShape,
     contourWidthMm: clamp(params.contourWidthMm, 1, 10),
     style: params.style,
