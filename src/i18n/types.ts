@@ -214,6 +214,8 @@ export interface TranslationCatalog {
     readonly modalSubtitle: string;
     readonly done: string;
     readonly closeAria: string;
+    readonly printOptions: string;
+    readonly previewDownload: string;
     readonly whatToPrint: string;
     readonly outerShape: string;
     readonly rectangular: string;

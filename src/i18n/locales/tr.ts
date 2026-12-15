@@ -204,6 +204,8 @@ export const tr: TranslationCatalog = {
       'Fiziksel setinize uyacak ölçüleri ayarlayın, 3D önizleyin ve dilimleyiciye hazır ikili STL indirin.',
     done: 'Tamam',
     closeAria: '3D baskı dışa aktarmayı kapat',
+    printOptions: 'Baskı seçenekleri',
+    previewDownload: 'Önizle ve indir',
     whatToPrint: 'Ne yazdırmak istersiniz?',
     outerShape: 'Dış şekil',
     rectangular: 'Dikdörtgen',

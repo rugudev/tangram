@@ -181,6 +181,8 @@ export default function StlPreview3D({ buffer, dimensionsMm }: StlPreview3DProps
       const w = Math.max(100, entry.contentRect.width);
       const h = Math.max(100, entry.contentRect.height);
       camera.aspect = w / h;
+      // Preserve the field of view on the shorter axis in portrait layouts.
+      camera.zoom = Math.min(1, camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });

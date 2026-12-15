@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_STL_PARAMETERS,
   estimateFilament,
@@ -35,10 +35,14 @@ export function StlExportModal({
   onClose,
 }: StlExportModalProps) {
   const { t, format, puzzleText, locale } = useI18n();
+  const [showPreview, setShowPreview] = useState(false);
   const localizedPuzzle = puzzleText(puzzle);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setShowPreview(false);
+      return;
+    }
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -105,7 +109,18 @@ export function StlExportModal({
           </button>
         </div>
 
-        <div className="stl-modal-body">
+        <div className="stl-view-switch">
+          <button type="button" className="mini-btn" aria-pressed={!showPreview}
+            onClick={() => setShowPreview(false)}>
+            {t.stlExport.printOptions}
+          </button>
+          <button type="button" className="mini-btn" aria-pressed={showPreview}
+            onClick={() => setShowPreview(true)}>
+            {t.stlExport.previewDownload}
+          </button>
+        </div>
+
+        <div className="stl-modal-body" data-preview={showPreview}>
           {/* Left column: Clear, plain-language parametric sliders */}
           <div className="stl-controls-column">
             <div className="stl-field-group">

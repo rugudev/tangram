@@ -202,6 +202,8 @@ export const en: TranslationCatalog = {
       'Adjust dimensions to fit your physical set, inspect in 3D, and download a slicer-ready binary STL.',
     done: 'Done',
     closeAria: 'Close 3D print export',
+    printOptions: 'Print options',
+    previewDownload: 'Preview & download',
     whatToPrint: 'What would you like to print?',
     outerShape: 'Outer Shape',
     rectangular: 'Rectangular',
