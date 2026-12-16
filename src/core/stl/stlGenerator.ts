@@ -19,11 +19,11 @@ export interface StlParameters {
   readonly outerShape: 'rectangular' | 'contour';
   readonly contourWidthMm: number;
   readonly style: StlExportStyle;
-  /** Physical side length (mm) of the assembled 4x4 Tangram square (typical: 80–150 mm). */
+  /** Physical side length (mm) of the assembled 4x4 Tangram square (typical: 75–150 mm). */
   readonly baseSquareSizeMm: number;
-  /** Depth of the puzzle pocket or thickness of printed pieces (mm, typical: 3–6 mm). */
+  /** Depth of the puzzle pocket or thickness of printed pieces (mm). */
   readonly pocketDepthMm: number;
-  /** Floor thickness underneath the pocket for 'tray' style (mm, typical: 1.6–3 mm). */
+  /** Floor thickness underneath the pocket for 'tray' style (mm). */
   readonly baseThicknessMm: number;
   /** Rectangular rim width around the puzzle pocket (mm, typical: 6–15 mm). */
   readonly wallWidthMm: number;
@@ -36,8 +36,8 @@ export const DEFAULT_STL_PARAMETERS: StlParameters = {
   outerShape: 'contour',
   contourWidthMm: 3,
   style: 'tray',
-  baseSquareSizeMm: 100,
-  pocketDepthMm: 4.0,
+  baseSquareSizeMm: 75,
+  pocketDepthMm: 2.0,
   baseThicknessMm: 2.0,
   wallWidthMm: 10.0,
   clearanceMm: 0.35,

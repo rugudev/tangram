@@ -99,6 +99,18 @@ function assertWatertightManifoldMesh(buffer: ArrayBuffer): {
 }
 
 describe('parametric binary STL generator', () => {
+  it('defaults to a 75 mm square with 2 mm pieces and a 2 mm tray floor', () => {
+    const square = getPuzzleById('classic-square')!;
+    for (const style of ['pieces', 'stencil', 'tray'] as const) {
+      const result = generatePuzzleStl(square, { ...DEFAULT_STL_PARAMETERS, style });
+      if (style === 'pieces') {
+        expect(assertWatertightManifoldMesh(result.buffer).volumeMm3).toBeCloseTo(75 * 75 * 2, 1);
+      }
+      const heights = parseBinaryStl(result.buffer).facets.flatMap(({ a, b, c }) => [a[2], b[2], c[2]]);
+      expect([...new Set(heights)].sort()).toEqual(style === 'tray' ? [0, 2, 4] : [0, 2]);
+    }
+  });
+
   it('generates exact dimensions and volume for Classic Square 100mm recessed tray', () => {
     const square = getPuzzleById('classic-square')!;
     const result = generatePuzzleStl(square, {
