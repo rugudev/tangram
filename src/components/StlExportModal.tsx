@@ -22,11 +22,23 @@ interface StlExportModalProps {
 
 const STYLE_IDS: readonly StlExportStyle[] = ['tray', 'stencil', 'pieces'];
 
-const SIZE_PRESETS = [
-  { label: '80 mm', value: 80 },
-  { label: '100 mm', value: 100 },
-  { label: '140 mm', value: 140 },
+const SIZE_MARKS = [
+  { label: 'sizeVerySmall', value: 50 },
+  { label: 'sizeSmall', value: 75 },
+  { label: 'sizeMedium', value: 100 },
+  { label: 'sizeLarge', value: 150 },
+  { label: 'sizeVeryLarge', value: 200 },
 ] as const;
+
+// The two halves span 50 and 100 mm respectively. Below the midpoint,
+// each 5 mm increment takes two slider steps instead of one.
+function sizePosition(mm: number) {
+  return mm <= 100 ? (mm - 50) / 2.5 : 20 + (mm - 100) / 5;
+}
+
+function positionToSize(position: number) {
+  return position <= 20 ? 50 + Math.round(position / 2) * 5 : 100 + (position - 20) * 5;
+}
 
 function PatternHelp() {
   const { t: { stlExport } } = useI18n();
@@ -263,7 +275,7 @@ export function StlExportModal({
 
             <div className="stl-field-group">
               <div className="stl-label-row">
-                <label className="stl-label" htmlFor="stl-square-size">
+                <label className="stl-label" htmlFor="stl-square-size" title={t.stlExport.squareSizeHelp}>
                   {t.stlExport.squareSizeLabel}
                 </label>
                 <span className="stl-value">{parameters.baseSquareSizeMm} mm</span>
@@ -271,28 +283,35 @@ export function StlExportModal({
               <input
                 id="stl-square-size"
                 type="range"
-                min={50}
-                max={200}
-                step={5}
-                value={parameters.baseSquareSizeMm}
+                min={0}
+                max={40}
+                aria-valuetext={`${parameters.baseSquareSizeMm} mm`}
+                aria-describedby="stl-size-marks"
+                value={sizePosition(parameters.baseSquareSizeMm)}
                 onChange={(e) =>
-                  onUpdateParameters({ baseSquareSizeMm: Number(e.target.value) })
+                  onUpdateParameters({ baseSquareSizeMm: positionToSize(e.target.valueAsNumber) })
                 }
+                onKeyDown={(e) => {
+                  // Native arrow keys move one slider step, which can round back to the same size.
+                  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+                  e.preventDefault();
+                  const delta = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -5 : 5;
+                  onUpdateParameters({
+                    baseSquareSizeMm: Math.max(50, Math.min(200, parameters.baseSquareSizeMm + delta)),
+                  });
+                }}
               />
-              <div className="stl-preset-row">
-                {SIZE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.value}
-                    type="button"
-                    className={`mini-btn ${
-                      parameters.baseSquareSizeMm === preset.value ? 'active-preset' : ''
-                    }`}
-                    onClick={() => onUpdateParameters({ baseSquareSizeMm: preset.value })}
+              <div id="stl-size-marks" className="stl-size-marks">
+                <span className="sr-only">{t.stlExport.squareSizeHelp}. </span>
+                {SIZE_MARKS.map(({ label, value }) => (
+                  <span
+                    className="stl-size-mark"
+                    key={value}
+                    style={{ left: `${100 * sizePosition(value) / 40}%` }}
                   >
-                    {preset.label}
-                  </button>
+                    <span>{t.stlExport[label]}<br />{value} mm</span>
+                  </span>
                 ))}
-                <span className="stl-help-inline">{t.stlExport.squareSizeHelp}</span>
               </div>
             </div>
 

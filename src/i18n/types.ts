@@ -229,6 +229,11 @@ export interface TranslationCatalog {
       readonly pieces: { readonly label: string; readonly subtitle: string };
     };
     readonly squareSizeLabel: string;
+    readonly sizeVerySmall: string;
+    readonly sizeSmall: string;
+    readonly sizeMedium: string;
+    readonly sizeLarge: string;
+    readonly sizeVeryLarge: string;
     readonly squareSizeHelp: string;
     readonly pieceThicknessLabel: string;
     readonly pocketDepthLabel: string;

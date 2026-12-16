@@ -1933,17 +1933,62 @@ body,
   border-color: var(--accent);
 }
 
-.stl-preset-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+.stl-size-marks {
+  position: relative;
+  /* Match the native thumb's travel inside the slider. */
+  margin: -6px 8px 0;
+  height: calc(2.4em + 9px);
+  container-type: inline-size;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  pointer-events: none;
 }
 
-.stl-help-inline {
-  font-size: 0.73rem;
-  color: var(--text-muted);
-  margin-left: auto;
+.stl-size-mark {
+  position: absolute;
+  width: 0;
+  white-space: nowrap;
+}
+
+.stl-size-mark > span {
+  position: absolute;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+/* Align the end labels inward while keeping their ticks at the track limits. */
+.stl-size-mark:nth-child(2) > span {
+  transform: translateX(-8px);
+  text-align: left;
+}
+
+.stl-size-mark:last-child > span {
+  transform: translateX(calc(8px - 100%));
+  text-align: right;
+}
+
+@container (max-width: 330px) {
+  .stl-size-mark {
+    font-size: 0.65rem;
+  }
+
+  .stl-size-mark:nth-child(3) > span {
+    transform: translateX(calc(-50% + 0.65em));
+  }
+
+  .stl-size-mark:nth-last-child(2) > span {
+    transform: translateX(calc(-50% - 0.65em));
+  }
+}
+
+.stl-size-mark::before {
+  content: '';
+  display: block;
+  margin: 0 auto 3px;
+  width: 1px;
+  height: 6px;
+  background: currentColor;
 }
 
 .stl-view-switch [aria-pressed="true"],
