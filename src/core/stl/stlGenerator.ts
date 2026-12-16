@@ -1,3 +1,4 @@
+import { latticeOpenings, type BasePattern } from './lattice';
 import {
   perimeter, pieceSection, type PrintSection,
 } from './filament';
@@ -14,6 +15,7 @@ import {
 export type StlExportStyle = 'tray' | 'stencil' | 'pieces';
 
 export interface StlParameters {
+  readonly basePattern: BasePattern;
   readonly outerShape: 'rectangular' | 'contour';
   readonly contourWidthMm: number;
   readonly style: StlExportStyle;
@@ -21,7 +23,7 @@ export interface StlParameters {
   readonly baseSquareSizeMm: number;
   /** Depth of the puzzle pocket or thickness of printed pieces (mm, typical: 3–6 mm). */
   readonly pocketDepthMm: number;
-  /** Solid floor thickness underneath the pocket for 'tray' style (mm, typical: 1.6–3 mm). */
+  /** Floor thickness underneath the pocket for 'tray' style (mm, typical: 1.6–3 mm). */
   readonly baseThicknessMm: number;
   /** Rectangular rim width around the puzzle pocket (mm, typical: 6–15 mm). */
   readonly wallWidthMm: number;
@@ -30,6 +32,7 @@ export interface StlParameters {
 }
 
 export const DEFAULT_STL_PARAMETERS: StlParameters = {
+  basePattern: 'solid',
   outerShape: 'contour',
   contourWidthMm: 3,
   style: 'tray',
@@ -72,6 +75,7 @@ export interface StlExportResult {
 
 export function clampStlParameters(params: StlParameters): StlParameters {
   return {
+    basePattern: params.basePattern,
     outerShape: params.outerShape,
     contourWidthMm: clamp(params.contourWidthMm, 1, 10),
     style: params.style,
@@ -151,8 +155,9 @@ function appendHorizontalCap(
   holesCW: readonly Polygon[],
   z: number,
   facingUp: boolean,
+  grid = false,
 ): void {
-  const { vertices, triangles: tris } = triangulatePolygonWithHoles(outerCCW, holesCW);
+  const { vertices, triangles: tris } = triangulatePolygonWithHoles(outerCCW, holesCW, grid);
   for (const [i0, i1, i2] of tris) {
     const p0 = vertices[i0]!;
     const p1 = vertices[i1]!;
@@ -243,10 +248,18 @@ export function generatePuzzleStl(
       ? params.baseThicknessMm + params.pocketDepthMm
       : params.pocketDepthMm;
 
+  const grid = params.style === 'tray' && params.basePattern !== 'solid';
+  const holes = grid
+    ? latticeOpenings(shiftedOuterPockets, shiftedHoleIslands, params.baseSquareSizeMm, params.basePattern)
+    : [];
+  for (const hole of holes) appendVerticalWalls(triangles, hole, 0, params.baseThicknessMm);
+
   for (const ring of footprint) {
     const outer = shiftRing(ring);
     const openings = pocketHolesCW.filter((hole) => pointInsidePolygon(hole[0]!, outer));
-    appendHorizontalCap(triangles, outer, params.style === 'tray' ? [] : openings, 0, false);
+    const bottom = params.style === 'tray'
+      ? holes.filter((hole) => pointInsidePolygon(hole[0]!, outer)) : openings;
+    appendHorizontalCap(triangles, outer, bottom, 0, false, grid);
     appendVerticalWalls(triangles, outer, 0, totalHeightMm);
     appendHorizontalCap(triangles, outer, openings, totalHeightMm, true);
   }
@@ -259,11 +272,11 @@ export function generatePuzzleStl(
       const pocketCCW = shiftedOuterPockets[i]!;
       const pocketCW = pocketHolesCW[i]!;
       // Find any island holes strictly inside this pocket ring
-      const islandsInside = shiftedHoleIslands.filter(
+      const floorHoles = [...shiftedHoleIslands, ...holes].filter(
         (hole) => hole.length > 0 && pointInsidePolygon(hole[0]!, pocketCCW),
       );
 
-      appendHorizontalCap(triangles, pocketCCW, islandsInside, zBase, true);
+      appendHorizontalCap(triangles, pocketCCW, floorHoles, zBase, true, grid);
       appendVerticalWalls(triangles, pocketCW, zBase, totalHeightMm);
     }
 
@@ -280,7 +293,7 @@ export function generatePuzzleStl(
 
   const headerText = `Tangram ${puzzle.code} ${puzzle.id} (${params.style}) ${params.baseSquareSizeMm}mm`;
   const buffer = encodeBinaryStl(triangles, headerText);
-  const slug = `${puzzle.code.toLowerCase()}-${puzzle.id}-${params.style}-${params.outerShape}-${Math.round(params.baseSquareSizeMm)}mm.stl`;
+  const slug = `${puzzle.code.toLowerCase()}-${puzzle.id}-${params.style}-${params.outerShape}${grid ? '-' + params.basePattern : ''}-${Math.round(params.baseSquareSizeMm)}mm.stl`;
 
   const area = (rings: readonly Polygon[]) =>
     rings.reduce((sum, ring) => sum + signedArea(ring), 0);
@@ -289,7 +302,7 @@ export function generatePuzzleStl(
   const cutout = params.style === 'tray' ? trayPocket : opening;
 
   // Split the model vertically into the full-height rim and the exposed floor.
-  // Only the rim has perimeter walls. The floor shares its edges with the rim.
+  const removedArea = -area(holes); // Clockwise holes have negative signed area.
   const outerArea = area(footprint);
   const rimLength = perimeter(footprint) + perimeter(shiftedOuterPockets)
     + (params.style === 'tray' ? perimeter(shiftedHoleIslands) : 0);
@@ -297,10 +310,10 @@ export function generatePuzzleStl(
   return {
     sections: [
       { area: outerArea - cutout, perimeter: rimLength, height: totalHeightMm },
-      { area: cutout, perimeter: 0, height: totalHeightMm - params.pocketDepthMm },
+      { area: cutout - removedArea, perimeter: perimeter(holes), height: totalHeightMm - params.pocketDepthMm },
     ],
     frame: {
-      volumeMm3: outerArea * totalHeightMm - cutout * params.pocketDepthMm,
+      volumeMm3: outerArea * totalHeightMm - cutout * params.pocketDepthMm - removedArea * params.baseThicknessMm,
       parts: footprint.length,
     },
     buffer,

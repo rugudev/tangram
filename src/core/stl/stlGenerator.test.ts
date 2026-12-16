@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPuzzleById, PUZZLE_CATALOG } from '../puzzles/catalog';
+import { estimateFilament } from './filament';
 import { DEFAULT_STL_PARAMETERS, generatePuzzleStl } from './stlGenerator';
 
 interface ParsedFacet {
@@ -135,7 +136,44 @@ describe('parametric binary STL generator', () => {
     expect(volumeMm3).toBeCloseTo(40000, -1);
   });
 
+  it('opens up the narrow butterfly wings while retaining a supporting lattice', () => {
+    const butterfly = getPuzzleById('monarch-butterfly')!;
+    for (const baseSquareSizeMm of [50, 100, 200]) {
+      const params = { ...DEFAULT_STL_PARAMETERS, baseSquareSizeMm };
+      const solid = generatePuzzleStl(butterfly, params);
+      const light = generatePuzzleStl(butterfly, { ...params, basePattern: 'honeycomb' });
+      const remaining = light.sections[1]!.area / solid.sections[1]!.area;
+      expect(remaining).toBeGreaterThan(0.15);
+      expect(remaining).toBeLessThan(baseSquareSizeMm === 50 ? 0.55 : 0.4);
+      assertWatertightManifoldMesh(light.buffer);
+    }
+  });
+
+  it('ignores the saved grid preference for open stencils and pieces', () => {
+    const puzzle = getPuzzleById('classic-square')!;
+    for (const style of ['stencil', 'pieces'] as const) {
+      const params = { ...DEFAULT_STL_PARAMETERS, style };
+      const standard = generatePuzzleStl(puzzle, params);
+      const grid = generatePuzzleStl(puzzle, { ...params, basePattern: 'honeycomb' });
+      expect(grid.buffer).toEqual(standard.buffer);
+      expect(grid.filename).toBe(standard.filename);
+    }
+  });
+
   for (const puzzle of PUZZLE_CATALOG) {
+    it.each(['honeycomb', 'square', 'diagonal', 'triangular'] as const)(`exports watertight %s bases for ${puzzle.code}`, (basePattern) => {
+      for (const outerShape of ['rectangular', 'contour'] as const) {
+        const params = { ...DEFAULT_STL_PARAMETERS, outerShape };
+        const solid = generatePuzzleStl(puzzle, params);
+        const result = generatePuzzleStl(puzzle, { ...params, basePattern });
+        expect(result.dimensionsMm).toEqual(solid.dimensionsMm);
+        expect(estimateFilament(result.sections).grams).toBeLessThan(estimateFilament(solid.sections).grams);
+        const { volumeMm3 } = assertWatertightManifoldMesh(result.buffer);
+        expect(result.frame?.volumeMm3).toBeCloseTo(volumeMm3, 1);
+        expect(result.sections[1]!.perimeter).toBeGreaterThan(0);
+      }
+    });
+
     it(`exports watertight frames with accurate volumes for ${puzzle.code} ${puzzle.name}`, () => {
       const rectangle = generatePuzzleStl(puzzle, {
         ...DEFAULT_STL_PARAMETERS,

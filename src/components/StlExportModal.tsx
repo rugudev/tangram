@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BASE_PATTERNS,
   DEFAULT_STL_PARAMETERS,
   estimateFilament,
   generatePuzzleStl,
@@ -27,6 +28,65 @@ const SIZE_PRESETS = [
   { label: '140 mm', value: 140 },
 ] as const;
 
+function PatternHelp() {
+  const { t: { stlExport } } = useI18n();
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <span
+      className="stl-pattern-help"
+      ref={container}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}
+    >
+      <button
+        type="button"
+        aria-label={stlExport.patternHelpLabel}
+        aria-expanded={open}
+        aria-describedby={open ? 'stl-pattern-help' : undefined}
+        onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setOpen(true); }}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen(!open)}
+      >
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="10" cy="6.3" r="1.1" fill="currentColor" />
+          <path d="M10 9v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      </button>
+      {open && (
+        <span id="stl-pattern-help" role="tooltip">
+          {BASE_PATTERNS.map((pattern) => (
+            <span key={pattern}>
+              <strong>{stlExport.patterns[pattern]}</strong> · {stlExport.patternHelp[pattern]}
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function StlExportModal({
   isOpen,
   puzzle,
@@ -44,7 +104,7 @@ export function StlExportModal({
       return;
     }
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
@@ -176,6 +236,28 @@ export function StlExportModal({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {parameters.style === 'tray' && (
+              <div className="stl-label-row stl-pattern-row">
+                <div className="stl-pattern-label">
+                  <label className="stl-label" htmlFor="stl-base-pattern">
+                    {t.stlExport.basePattern}
+                  </label>
+                  <PatternHelp />
+                </div>
+                <select
+                  id="stl-base-pattern"
+                  value={parameters.basePattern}
+                  onChange={(e) => onUpdateParameters({
+                    basePattern: e.target.value as StlParameters['basePattern'],
+                  })}
+                >
+                  {BASE_PATTERNS.map((pattern) => (
+                    <option key={pattern} value={pattern}>{t.stlExport.patterns[pattern]}</option>
+                  ))}
+                </select>
               </div>
             )}
 

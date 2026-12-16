@@ -1,4 +1,5 @@
 import {
+  BASE_PATTERNS,
   clampStlParameters,
   DEFAULT_STL_PARAMETERS,
   DEFAULT_THEME,
@@ -172,6 +173,8 @@ function sanitizeStlParameters(raw: unknown): StlParameters {
 
   return clampStlParameters({
     style,
+    basePattern: BASE_PATTERNS.find((pattern) => pattern === obj.basePattern)
+      ?? (obj.gridBase === true ? 'honeycomb' : 'solid'),
     outerShape: obj.outerShape === 'rectangular' ? 'rectangular' : 'contour',
     contourWidthMm: typeof obj.contourWidthMm === 'number'
       ? obj.contourWidthMm : DEFAULT_STL_PARAMETERS.contourWidthMm,

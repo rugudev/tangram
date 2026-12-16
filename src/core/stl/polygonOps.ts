@@ -1,3 +1,4 @@
+import SweepContext from 'poly2tri/src/sweepcontext.js';
 import {
   cross,
   distance,
@@ -385,12 +386,13 @@ export interface Triangulation2D {
 
 /**
  * Triangulates a simple CCW outer polygon with zero or more CW hole polygons
- * via Eberly hole bridging + ear-clipping.
+ * via hole bridging and ear clipping, or constrained triangulation for perforated caps.
  * Preserves exact input vertex coordinates so extruded caps share bit-identical edges with side walls.
  */
 export function triangulatePolygonWithHoles(
   rawOuter: Polygon,
   rawHoles: readonly Polygon[] = [],
+  constrained = false,
 ): Triangulation2D {
   const outer = ensurePositiveWinding(rawOuter);
   const holes = rawHoles
@@ -399,6 +401,26 @@ export function triangulatePolygonWithHoles(
 
   // Shared vertex table so every emitted triangle references exact input points.
   const vertices: Vec2[] = [...outer];
+  if (constrained) {
+    // Grid cells require every boundary edge to survive triangulation.
+    // SweepContext mutates its input, so index copies and emit original points.
+    // Integer coordinates avoid numerical drift along collinear rows.
+    const indexed = (ring: Polygon, offset: number) =>
+      ring.map(({ x, y }, i) => ({
+        x: Math.round(x * 100000),
+        y: Math.round(y * 100000),
+        index: offset + i,
+      }));
+    const sweep = new SweepContext(indexed(outer, 0));
+    for (const hole of holes) {
+      sweep.addHole(indexed(hole, vertices.length));
+      vertices.push(...hole);
+    }
+    const triangles = sweep.triangulate().getTriangles().map((triangle) =>
+      triangle.getPoints().map((point) => (point as Vec2 & { index: number }).index) as [number, number, number],
+    );
+    return { vertices, triangles };
+  }
   let mergedRing: number[] = outer.map((_, idx) => idx);
 
   // Process holes from rightmost max-X to leftmost so horizontal +X bridge rays never cross another hole.

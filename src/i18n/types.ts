@@ -1,4 +1,4 @@
-import type { Difficulty, PieceId } from '../core';
+import type { BasePattern, Difficulty, PieceId } from '../core';
 import type { PhotoGuidanceCode } from '../core/vision/types';
 
 export const SUPPORTED_LOCALES = ['en', 'tr'] as const;
@@ -232,6 +232,10 @@ export interface TranslationCatalog {
     readonly squareSizeHelp: string;
     readonly pieceThicknessLabel: string;
     readonly pocketDepthLabel: string;
+    readonly basePattern: string;
+    readonly patternHelpLabel: string;
+    readonly patternHelp: Readonly<Record<BasePattern, string>>;
+    readonly patterns: Readonly<Record<BasePattern, string>>;
     readonly baseThicknessLabel: string;
     readonly wallWidthLabel: string;
     readonly clearanceLabel: string;

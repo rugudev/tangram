@@ -18,3 +18,4 @@ export * from './vision/homography';
 export * from './vision/segmentation';
 export * from './vision/matcher';
 export * from './stl/filament';
+export { BASE_PATTERNS, type BasePattern } from './stl/lattice';
