@@ -39,6 +39,24 @@ export interface PuzzleTranslation {
 }
 
 export interface TranslationCatalog {
+  readonly players: {
+    readonly first: string;
+    readonly switchLabel: string;
+    readonly title: string;
+    readonly done: string;
+    readonly local: string;
+    readonly progress: string;
+    readonly rename: string;
+    readonly switch: string;
+    readonly add: string;
+    readonly name: string;
+    readonly save: string;
+    readonly play: string;
+    readonly cancel: string;
+    readonly invalidName: string;
+    readonly duplicate: string;
+    readonly storageError: string;
+  };
   readonly app: {
     readonly brandTitle: string;
     readonly documentTitle: string;
@@ -246,6 +264,8 @@ export interface TranslationCatalog {
     readonly clearanceLabel: string;
     readonly clearanceHelp: string;
     readonly resetDefaults: string;
+    readonly previewLoadError: string;
+    readonly reload: string;
     readonly loadingPreview: string;
     readonly downloadButton: string;
     readonly webglUnavailableLine1: string;

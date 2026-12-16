@@ -6,6 +6,7 @@ import {
   resolveActiveTheme,
 } from './core';
 import { ControlBar } from './components/ControlBar';
+import { PlayerDialog } from './components/PlayerDialog';
 import { HeaderMenu } from './components/HeaderMenu';
 import { PhotoVerifyModal } from './components/PhotoVerifyModal';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
@@ -22,12 +23,10 @@ import {
   type GameAction,
   type GameState,
 } from './state/gameReducer';
-import {
-  createLocalUserDataRepository,
-  getBrowserLocalStorage,
-} from './storage/userDataStore';
+import { getBrowserLocalStorage, type UserDataRepository } from './storage/userDataStore';
+import { createPlayerStore, type Players } from './storage/players';
 
-const userDataRepository = createLocalUserDataRepository(getBrowserLocalStorage());
+const playerStore = createPlayerStore(getBrowserLocalStorage());
 
 function detectCompactMobile(): boolean {
   if (typeof window === 'undefined') return false;
@@ -35,6 +34,17 @@ function detectCompactMobile(): boolean {
 }
 
 export function App() {
+  const [players, setPlayers] = useState(playerStore.load);
+  return <PlayerGame key={players.active} players={players} onChange={setPlayers} />;
+}
+
+interface PlayerProps {
+  readonly players: Players;
+  readonly onChange: (players: Players) => void;
+}
+
+function PlayerGame({ players, onChange }: PlayerProps) {
+  const userDataRepository = useMemo(() => playerStore.dataFor(players.active), [players.active]);
   const [state, dispatch] = useReducer(gameReducer, undefined, () =>
     createInitialGameState(
       userDataRepository.load(),
@@ -49,19 +59,23 @@ export function App() {
 
   return (
     <I18nProvider locale={state.locale} onChangeLocale={handleLocaleChange}>
-      <TangramAppShell state={state} dispatch={dispatch} />
+      <TangramAppShell state={state} dispatch={dispatch} players={players}
+        onChange={onChange} userDataRepository={userDataRepository} />
     </I18nProvider>
   );
 }
 
-interface TangramAppShellProps {
+interface TangramAppShellProps extends PlayerProps {
+  readonly userDataRepository: UserDataRepository;
   readonly state: GameState;
   readonly dispatch: React.Dispatch<GameAction>;
 }
 
-function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
+function TangramAppShell({ state, dispatch, players, onChange, userDataRepository }: TangramAppShellProps) {
   const { t, format, themeName, puzzleText } = useI18n();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
+  const [showPlayers, setShowPlayers] = useState(false);
+  const playerName = players.list.find(p => p.id === players.active)?.name || t.players.first;
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
@@ -143,6 +157,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
     state.stlParameters,
     state.locale,
     state.hasExplicitLocale,
+    userDataRepository,
   ]);
 
   useEffect(() => {
@@ -159,7 +174,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       flushSave();
     };
-  }, []);
+  }, [userDataRepository]);
 
   const activePuzzle = useMemo(
     () => getPuzzleById(state.puzzleId) ?? PUZZLE_CATALOG[0]!,
@@ -188,6 +203,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
   // Keyboard shortcuts for smooth desktop manipulation (paused in Physical mode or when a modal is open)
   useEffect(() => {
     if (
+      showPlayers ||
       isHeaderMenuOpen ||
       isThemeStudioOpen ||
       isStlModalOpen ||
@@ -278,6 +294,7 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     dispatch,
+    showPlayers,
     isHeaderMenuOpen,
     isThemeStudioOpen,
     isStlModalOpen,
@@ -305,7 +322,14 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
           <span className="brand-mark" aria-hidden="true">
             <ThemePreviewIcon colors={activeTheme.colors} size={24} />
           </span>
-          <h1>{t.app.brandTitle}</h1>
+          <div className="brand-player">
+            <h1>{t.app.brandTitle}</h1>
+            <button type="button" className="player-trigger" aria-haspopup="dialog"
+              aria-label={format(t.players.switchLabel, { name: playerName })}
+              title={playerName} onClick={() => setShowPlayers(true)}>
+              <span>{playerName}</span><span aria-hidden="true">▾</span>
+            </button>
+          </div>
         </div>
 
         <div className="header-center-info">
@@ -383,6 +407,16 @@ function TangramAppShell({ state, dispatch }: TangramAppShellProps) {
           />
         </div>
       </header>
+
+      {showPlayers && (
+        <PlayerDialog
+          players={players}
+          store={playerStore}
+          current={persistedDataRef.current}
+          onChange={onChange}
+          onClose={() => setShowPlayers(false)}
+        />
+      )}
 
       {/* Mobile-only compact 1-row puzzle switcher bar (opens full Puzzle Drawer on tap) */}
       {isMobileViewport && (

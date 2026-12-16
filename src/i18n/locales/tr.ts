@@ -1,6 +1,24 @@
 import type { TranslationCatalog } from '../types';
 
 export const tr: TranslationCatalog = {
+  players: {
+    first: 'Oyuncu 1',
+    switchLabel: 'Şu anki oyuncu {name}. Oyuncu değiştir',
+    title: 'Kim oynuyor?',
+    done: 'Tamam',
+    local: 'Her oyuncunun ilerlemesi bu tarayıcıda ayrı kaydedilir.',
+    progress: '{total} bulmacadan {count} tanesi çözüldü',
+    rename: 'Adı değiştir',
+    switch: 'Geç',
+    add: 'Oyuncu ekle',
+    name: 'Oyuncu adı',
+    save: 'Kaydet',
+    play: 'Ekle ve oyna',
+    cancel: 'İptal',
+    invalidName: 'En fazla 32 karakterlik bir ad girin.',
+    duplicate: 'Bu ad zaten kullanılıyor.',
+    storageError: 'Değişiklikler kaydedilemedi. Tarayıcı depolama alanını kontrol edip tekrar deneyin.',
+  },
   app: {
     brandTitle: 'Tangram',
     documentTitle: 'Tangram',
@@ -248,6 +266,8 @@ export const tr: TranslationCatalog = {
     clearanceLabel: 'Oturma Payı (Tolerans)',
     clearanceHelp: '0.25 mm sıkı · 0.35 mm standart FDM · 0.50 mm rahat yerleştirme',
     resetDefaults: 'Varsayılanlara Sıfırla',
+    previewLoadError: '3D önizleme yüklenemedi. Güncel sürüm için uygulamayı yeniden açın.',
+    reload: 'Sayfayı yenile',
     loadingPreview: '3D önizleme yükleniyor…',
     downloadButton: '⬇ İndir: {filename}',
     webglUnavailableLine1:

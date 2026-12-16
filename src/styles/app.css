@@ -2784,3 +2784,146 @@ body,
     min-height: 260px;
   }
 }
+
+.brand-player {
+  min-width: 0;
+}
+
+.player-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 140px;
+  min-height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.player-trigger span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-dialog {
+  width: min(410px, 94vw);
+  max-height: 90dvh;
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+.player-dialog::backdrop {
+  background: rgb(26 30 34 / 45%);
+}
+
+.player-heading, .player-form-row, .player-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-heading {
+  justify-content: space-between;
+}
+
+.player-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.player-dialog p, .player-detail span {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.player-list {
+  display: grid;
+  gap: 6px;
+  max-height: 42dvh;
+  overflow-y: auto;
+  margin-bottom: 18px;
+}
+
+.player-row {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  text-align: left;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.player-row[aria-current], .player-row:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.player-avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.player-detail {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.player-dialog label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.player-form-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.player-dialog [role="alert"] {
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .app-header .brand {
+    flex-shrink: 1;
+  }
+  .player-trigger {
+    max-width: min(120px, 100%);
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header .brand-mark {
+    display: none;
+  }
+}

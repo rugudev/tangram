@@ -48,7 +48,7 @@ export interface PersistedUserData {
 
 export interface UserDataRepository {
   load(): PersistedUserData;
-  save(data: PersistedUserData): void;
+  save(data: PersistedUserData): boolean;
   clear(): void;
 }
 
@@ -284,12 +284,13 @@ export function createLocalUserDataRepository(
       }
     },
 
-    save(data: PersistedUserData): void {
-      if (!storage) return;
+    save(data: PersistedUserData): boolean {
+      if (!storage) return false;
       try {
         storage.setItem(storageKey, JSON.stringify(data));
+        return true;
       } catch {
-        // Ignore quota or private-browsing storage errors so gameplay never breaks.
+        return false;
       }
     },
 

@@ -1,6 +1,24 @@
 import type { TranslationCatalog } from '../types';
 
 export const en: TranslationCatalog = {
+  players: {
+    first: 'Player 1',
+    switchLabel: 'Current player {name}. Switch players',
+    title: 'Who’s playing?',
+    done: 'Done',
+    local: 'Each player’s progress is saved separately in this browser.',
+    progress: '{count} of {total} puzzles solved',
+    rename: 'Rename',
+    switch: 'Switch',
+    add: 'Add a player',
+    name: 'Player name',
+    save: 'Save',
+    play: 'Add & play',
+    cancel: 'Cancel',
+    invalidName: 'Enter a name up to 32 characters long.',
+    duplicate: 'That name is already taken.',
+    storageError: 'Couldn’t save changes. Check browser storage and try again.',
+  },
   app: {
     brandTitle: 'Tangram',
     documentTitle: 'Tangram',
@@ -246,6 +264,8 @@ export const en: TranslationCatalog = {
     clearanceLabel: 'Fit Clearance (Tolerance)',
     clearanceHelp: '0.25 mm snug · 0.35 mm standard FDM · 0.50 mm easy drop-in',
     resetDefaults: 'Reset Defaults',
+    previewLoadError: 'The 3D preview couldn’t load. Reopen the app to get the latest version.',
+    reload: 'Reload page',
     loadingPreview: 'Loading 3D preview…',
     downloadButton: '⬇ Download {filename}',
     webglUnavailableLine1:

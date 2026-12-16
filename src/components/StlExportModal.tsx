@@ -10,7 +10,23 @@ import {
 } from '../core';
 import { useI18n } from '../i18n';
 
-const LazyStlPreview3D = lazy(() => import('./StlPreview3D'));
+function PreviewUnavailable() {
+  const { t } = useI18n();
+  return (
+    <div className="stl-3d-fallback" role="status">
+      <p>{t.stlExport.previewLoadError}</p>
+      <p>{t.stlExport.webglUnavailableLine2}</p>
+      <button type="button" className="btn" onClick={() => window.location.reload()}>
+        {t.stlExport.reload}
+      </button>
+    </div>
+  );
+}
+
+// Keep the exporter mounted if a stale tab or a connection failure loses the preview chunk.
+const LazyStlPreview3D = lazy(() =>
+  import('./StlPreview3D').catch(() => ({ default: PreviewUnavailable })),
+);
 
 interface StlExportModalProps {
   readonly isOpen: boolean;
