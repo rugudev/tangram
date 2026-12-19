@@ -135,6 +135,20 @@ describe('gameReducer', () => {
     expect(state.activeHint?.pieceId).not.toBe(hintedId);
   });
 
+  it('records and undoes a scan without changing the active board or losing digital credit', () => {
+    const initial = createInitialGameState(undefined, 'cozy-house');
+    const puzzleId = 'sitting-cat';
+    const previous = { puzzleId, completedAt: '2026-01-01', solveCount: 1, digitalSolveCount: 1 };
+    const action = { type: 'MARK_PHYSICAL_SOLVED', puzzleId } as const;
+    const saved = gameReducer({ ...initial, completions: { [puzzleId]: previous } }, action);
+    expect(saved.puzzleId).toBe(initial.puzzleId);
+    expect(saved.placements).toBe(initial.placements);
+    expect(saved.completions[puzzleId]).toEqual({ ...previous, physicalSolveCount: 1 });
+    expect(gameReducer(saved, action)).toBe(saved);
+    expect(gameReducer(saved, { type: 'UNDO_SCAN', puzzleId, previous }).completions[puzzleId]).toEqual(previous);
+    expect(gameReducer(gameReducer(initial, action), { type: 'UNDO_SCAN', puzzleId })).toEqual(initial);
+  });
+
   it('supports Physical mode completions, progressive physical hints, and clamped STL parameters', () => {
     let state = createInitialGameState(undefined, 'cozy-house');
     expect(state.solveMode).toBe('digital');

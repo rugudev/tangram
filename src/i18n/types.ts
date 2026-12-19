@@ -187,6 +187,21 @@ export interface TranslationCatalog {
     readonly instructionsPrintLabel: string;
     readonly instructionsEnd: string;
   };
+  readonly scan: {
+    readonly title: string;
+    readonly subtitle: string;
+    readonly heading: string;
+    readonly busy: string;
+    readonly failed: string;
+    readonly retry: string;
+    readonly none: string;
+    readonly choose: string;
+    readonly saved: string;
+    readonly already: string;
+    readonly undo: string;
+    readonly undone: string;
+    readonly match: string;
+  };
   readonly photoVerify: {
     readonly modalTitle: string;
     readonly modalSubtitle: string;

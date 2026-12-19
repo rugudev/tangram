@@ -160,6 +160,21 @@ export const tr: TranslationCatalog = {
     instructionsPrintLabel: '⬡ 3D Baskı',
     instructionsEnd: ' aracını kullanın.',
   },
+  scan: {
+    title: 'Bulmaca Tara',
+    subtitle: 'Net eşleşmeler otomatik kaydedilir. Fotoğraflar bu cihazda kalır.',
+    heading: 'Tamamladığınız tangramın fotoğrafını çekin',
+    busy: 'Bulmacalar karşılaştırılıyor…',
+    failed: 'Tarama başarısız oldu. Lütfen tekrar deneyin.',
+    retry: 'Yeniden tara',
+    none: 'Net bir eşleşme bulunamadı. Düz, zıt renkli bir zeminde tam yukarıdan tekrar çekin.',
+    choose: 'Çözüldü olarak kaydetmek için bulmacanızı seçin.',
+    saved: 'Fiziksel çözüm kaydedildi',
+    already: 'Fiziksel modda zaten çözüldü',
+    undo: 'Geri al',
+    undone: 'Kayıt geri alındı.',
+    match: '%{percent} örtüşme',
+  },
   photoVerify: {
     modalTitle: 'Çözüm Fotoğrafını Doğrula · {code} {name}',
     modalSubtitle:

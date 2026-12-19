@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cross, sub } from '../geometry/polygon';
 import type { Polygon, Vec2 } from '../geometry/types';
-import { getPuzzleById } from '../puzzles/catalog';
+import { getPuzzleById, PUZZLE_CATALOG } from '../puzzles/catalog';
 import { getPieceWorldPolygon, type PiecePlacement } from '../tangram/pieces';
 import { BUILT_IN_THEMES } from '../themes/themes';
 import { computeHomography } from './homography';
-import { verifyPuzzlePhoto } from './matcher';
+import { scanPuzzlePhoto, verifyPuzzlePhoto } from './matcher';
 import type { NormalizedQuad, RgbaImage } from './types';
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -176,6 +176,10 @@ describe('photo-based physical solution verification', () => {
       lightingGradient: 34,
     });
 
+    const scan = scanPuzzlePhoto(photo, PUZZLE_CATALOG);
+    expect(scan.candidates[0]?.id).toBe(square.id);
+    expect(scan.autoSave).toBe(true);
+
     const match = verifyPuzzlePhoto(photo, square);
     expect(match.isValid).toBe(true);
     expect(match.status).toBe('verified');
@@ -201,6 +205,10 @@ describe('photo-based physical solution verification', () => {
       lightingGradient: 24,
     });
 
+    const scan = scanPuzzlePhoto(photo, PUZZLE_CATALOG);
+    expect(scan.candidates[0]?.id).toBe(cat.id);
+    expect(scan.autoSave).toBe(true);
+
     const res = verifyPuzzlePhoto(photo, cat);
     expect(res.isValid).toBe(true);
     expect(res.matchedMirrored).toBe(true);
@@ -220,6 +228,10 @@ describe('photo-based physical solution verification', () => {
       themeIndex: 4, // Monochrome Slate
     });
 
+    const scan = scanPuzzlePhoto(photo, PUZZLE_CATALOG);
+    expect(scan.candidates[0]?.id).toBe(house.id);
+    expect(scan.autoSave).toBe(true);
+
     const res = verifyPuzzlePhoto(photo, house);
     expect(res.isValid).toBe(true);
     expect(res.iou).toBeGreaterThan(0.86);
@@ -234,6 +246,7 @@ describe('photo-based physical solution verification', () => {
       skipPieceIndex: 4,
     });
 
+    expect(scanPuzzlePhoto(incompletePhoto, PUZZLE_CATALOG).candidates).toEqual([]);
     const res = verifyPuzzlePhoto(incompletePhoto, boat);
     expect(res.isValid).toBe(false);
     expect(res.iou).toBeLessThan(0.82);
@@ -261,6 +274,24 @@ describe('photo-based physical solution verification', () => {
     expect(rectifiedResult.iou).toBeGreaterThan(0.85);
   });
 
+  it('ranks an upright square ahead of similar rotated silhouettes', () => {
+    const data = new Uint8ClampedArray(400 * 400 * 4).fill(255);
+    for (let y = 90; y < 310; y++) {
+      for (let x = 90; x < 310; x++) data.set([49, 130, 133, 255], 4 * (400 * y + x));
+    }
+    const scan = scanPuzzlePhoto({ width: 400, height: 400, data }, PUZZLE_CATALOG);
+    expect(scan.candidates[0]?.id).toBe('classic-square');
+  });
+
+  it('requires confirmation for indistinguishable silhouettes and limits choices to three', () => {
+    const square = getPuzzleById('classic-square')!;
+    const photo = renderSyntheticTangramPhoto(square.referenceSolution, { angleDeg: 12 });
+    const duplicates = ['a', 'b', 'c', 'd'].map(id => ({ ...square, id }));
+    const scan = scanPuzzlePhoto(photo, duplicates);
+    expect(scan.autoSave).toBe(false);
+    expect(scan.candidates).toHaveLength(3);
+  });
+
   it('handles blank tabletop images gracefully without false positives', () => {
     const square = getPuzzleById('classic-square')!;
     const blank = renderSyntheticTangramPhoto([], {
@@ -269,6 +300,7 @@ describe('photo-based physical solution verification', () => {
       lightingGradient: 10,
     });
 
+    expect(scanPuzzlePhoto(blank, PUZZLE_CATALOG)).toEqual({ candidates: [], autoSave: false });
     const res = verifyPuzzlePhoto(blank, square);
     expect(res.isValid).toBe(false);
     expect(res.status).toBe('no-shape');

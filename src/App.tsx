@@ -79,7 +79,9 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
-  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [photoMode, setPhotoMode] = useState<'scan' | 'verify' | null>(null);
+  const isPhotoModalOpen = photoMode !== null;
+  const closePhoto = useCallback(() => setPhotoMode(null), []);
   const [isMobilePuzzleDrawerOpen, setIsMobilePuzzleDrawerOpen] = useState(false);
   const [isCelebratingSolve, setIsCelebratingSolve] = useState(false);
   const [isFinishedOverlayOpen, setIsFinishedOverlayOpen] = useState(false);
@@ -397,6 +399,17 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             </button>
           </div>
 
+          <button type="button" className="btn btn-primary scan-trigger"
+            aria-label={t.scan.title} title={t.scan.title} aria-haspopup="dialog"
+            onClick={() => setPhotoMode('scan')}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h4l2-3h6l2 3h4v15H3z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>{t.scan.title}</span>
+          </button>
+
           <HeaderMenu
             isOpen={isHeaderMenuOpen}
             onOpenChange={setIsHeaderMenuOpen}
@@ -502,7 +515,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             onRevealAllPieces={() => dispatch({ type: 'REVEAL_ALL_PHYSICAL_PIECES' })}
             onHideHints={() => dispatch({ type: 'HIDE_PHYSICAL_HINTS' })}
             onMarkPhysicalSolved={() => dispatch({ type: 'MARK_PHYSICAL_SOLVED' })}
-            onOpenPhotoVerify={() => setIsPhotoModalOpen(true)}
+            onOpenPhotoVerify={() => setPhotoMode('verify')}
             onOpenStlExport={() => setIsStlModalOpen(true)}
             onSelectNextPuzzle={() => dispatch({ type: 'SELECT_PUZZLE', puzzleId: nextPuzzle.id })}
           />
@@ -636,7 +649,8 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
         isOpen={isPhotoModalOpen}
         puzzle={activePuzzle}
         onVerifiedSolve={() => dispatch({ type: 'MARK_PHYSICAL_SOLVED' })}
-        onClose={() => setIsPhotoModalOpen(false)}
+        onClose={closePhoto}
+        scan={photoMode === 'scan' ? { completions: state.completions, dispatch } : undefined}
       />
 
       <ThemeStudioModal

@@ -101,71 +101,33 @@ interface AlignmentScore {
  * Evaluates a candidate alignment mapping detected silhouette points (normalized around centroid
  * in canonical units) onto the target N x N raster grid.
  */
-function evaluateAlignment(
+function countAlignedSamples(
   pointsX: Float32Array,
   pointsY: Float32Array,
   stride: number,
   targetGrid: Uint8Array,
-  targetPixelCount: number,
   extent: number,
-  gridSize: number,
   angleDeg: number,
   mirrored: boolean,
-  dx: number,
-  dy: number,
-  scaleAdjust: number,
-  visitedBuffer: Uint16Array,
-  visitStamp: number,
-): AlignmentScore {
+): number {
   const rad = (angleDeg * Math.PI) / 180;
-  const cos = Math.cos(rad) * scaleAdjust;
-  const sin = Math.sin(rad) * scaleAdjust;
-  const invStep = gridSize / (extent * 2);
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const invStep = RASTER_GRID_SIZE / (extent * 2);
 
-  let detectedHits = 0;
-  let overlapHits = 0;
-
+  // Every angle uses the same equal-area samples. Deduplicating raster cells
+  // biases the ranking against angles where samples land in the same cell.
+  let hits = 0;
   for (let i = 0; i < pointsX.length; i += stride) {
     const px = mirrored ? -pointsX[i]! : pointsX[i]!;
     const py = pointsY[i]!;
-
-    const rx = px * cos - py * sin + dx;
-    const ry = px * sin + py * cos + dy;
-
-    const gx = Math.floor((rx + extent) * invStep);
-    const gy = Math.floor((ry + extent) * invStep);
-    if (gx < 0 || gx >= gridSize || gy < 0 || gy >= gridSize) {
-      detectedHits++;
-      continue;
-    }
-
-    const cell = gy * gridSize + gx;
-    if (visitedBuffer[cell] === visitStamp) continue;
-    visitedBuffer[cell] = visitStamp;
-
-    detectedHits++;
-    if (targetGrid[cell] === 1) {
-      overlapHits++;
+    const gx = Math.floor((px * cos - py * sin + extent) * invStep);
+    const gy = Math.floor((px * sin + py * cos + extent) * invStep);
+    if (gx >= 0 && gx < RASTER_GRID_SIZE && gy >= 0 && gy < RASTER_GRID_SIZE) {
+      hits += targetGrid[gy * RASTER_GRID_SIZE + gx]!;
     }
   }
-
-  // Scale sampled count back when striding in coarse search
-  const effectiveTarget = stride === 1 ? targetPixelCount : Math.max(1, targetPixelCount / stride);
-  const union = detectedHits + effectiveTarget - overlapHits;
-  const iou = union > 0 ? overlapHits / union : 0;
-  const precision = detectedHits > 0 ? overlapHits / detectedHits : 0;
-  const recall = effectiveTarget > 0 ? overlapHits / effectiveTarget : 0;
-
-  return {
-    iou,
-    precision,
-    recall,
-    angleDeg,
-    mirrored,
-    dx,
-    dy,
-    scaleAdjust,
-  };
+  return hits;
 }
 
 /**
@@ -177,6 +139,39 @@ export function verifyPuzzlePhoto(
   puzzle: CompiledPuzzle,
   options: PhotoVerificationOptions = {},
 ): PhotoVerificationResult {
+  const prepared = preparePhoto(rawImage, options);
+  return prepared.status === 'no-shape' ? prepared : matchPreparedPhoto(prepared, puzzle);
+}
+
+export interface ScanCandidate {
+  readonly id: string;
+  readonly iou: number;
+}
+
+export interface ScanResult {
+  readonly candidates: ScanCandidate[];
+  readonly autoSave: boolean;
+}
+
+/** Rank by silhouette overlap. A passing verification alone cannot disambiguate similar puzzles. */
+export function scanPuzzlePhoto(image: RgbaImage, catalog: readonly CompiledPuzzle[]): ScanResult {
+  const prepared = preparePhoto(image, {});
+  if (prepared.status === 'no-shape') return { candidates: [], autoSave: false };
+
+  const ranked = catalog.map((puzzle) => ({
+    id: puzzle.id,
+    iou: matchPreparedPhoto(prepared, puzzle).iou,
+  })).sort((a, b) => b.iou - a.iou);
+
+  const best = ranked[0]?.iou ?? 0;
+  const lead = best - (ranked[1]?.iou ?? 0);
+  return {
+    candidates: ranked.slice(0, 3).filter(({ iou }) => iou >= DEFAULT_PASS_IOU),
+    autoSave: best >= 0.90 && lead >= 0.06,
+  };
+}
+
+function preparePhoto(rawImage: RgbaImage, options: PhotoVerificationOptions) {
   const quad = options.quad ?? FULL_FRAME_QUAD;
   const sensitivity = options.sensitivity ?? 0;
   const allowMirror = options.allowMirror ?? true;
@@ -209,7 +204,7 @@ export function verifyPuzzlePhoto(
       guidance: tooSmall
         ? 'No Tangram shape detected clearly. Try a higher-contrast table surface or increase Sensitivity.'
         : 'Too much of the background was detected. Keep a clean border around the puzzle or lower Sensitivity.',
-    };
+    } satisfies PhotoVerificationResult;
   }
 
   // Compute centroid and exact rotation-invariant scale factor: sqrt(16) / sqrt(foregroundPixels)
@@ -249,6 +244,19 @@ export function verifyPuzzlePhoto(
     }
   }
 
+  return {
+    seg, detCx, detCy, canonicalUnitsPerPx, pointsX, pointsY, maxRadius, allowMirror, passThreshold,
+  };
+}
+
+function matchPreparedPhoto(
+  prepared: Exclude<ReturnType<typeof preparePhoto>, PhotoVerificationResult>,
+  puzzle: CompiledPuzzle,
+): PhotoVerificationResult {
+  const {
+    seg, detCx, detCy, canonicalUnitsPerPx, pointsX, pointsY, maxRadius, allowMirror, passThreshold,
+  } = prepared;
+  const { width: w, height: h, mask, foregroundPixels, thresholdUsed } = seg;
   const targetCentroid = computePuzzleSilhouetteCentroid(puzzle);
   const targetMaxExtent = Math.max(
     Math.abs(puzzle.bounds.minX - targetCentroid.x),
@@ -265,48 +273,22 @@ export function verifyPuzzlePhoto(
     RASTER_GRID_SIZE,
   );
 
-  // Use a dense point set for accurate fine raster matching without missing target cells
-  // (re-sample detected mask directly on the target grid during fine pass for exact pixel-to-pixel IoU!)
-  const visitedBuffer = new Uint16Array(RASTER_GRID_SIZE * RASTER_GRID_SIZE);
-  let stamp = 1;
-  const nextStamp = () => {
-    stamp++;
-    if (stamp >= 65000) {
-      visitedBuffer.fill(0);
-      stamp = 1;
-    }
-    return stamp;
-  };
-
   // Stage 1: Coarse angular scan every 6° across [0, 360) x [normal, mirrored]
   const mirrorModes = allowMirror ? [false, true] : [false];
-  const coarseCandidates: AlignmentScore[] = [];
+  const coarseCandidates: { hits: number; angleDeg: number; mirrored: boolean }[] = [];
   const coarseStride = Math.max(1, Math.floor(foregroundPixels / 650));
 
   for (const mirrored of mirrorModes) {
     for (let deg = 0; deg < 360; deg += 6) {
-      const score = evaluateAlignment(
-        pointsX,
-        pointsY,
-        coarseStride,
-        targetGrid,
-        targetPixelCount,
-        extent,
-        RASTER_GRID_SIZE,
-        deg,
-        mirrored,
-        0,
-        0,
-        1.0,
-        visitedBuffer,
-        nextStamp(),
+      const hits = countAlignedSamples(
+        pointsX, pointsY, coarseStride, targetGrid, extent, deg, mirrored,
       );
-      coarseCandidates.push(score);
+      coarseCandidates.push({ hits, angleDeg: deg, mirrored });
     }
   }
 
   // Keep top 5 angular peaks for exact full-grid refinement
-  coarseCandidates.sort((a, b) => b.iou - a.iou);
+  coarseCandidates.sort((a, b) => b.hits - a.hits);
   const topPeaks = coarseCandidates.slice(0, 5);
 
   // Stage 2: Exact pixel-level inverse rasterization refinement around top peaks

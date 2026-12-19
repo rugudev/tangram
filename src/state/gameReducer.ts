@@ -94,7 +94,8 @@ export type GameAction =
   | { readonly type: 'REQUEST_HINT' }
   | { readonly type: 'DISMISS_HINT' }
   | { readonly type: 'SET_SOLVE_MODE'; readonly mode: SolveMode }
-  | { readonly type: 'MARK_PHYSICAL_SOLVED' }
+  | { readonly type: 'MARK_PHYSICAL_SOLVED'; readonly puzzleId?: string }
+  | { readonly type: 'UNDO_SCAN'; readonly puzzleId: string; readonly previous?: CompletionMap[string] }
   | { readonly type: 'REVEAL_PHYSICAL_HINT' }
   | { readonly type: 'REVEAL_ALL_PHYSICAL_PIECES' }
   | { readonly type: 'HIDE_PHYSICAL_HINTS' }
@@ -584,15 +585,25 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         solveMode: action.mode,
       };
 
+    case 'UNDO_SCAN': {
+      const completions = { ...state.completions };
+      if (action.previous) completions[action.puzzleId] = action.previous;
+      else delete completions[action.puzzleId];
+      return { ...state, completions };
+    }
+
     case 'MARK_PHYSICAL_SOLVED': {
-      const existing = state.completions[puzzle.id];
+      const id = action.puzzleId ?? puzzle.id;
+      if (!getPuzzleById(id)) return state;
+      const existing = state.completions[id];
+      if (existing?.physicalSolveCount) return state;
       const hasDigital = existing
-        ? (existing.digitalSolveCount ?? ((existing.physicalSolveCount ?? 0) > 0 ? 0 : 1)) > 0
+        ? (existing.digitalSolveCount ?? 1) > 0
         : false;
       const nextCompletions: CompletionMap = {
         ...state.completions,
-        [puzzle.id]: {
-          puzzleId: puzzle.id,
+        [id]: {
+          puzzleId: id,
           completedAt: existing?.completedAt ?? new Date().toISOString(),
           solveCount: 1,
           digitalSolveCount: hasDigital ? 1 : 0,

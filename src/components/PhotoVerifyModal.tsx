@@ -11,9 +11,11 @@ import {
   type Vec2,
 } from '../core';
 
+import { ScanReview, type ScanProgress } from './ScanReview';
 import { useI18n } from '../i18n';
 
 interface PhotoVerifyModalProps {
+  readonly scan?: ScanProgress;
   readonly isOpen: boolean;
   readonly puzzle: CompiledPuzzle;
   readonly onVerifiedSolve: () => void;
@@ -50,6 +52,7 @@ function extractRgbaFromSource(
 }
 
 export function PhotoVerifyModal({
+  scan,
   isOpen,
   puzzle,
   onVerifiedSolve,
@@ -115,13 +118,13 @@ export function PhotoVerifyModal({
 
   // Run verification live whenever photo, puzzle, quad, or sensitivity changes
   const verification: PhotoVerificationResult | null = useMemo(() => {
-    if (!sourceImage) return null;
+    if (!sourceImage || scan) return null;
     return verifyPuzzlePhoto(sourceImage, puzzle, {
       quad,
       sensitivity,
       allowMirror: true,
     });
-  }, [sourceImage, puzzle, quad, sensitivity]);
+  }, [sourceImage, puzzle, quad, sensitivity, scan]);
 
   // Paint the rectified photo + detected mask + aligned target silhouette overlay onto the review canvas
   useEffect(() => {
@@ -307,12 +310,12 @@ export function PhotoVerifyModal({
         <div className="theme-modal-header">
           <div>
             <h2 id="photo-verify-title">
-              {format(t.photoVerify.modalTitle, {
+              {scan ? t.scan.title : format(t.photoVerify.modalTitle, {
                 code: puzzle.code,
                 name: localizedPuzzle.name,
               })}
             </h2>
-            <p className="theme-modal-subtitle">{t.photoVerify.modalSubtitle}</p>
+            <p className="theme-modal-subtitle">{scan ? t.scan.subtitle : t.photoVerify.modalSubtitle}</p>
           </div>
           <button
             type="button"
@@ -366,7 +369,7 @@ export function PhotoVerifyModal({
                 if (file) handleLoadImageFile(file);
               }}
             >
-              <div className="photo-target-preview" aria-hidden="true">
+              {!scan && <div className="photo-target-preview" aria-hidden="true">
                 <svg
                   viewBox={`${puzzle.bounds.minX - 0.8} ${puzzle.bounds.minY - 0.8} ${puzzle.bounds.width + 1.6} ${puzzle.bounds.height + 1.6}`}
                   width="92"
@@ -378,9 +381,9 @@ export function PhotoVerifyModal({
                     className="puzzle-thumb-shape"
                   />
                 </svg>
-              </div>
+              </div>}
 
-              <h3>{format(t.photoVerify.dropzoneHeading, { name: localizedPuzzle.name })}</h3>
+              <h3>{scan ? t.scan.heading : format(t.photoVerify.dropzoneHeading, { name: localizedPuzzle.name })}</h3>
               <p className="photo-tip">{t.photoVerify.dropzoneTip}</p>
 
               <div className="photo-capture-actions">
@@ -444,6 +447,10 @@ export function PhotoVerifyModal({
                 </button>
               </div>
             </div>
+          )}
+
+          {stage === 'review' && scan && sourceImage && previewDataUrl && (
+            <ScanReview {...scan} image={sourceImage} preview={previewDataUrl} onRetry={resetModalState} />
           )}
 
           {/* Stage 3: Instant Verification Result & Interactive Overlay */}
