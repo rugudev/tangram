@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STL_PARAMETERS, PUZZLE_CATALOG } from '../core';
-import { groupPrints, readPrintLog, recordDownload, updatePrintLog, type PrintEntry } from './printLog';
+import { groupPrints, puzzlePrintStatuses, readPrintLog, recordDownload, updatePrintLog, type PrintEntry } from './printLog';
 
 function memory() {
   const data = new Map<string, string>();
@@ -73,6 +73,26 @@ describe('shared print log', () => {
     expect(planned).toEqual([entry]);
     expect(printed).toEqual([]);
     expect(unprinted).toEqual(PUZZLE_CATALOG);
+  });
+
+  it('counts each silhouette once per matching status and ignores shared sets', () => {
+    const download = { filename: 'tray.stl', at: '2026-12-19T12:00:00Z' };
+    const printedOn = '2026-12-19';
+    const pieces: PrintEntry = {
+      ...entry, puzzleId: 'sitting-cat', parameters: { ...entry.parameters, style: 'pieces' },
+    };
+    const statuses = puzzlePrintStatuses([
+      entry, { ...entry, printedOn }, { ...entry, download }, { ...entry, download },
+      { ...entry, puzzleId: 'cozy-house', download },
+      pieces, { ...pieces, printedOn }, { ...pieces, download },
+    ]);
+    expect(statuses.planned).toEqual(new Set([entry.puzzleId]));
+    expect(statuses.printed).toEqual(new Set([entry.puzzleId]));
+    expect(statuses.downloaded).toEqual(new Set([entry.puzzleId, 'cozy-house']));
+    expect(statuses.unprinted.size).toBe(PUZZLE_CATALOG.length - 1);
+    expect(statuses.unprinted.has(entry.puzzleId)).toBe(false);
+    expect(statuses.unprinted.has('cozy-house')).toBe(true);
+    expect(statuses.unprinted.has(pieces.puzzleId)).toBe(true);
   });
 
   it('does not overwrite unreadable data or report success when storage is unavailable', () => {

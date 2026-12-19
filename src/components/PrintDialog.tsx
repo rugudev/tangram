@@ -4,7 +4,7 @@ import {
   clampStlParameters, getPuzzleById, PUZZLE_CATALOG, type CompiledPuzzle, type StlParameters,
 } from '../core';
 import { useI18n } from '../i18n';
-import { groupPrints, readPrintLog, recordDownload, updatePrintLog, type PrintEntry } from '../storage/printLog';
+import { groupPrints, PRINT_STATUSES, recordDownload, updatePrintLog, type PrintEntry } from '../storage/printLog';
 import { getBrowserLocalStorage } from '../storage/userDataStore';
 import { StlExportPanel } from './StlExportPanel';
 
@@ -33,19 +33,18 @@ function Thumb({ puzzle }: { puzzle: CompiledPuzzle }) {
 }
 
 interface PrintDialogProps {
+  readonly entries: readonly PrintEntry[] | null;
+  readonly setEntries: (entries: PrintEntry[]) => void;
   readonly puzzle: CompiledPuzzle;
   readonly parameters: StlParameters;
   readonly onUpdateParameters: (patch: Partial<StlParameters>) => void;
   readonly onClose: () => void;
 }
 
-export function PrintDialog({ puzzle, parameters, onUpdateParameters, onClose }: PrintDialogProps) {
+export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateParameters, onClose }: PrintDialogProps) {
   const { t, puzzleText, locale } = useI18n();
   const copy = t.printLog;
   const storage = getBrowserLocalStorage();
-  const [entries, setEntries] = useState(() => {
-    try { return readPrintLog(storage); } catch { return null; }
-  });
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>(() => entries?.[0]?.download ? 'downloaded' : 'planned');
   const [query, setQuery] = useState('');
@@ -257,7 +256,7 @@ export function PrintDialog({ puzzle, parameters, onUpdateParameters, onClose }:
             ) : (
               <div className="print-overview">
                 <div className="print-options">
-                  {(['planned', 'downloaded', 'printed', 'unprinted'] as const).map(tab => (
+                  {PRINT_STATUSES.map(tab => (
                     <button key={tab} aria-pressed={view === tab} onClick={() => { setView(tab); setQuery(''); }}>
                       {copy[tab]} <b>{groups[tab].length}</b>
                     </button>

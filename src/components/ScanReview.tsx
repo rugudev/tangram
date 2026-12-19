@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPuzzleById, type CompletionMap, type RgbaImage, type ScanResult } from '../core';
+import { getPuzzleById, type CompletionMap, type RgbaImage, type ScanCandidate, type ScanResult } from '../core';
 import { useI18n } from '../i18n';
 import type { GameAction } from '../state/gameReducer';
 
@@ -15,7 +15,7 @@ interface ScanReviewProps extends ScanProgress {
 }
 
 export function ScanReview({ image, preview, onRetry, completions, dispatch }: ScanReviewProps) {
-  const { t, format, puzzleText } = useI18n();
+  const { t } = useI18n();
   const [before] = useState(completions);
   const [result, setResult] = useState<ScanResult | 'failed' | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -70,6 +70,26 @@ export function ScanReview({ image, preview, onRetry, completions, dispatch }: S
           }}>{t.scan.undo}</button>
         )}
       </div>
+      <ScanMatches candidates={candidates} selected={selected} onSelect={id => {
+        dispatch({ type: 'MARK_PHYSICAL_SOLVED', puzzleId: id });
+        setSelected(id);
+        setUndone(false);
+      }} />
+      {result && <button type="button" className="btn btn-secondary" onClick={onRetry}>
+        {t.scan.retry}
+      </button>}
+    </div>
+  );
+}
+
+export function ScanMatches({ candidates, selected, onSelect }: {
+  candidates: readonly ScanCandidate[];
+  selected: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const { t, format, puzzleText } = useI18n();
+  return (
+    <>
       {candidates.filter(({ id }) => !selected || id === selected).map(({ id, iou }) => {
         const puzzle = getPuzzleById(id)!;
         const { minX, minY, width, height } = puzzle.bounds;
@@ -83,16 +103,11 @@ export function ScanReview({ image, preview, onRetry, completions, dispatch }: S
           </>
         );
         return selected ? <div className="scan-match" key={id}>{content}</div> : (
-          <button key={id} type="button" className="btn btn-secondary scan-match" onClick={() => {
-            dispatch({ type: 'MARK_PHYSICAL_SOLVED', puzzleId: id });
-            setSelected(id);
-            setUndone(false);
-          }}>{content}</button>
+          <button key={id} type="button" className="btn btn-secondary scan-match" onClick={() => onSelect(id)}>
+            {content}
+          </button>
         );
       })}
-      {result && <button type="button" className="btn btn-secondary" onClick={onRetry}>
-        {t.scan.retry}
-      </button>}
-    </div>
+    </>
   );
 }

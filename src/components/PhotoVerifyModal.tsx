@@ -11,6 +11,8 @@ import {
   type Vec2,
 } from '../core';
 
+import { BatchScanReview } from './BatchScanReview';
+import { extractRgbaFromSource } from './photoSource';
 import { ScanReview, type ScanProgress } from './ScanReview';
 import { useI18n } from '../i18n';
 
@@ -24,33 +26,6 @@ interface PhotoVerifyModalProps {
 
 type ModalStage = 'idle' | 'camera' | 'review';
 
-const SOURCE_MAX_DIM = 720;
-
-function extractRgbaFromSource(
-  source: CanvasImageSource,
-  naturalWidth: number,
-  naturalHeight: number,
-): { rgba: RgbaImage; previewDataUrl: string } {
-  const scale = Math.min(1, SOURCE_MAX_DIM / Math.max(naturalWidth, naturalHeight));
-  const w = Math.max(32, Math.round(naturalWidth * scale));
-  const h = Math.max(32, Math.round(naturalHeight * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Could not acquire 2D canvas context');
-  }
-  ctx.drawImage(source, 0, 0, w, h);
-  const imgData = ctx.getImageData(0, 0, w, h);
-
-  return {
-    rgba: { width: w, height: h, data: imgData.data },
-    previewDataUrl: canvas.toDataURL('image/jpeg', 0.85),
-  };
-}
-
 export function PhotoVerifyModal({
   scan,
   isOpen,
@@ -61,6 +36,7 @@ export function PhotoVerifyModal({
   const { t, format, puzzleText } = useI18n();
   const localizedPuzzle = puzzleText(puzzle);
   const [stage, setStage] = useState<ModalStage>('idle');
+  const [batch, setBatch] = useState<readonly File[]>([]);
   const [sourceImage, setSourceImage] = useState<RgbaImage | null>(null);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [quad, setQuad] = useState<NormalizedQuad>(FULL_FRAME_QUAD);
@@ -93,6 +69,7 @@ export function PhotoVerifyModal({
   const resetModalState = useCallback(() => {
     stopCamera();
     setStage('idle');
+    setBatch([]);
     setSourceImage(null);
     setPreviewDataUrl(null);
     setQuad(FULL_FRAME_QUAD);
@@ -228,6 +205,17 @@ export function PhotoVerifyModal({
     img.src = url;
   };
 
+  const loadSelection = (files: FileList | null) => {
+    if (!files?.length) return;
+    if (scan && files.length > 1) {
+      setCameraError(null);
+      setBatch(Array.from(files));
+      setStage('review');
+    } else {
+      handleLoadImageFile(files[0]!);
+    }
+  };
+
   const handleStartLiveCamera = async () => {
     setCameraError(null);
     if (!supportsLiveCamera) {
@@ -335,19 +323,18 @@ export function PhotoVerifyModal({
             capture="environment"
             className="sr-only"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleLoadImageFile(file);
+              loadSelection(e.target.files);
               e.target.value = '';
             }}
           />
           <input
             ref={galleryInputRef}
+            multiple={Boolean(scan)}
             type="file"
             accept="image/*"
             className="sr-only"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleLoadImageFile(file);
+              loadSelection(e.target.files);
               e.target.value = '';
             }}
           />
@@ -365,8 +352,7 @@ export function PhotoVerifyModal({
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                const file = e.dataTransfer.files?.[0];
-                if (file) handleLoadImageFile(file);
+                loadSelection(e.dataTransfer.files);
               }}
             >
               {!scan && <div className="photo-target-preview" aria-hidden="true">
@@ -384,6 +370,7 @@ export function PhotoVerifyModal({
               </div>}
 
               <h3>{scan ? t.scan.heading : format(t.photoVerify.dropzoneHeading, { name: localizedPuzzle.name })}</h3>
+              {scan && <strong>{t.scan.batchHint}</strong>}
               <p className="photo-tip">{t.photoVerify.dropzoneTip}</p>
 
               <div className="photo-capture-actions">
@@ -399,7 +386,7 @@ export function PhotoVerifyModal({
                   className="btn btn-secondary"
                   onClick={() => galleryInputRef.current?.click()}
                 >
-                  {t.photoVerify.uploadPhoto}
+                  {scan ? t.scan.upload : t.photoVerify.uploadPhoto}
                 </button>
                 {supportsLiveCamera && (
                   <button
@@ -447,6 +434,10 @@ export function PhotoVerifyModal({
                 </button>
               </div>
             </div>
+          )}
+
+          {stage === 'review' && scan && batch.length > 1 && (
+            <BatchScanReview {...scan} files={batch} onRetry={resetModalState} />
           )}
 
           {stage === 'review' && scan && sourceImage && previewDataUrl && (

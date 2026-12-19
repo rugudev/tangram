@@ -11,7 +11,7 @@ import { HeaderMenu } from './components/HeaderMenu';
 import { PhotoVerifyModal } from './components/PhotoVerifyModal';
 import { PrintDialog } from './components/PrintDialog';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
-import { PuzzleList } from './components/PuzzleList';
+import { DEFAULT_FILTERS, PuzzleList } from './components/PuzzleList';
 import { TangramBoard } from './components/TangramBoard';
 import { ThemePreviewIcon } from './components/ThemePreviewIcon';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
@@ -24,9 +24,18 @@ import {
   type GameState,
 } from './state/gameReducer';
 import { getBrowserLocalStorage, type UserDataRepository } from './storage/userDataStore';
+import { PRINT_LOG_KEY, readPrintLog } from './storage/printLog';
 import { createPlayerStore, type Players } from './storage/players';
 
 const playerStore = createPlayerStore(getBrowserLocalStorage());
+
+function loadPrintEntries() {
+  try {
+    return readPrintLog(getBrowserLocalStorage());
+  } catch {
+    return null;
+  }
+}
 
 function detectCompactMobile(): boolean {
   if (typeof window === 'undefined') return false;
@@ -74,6 +83,17 @@ interface TangramAppShellProps extends PlayerProps {
 function TangramAppShell({ state, dispatch, players, onChange, userDataRepository }: TangramAppShellProps) {
   const { t, format, themeName, puzzleText } = useI18n();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
+  const [entries, setEntries] = useState(loadPrintEntries);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === PRINT_LOG_KEY || event.key === null) setEntries(loadPrintEntries());
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
+
   const [showPlayers, setShowPlayers] = useState(false);
   const playerName = players.list.find(p => p.id === players.active)?.name || t.players.first;
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
@@ -484,6 +504,9 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
       <main className="workspace">
         {!isMobileViewport && (
           <PuzzleList
+            entries={entries}
+            filters={filters}
+            setFilters={setFilters}
             puzzles={PUZZLE_CATALOG}
             activePuzzleId={activePuzzle.id}
             completions={state.completions}
@@ -629,6 +652,8 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
 
       {isStlModalOpen && (
         <PrintDialog
+          entries={entries}
+          setEntries={setEntries}
           puzzle={activePuzzle}
           parameters={state.stlParameters}
           onUpdateParameters={(patch) => dispatch({ type: 'UPDATE_STL_PARAMETERS', patch })}
@@ -676,6 +701,9 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
         >
           <div className="mobile-puzzle-sheet">
             <PuzzleList
+              entries={entries}
+              filters={filters}
+              setFilters={setFilters}
               puzzles={PUZZLE_CATALOG}
               activePuzzleId={activePuzzle.id}
               completions={state.completions}

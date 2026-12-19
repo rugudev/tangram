@@ -8,9 +8,25 @@ import {
   type Difficulty,
   type PuzzleSortMode,
 } from '../core';
+import { PRINT_STATUSES, puzzlePrintStatuses, type PrintEntry, type PrintStatus } from '../storage/printLog';
 import { useI18n } from '../i18n';
 
+export interface LibraryFilters {
+  readonly difficulty: Difficulty | 'all';
+  readonly hideSolved: boolean;
+  readonly sortBy: PuzzleSortMode;
+  readonly query: string;
+  readonly printStatus: PrintStatus | 'all';
+}
+
+export const DEFAULT_FILTERS: LibraryFilters = {
+  difficulty: 'all', hideSolved: false, sortBy: 'difficulty', query: '', printStatus: 'all',
+};
+
 interface PuzzleListProps {
+  readonly entries: readonly PrintEntry[] | null;
+  readonly filters: LibraryFilters;
+  readonly setFilters: (filters: LibraryFilters) => void;
   readonly puzzles: readonly CompiledPuzzle[];
   readonly activePuzzleId: string;
   readonly completions: CompletionMap;
@@ -21,6 +37,9 @@ interface PuzzleListProps {
 }
 
 export function PuzzleList({
+  entries,
+  filters,
+  setFilters,
   puzzles,
   activePuzzleId,
   completions,
@@ -30,10 +49,8 @@ export function PuzzleList({
   onCloseDrawer,
 }: PuzzleListProps) {
   const { locale, t, format, puzzleText } = useI18n();
-  const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
-  const [hideSolved, setHideSolved] = useState(false);
-  const [sortBy, setSortBy] = useState<PuzzleSortMode>('difficulty');
-  const [query, setQuery] = useState('');
+  const { difficulty, hideSolved, sortBy, query, printStatus } = filters;
+  const statuses = useMemo(() => entries && puzzlePrintStatuses(entries), [entries]);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const progress = useMemo(
@@ -41,7 +58,7 @@ export function PuzzleList({
     [puzzles, completions],
   );
 
-  const filteredPuzzles = useMemo(
+  const matches = useMemo(
     () =>
       filterPuzzles(
         puzzles,
@@ -60,6 +77,10 @@ export function PuzzleList({
       ),
     [puzzles, difficulty, hideSolved, query, sortBy, completions, locale, puzzleText],
   );
+
+  const filteredPuzzles = statuses && printStatus !== 'all'
+    ? matches.filter(p => statuses[printStatus].has(p.id))
+    : matches;
 
   const progressPercent = Math.round(progress.completionRatio * 100);
 
@@ -139,7 +160,7 @@ export function PuzzleList({
         <button
           type="button"
           className={`unified-diff-btn ${difficulty === 'all' ? 'active' : ''}`}
-          onClick={() => setDifficulty('all')}
+          onClick={() => setFilters({ ...filters, difficulty: 'all' })}
         >
           <span>{t.puzzleList.filterAll}</span>
           <small>
@@ -163,7 +184,7 @@ export function PuzzleList({
               }`}
               title={`${diffCopy.label} (${rangeLabel})`}
               onClick={() =>
-                setDifficulty((prev) => (prev === item.difficulty ? 'all' : item.difficulty))
+                setFilters({ ...filters, difficulty: difficulty === item.difficulty ? 'all' : item.difficulty })
               }
             >
               <span>{diffCopy.shortLabel}</span>
@@ -175,7 +196,7 @@ export function PuzzleList({
         })}
       </div>
 
-      {/* Compact search + unsolved toggle */}
+      {/* Search and sort */}
       <div className="library-search-row">
         <input
           type="search"
@@ -183,12 +204,12 @@ export function PuzzleList({
           placeholder={t.puzzleList.searchPlaceholder}
           aria-label={t.puzzleList.searchAria}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setFilters({ ...filters, query: e.target.value })}
         />
         <button
           type="button"
           className={`mini-btn ${sortBy === 'code' ? 'active-preset' : ''}`}
-          onClick={() => setSortBy((prev) => (prev === 'difficulty' ? 'code' : 'difficulty'))}
+          onClick={() => setFilters({ ...filters, sortBy: sortBy === 'difficulty' ? 'code' : 'difficulty' })}
           title={
             sortBy === 'difficulty'
               ? t.puzzleList.sortByDifficultyTitle
@@ -197,11 +218,29 @@ export function PuzzleList({
         >
           {sortBy === 'difficulty' ? '★ ↑' : 'TG ↑'}
         </button>
+      </div>
+      <div className="library-search-row">
+        <label className="library-print-filter">
+          {t.puzzleList.printStatus}
+          <select
+            className="library-search"
+            disabled={!statuses}
+            value={statuses ? printStatus : 'all'}
+            onChange={e => setFilters({ ...filters, printStatus: e.target.value as LibraryFilters['printStatus'] })}
+          >
+            <option value="all">{statuses ? t.puzzleList.filterAll : t.puzzleList.unavailable}</option>
+            {statuses && PRINT_STATUSES.map(status => (
+              <option key={status} value={status}>
+                {t.printLog[status]} ({matches.filter(p => statuses[status].has(p.id)).length})
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           className={`mini-btn ${hideSolved ? 'active-preset' : ''}`}
           aria-pressed={hideSolved}
-          onClick={() => setHideSolved((v) => !v)}
+          onClick={() => setFilters({ ...filters, hideSolved: !hideSolved })}
           title={t.puzzleList.showUnsolvedTitle}
         >
           {t.puzzleList.toDo}
@@ -216,11 +255,7 @@ export function PuzzleList({
             <button
               type="button"
               className="mini-btn"
-              onClick={() => {
-                setDifficulty('all');
-                setHideSolved(false);
-                setQuery('');
-              }}
+              onClick={() => setFilters(DEFAULT_FILTERS)}
             >
               {t.puzzleList.showAll}
             </button>

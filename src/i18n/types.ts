@@ -122,6 +122,8 @@ export interface TranslationCatalog {
     readonly done: string;
     readonly completedAria: string;
     readonly filterDifficultyAria: string;
+    readonly printStatus: string;
+    readonly unavailable: string;
     readonly filterAll: string;
     readonly searchPlaceholder: string;
     readonly searchAria: string;
@@ -217,6 +219,18 @@ export interface TranslationCatalog {
     readonly instructionsEnd: string;
   };
   readonly scan: {
+    readonly upload: string;
+    readonly batchHint: string;
+    readonly progress: string;
+    readonly stop: string;
+    readonly stopHint: string;
+    readonly summary: {
+      readonly saved: string;
+      readonly already: string;
+      readonly review: string;
+      readonly unrecognized: string;
+      readonly duplicate: string;
+    };
     readonly menuSubtitle: string;
     readonly title: string;
     readonly subtitle: string;

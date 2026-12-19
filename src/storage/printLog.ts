@@ -12,11 +12,11 @@ export interface PrintEntry {
 }
 
 // Physical prints belong to the collection, independently of player progress.
-const KEY = 'tangram-studio.print-log.v1';
+export const PRINT_LOG_KEY = 'tangram-studio.print-log.v1';
 
 export function readPrintLog(storage: KeyValueStorage | null): PrintEntry[] {
   if (!storage) throw new Error('Storage unavailable');
-  const raw: unknown = JSON.parse(storage.getItem(KEY) ?? '[]');
+  const raw: unknown = JSON.parse(storage.getItem(PRINT_LOG_KEY) ?? '[]');
   if (!Array.isArray(raw)) throw new Error('Invalid print log');
   const ids = new Set<string>();
   return raw.map(item => {
@@ -43,7 +43,7 @@ export function updatePrintLog(storage: KeyValueStorage | null, id: string, entr
   if (!storage) throw new Error('Storage unavailable');
   const entries = readPrintLog(storage).filter(item => item.id !== id);
   if (entry) entries.unshift(entry);
-  storage.setItem(KEY, JSON.stringify(entries));
+  storage.setItem(PRINT_LOG_KEY, JSON.stringify(entries));
   return entries;
 }
 
@@ -57,12 +57,29 @@ export function recordDownload(
   });
 }
 
+export const PRINT_STATUSES = ['planned', 'downloaded', 'printed', 'unprinted'] as const;
+export type PrintStatus = typeof PRINT_STATUSES[number];
+
+function entryStatus(entry: PrintEntry) {
+  return entry.download ? 'downloaded' : entry.printedOn ? 'printed' : 'planned';
+}
+
+// Each puzzle can have several versions in different states. Piece sets are shared.
+export function puzzlePrintStatuses(entries: readonly PrintEntry[]) {
+  const printed = new Set<string>();
+  const statuses = { planned: new Set<string>(), downloaded: new Set<string>(), printed };
+  for (const entry of entries) {
+    if (entry.parameters.style !== 'pieces') statuses[entryStatus(entry)].add(entry.puzzleId);
+  }
+  const unprinted = new Set(PUZZLE_CATALOG.filter(p => !printed.has(p.id)).map(p => p.id));
+  return { ...statuses, unprinted };
+}
+
 export function groupPrints(entries: readonly PrintEntry[]) {
-  const printed = entries.filter(e => e.printedOn).sort((a, b) => b.printedOn!.localeCompare(a.printedOn!));
-  const downloaded = entries.filter(e => e.download);
-  const planned = entries.filter(e => !e.printedOn && !e.download);
-  // A generic seven-piece set works with any puzzle and doesn't cover a specific silhouette.
-  const completed = new Set(printed.filter(e => e.parameters.style !== 'pieces').map(e => e.puzzleId));
-  const unprinted = PUZZLE_CATALOG.filter(p => !completed.has(p.id));
+  const printed = entries.filter(e => entryStatus(e) === 'printed').sort((a, b) => b.printedOn!.localeCompare(a.printedOn!));
+  const downloaded = entries.filter(e => entryStatus(e) === 'downloaded');
+  const planned = entries.filter(e => entryStatus(e) === 'planned');
+  const statuses = puzzlePrintStatuses(entries);
+  const unprinted = PUZZLE_CATALOG.filter(p => statuses.unprinted.has(p.id));
   return { planned, printed, downloaded, unprinted };
 }
