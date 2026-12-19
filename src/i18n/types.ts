@@ -68,6 +68,7 @@ export interface TranslationCatalog {
     readonly moreMenuAria: string;
     readonly menuThemeLabel: string;
     readonly menuPrintLabel: string;
+    readonly menuPrintLogSubtitle: string;
     readonly menuPrintSubtitle: string;
     readonly menuLanguageLabel: string;
     readonly themeButtonTitle: string;

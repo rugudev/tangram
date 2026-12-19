@@ -9,6 +9,7 @@ import { ControlBar } from './components/ControlBar';
 import { PlayerDialog } from './components/PlayerDialog';
 import { HeaderMenu } from './components/HeaderMenu';
 import { PhotoVerifyModal } from './components/PhotoVerifyModal';
+import { PrintLog } from './components/PrintLog';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
 import { PuzzleList } from './components/PuzzleList';
 import { StlExportModal } from './components/StlExportModal';
@@ -78,6 +79,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
   const playerName = players.list.find(p => p.id === players.active)?.name || t.players.first;
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
+  const [isPrintLogOpen, setIsPrintLogOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
   const [photoMode, setPhotoMode] = useState<'scan' | 'verify' | null>(null);
   const isPhotoModalOpen = photoMode !== null;
@@ -208,6 +210,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
       showPlayers ||
       isHeaderMenuOpen ||
       isThemeStudioOpen ||
+      isPrintLogOpen ||
       isStlModalOpen ||
       isPhotoModalOpen ||
       isMobilePuzzleDrawerOpen ||
@@ -299,6 +302,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
     showPlayers,
     isHeaderMenuOpen,
     isThemeStudioOpen,
+    isPrintLogOpen,
     isStlModalOpen,
     isPhotoModalOpen,
     isMobilePuzzleDrawerOpen,
@@ -416,6 +420,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             activeThemeColors={activeTheme.colors}
             activeThemeName={localizedThemeName}
             onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
+            onOpenPrintLog={() => setIsPrintLogOpen(true)}
             onOpenStlModal={() => setIsStlModalOpen(true)}
           />
         </div>
@@ -508,7 +513,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             nextPuzzle={nextPuzzle}
             pieceColors={activeTheme.colors}
             themeName={localizedThemeName}
-            parameters={state.stlParameters}
+            baseSquareSizeMm={state.stlParameters.baseSquareSizeMm}
             revealedCount={state.physicalRevealedCount}
             completionRecord={state.completions[activePuzzle.id]}
             onRevealOnePiece={() => dispatch({ type: 'REVEAL_PHYSICAL_HINT' })}
@@ -636,6 +641,14 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
         </section>
         )}
       </main>
+
+      {isPrintLogOpen && (
+        <PrintLog
+          puzzle={activePuzzle}
+          parameters={state.stlParameters}
+          onClose={() => setIsPrintLogOpen(false)}
+        />
+      )}
 
       <StlExportModal
         isOpen={isStlModalOpen}

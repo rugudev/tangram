@@ -9,6 +9,7 @@ interface HeaderMenuProps {
   readonly activeThemeColors: PieceColorMap;
   readonly activeThemeName: string;
   readonly onOpenThemeStudio: () => void;
+  readonly onOpenPrintLog: () => void;
   readonly onOpenStlModal: () => void;
 }
 
@@ -18,6 +19,7 @@ export function HeaderMenu({
   activeThemeColors,
   activeThemeName,
   onOpenThemeStudio,
+  onOpenPrintLog,
   onOpenStlModal,
 }: HeaderMenuProps) {
   const { locale, setLocale, t, format } = useI18n();
@@ -102,40 +104,69 @@ export function HeaderMenu({
             </span>
           </button>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="header-menu-item"
-            title={t.app.printButtonTitle}
-            onClick={() => {
-              onOpenChange(false);
-              onOpenStlModal();
-            }}
-          >
-            <span className="header-menu-icon stl" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 3L4 7.5V16.5L12 21L20 16.5V7.5L12 3Z"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M12 12L20 7.5M12 12V21M12 12L4 7.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="header-menu-text">
-              <span className="header-menu-label">{t.app.menuPrintLabel}</span>
-              <span className="header-menu-sub">{t.app.menuPrintSubtitle}</span>
-            </span>
-            <span className="header-menu-chevron" aria-hidden="true">
-              ›
-            </span>
-          </button>
+          <div className="header-menu-divider" role="separator" />
+          <div role="group" aria-label={t.app.modePhysical}>
+            <div className="header-menu-heading" aria-hidden="true">{t.app.modePhysical}</div>
+            <button
+              type="button"
+              role="menuitem"
+              className="header-menu-item"
+              aria-haspopup="dialog"
+              onClick={() => {
+                triggerRef.current?.focus();
+                onOpenChange(false);
+                onOpenPrintLog();
+              }}
+            >
+              <span className="header-menu-icon stl" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <rect x="4" y="3" width="16" height="18" rx="2" />
+                  <path d="M8 8h8M8 12h8M8 16h5" />
+                </svg>
+              </span>
+              <span className="header-menu-text">
+                <span className="header-menu-label">{t.printLog.title}</span>
+                <span className="header-menu-sub">{t.app.menuPrintLogSubtitle}</span>
+              </span>
+              <span className="header-menu-chevron" aria-hidden="true">›</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="header-menu-item"
+              title={t.app.printButtonTitle}
+              onClick={() => {
+                onOpenChange(false);
+                onOpenStlModal();
+              }}
+            >
+              <span className="header-menu-icon stl" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 3L4 7.5V16.5L12 21L20 16.5V7.5L12 3Z"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M12 12L20 7.5M12 12V21M12 12L4 7.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span className="header-menu-text">
+                <span className="header-menu-label">{t.app.menuPrintLabel}</span>
+                <span className="header-menu-sub">{t.app.menuPrintSubtitle}</span>
+              </span>
+              <span className="header-menu-chevron" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          </div>
 
           <div className="header-menu-divider" role="separator" />
 

@@ -187,7 +187,9 @@ body,
   top: calc(100% + 8px);
   right: 0;
   z-index: 40;
-  min-width: 248px;
+  min-width: min(280px, 100vw - 24px);
+  max-height: calc(100dvh - 86px);
+  overflow-y: auto;
   max-width: calc(100vw - 24px);
   padding: 6px;
   background: var(--bg-elevated);
@@ -275,6 +277,13 @@ body,
   line-height: 1;
   color: var(--text-muted);
   flex-shrink: 0;
+}
+
+.header-menu-heading {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--text-secondary);
 }
 
 .header-menu-divider {
