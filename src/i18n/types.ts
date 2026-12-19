@@ -68,7 +68,6 @@ export interface TranslationCatalog {
     readonly moreMenuAria: string;
     readonly menuThemeLabel: string;
     readonly menuPrintLabel: string;
-    readonly menuPrintLogSubtitle: string;
     readonly menuPrintSubtitle: string;
     readonly menuLanguageLabel: string;
     readonly themeButtonTitle: string;
@@ -164,6 +163,12 @@ export interface TranslationCatalog {
     readonly rotateHandleAria: string;
   };
   readonly printLog: {
+    readonly dialogTitle: string;
+    readonly downloaded: string;
+    readonly downloadHint: string;
+    readonly emptyDownloaded: string;
+    readonly downloadError: string;
+    readonly review: string;
     readonly title: string;
     readonly shared: string;
     readonly planned: string;
@@ -212,6 +217,7 @@ export interface TranslationCatalog {
     readonly instructionsEnd: string;
   };
   readonly scan: {
+    readonly menuSubtitle: string;
     readonly title: string;
     readonly subtitle: string;
     readonly heading: string;

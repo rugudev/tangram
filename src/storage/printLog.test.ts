@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STL_PARAMETERS, PUZZLE_CATALOG } from '../core';
-import { groupPrints, readPrintLog, updatePrintLog, type PrintEntry } from './printLog';
+import { groupPrints, readPrintLog, recordDownload, updatePrintLog, type PrintEntry } from './printLog';
 
 function memory() {
   const data = new Map<string, string>();
@@ -58,6 +58,21 @@ describe('shared print log', () => {
     }]);
     expect(groups.printed).toHaveLength(1);
     expect(groups.unprinted).toEqual(PUZZLE_CATALOG);
+  });
+
+  it('records each download with its own settings without changing print status', () => {
+    const store = memory();
+    updatePrintLog(store, entry.id, entry);
+    const changed = { ...entry.parameters, clearanceMm: 0.7 };
+    recordDownload(store, entry.puzzleId, entry.parameters, 'tray.stl');
+    recordDownload(store, entry.puzzleId, changed, 'tray.stl');
+    const { downloaded, planned, printed, unprinted } = groupPrints(readPrintLog(store));
+    expect(downloaded.map(e => e.parameters)).toEqual([changed, entry.parameters]);
+    expect(downloaded[0]?.download).toEqual({ filename: 'tray.stl', at: expect.any(String) });
+    expect(downloaded[0]?.id).not.toBe(downloaded[1]?.id);
+    expect(planned).toEqual([entry]);
+    expect(printed).toEqual([]);
+    expect(unprinted).toEqual(PUZZLE_CATALOG);
   });
 
   it('does not overwrite unreadable data or report success when storage is unavailable', () => {
