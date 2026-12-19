@@ -508,7 +508,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             nextPuzzle={nextPuzzle}
             pieceColors={activeTheme.colors}
             themeName={localizedThemeName}
-            baseSquareSizeMm={state.stlParameters.baseSquareSizeMm}
+            parameters={state.stlParameters}
             revealedCount={state.physicalRevealedCount}
             completionRecord={state.completions[activePuzzle.id]}
             onRevealOnePiece={() => dispatch({ type: 'REVEAL_PHYSICAL_HINT' })}

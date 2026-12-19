@@ -163,7 +163,7 @@ function sanitizeCompletions(raw: unknown): CompletionMap {
   return result;
 }
 
-function sanitizeStlParameters(raw: unknown): StlParameters {
+export function sanitizeStlParameters(raw: unknown): StlParameters {
   if (!raw || typeof raw !== 'object') return DEFAULT_STL_PARAMETERS;
   const obj = raw as Record<string, unknown>;
   const style: StlExportStyle =

@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_STL_PARAMETERS, PUZZLE_CATALOG } from '../core';
+import { groupPrints, readPrintLog, updatePrintLog, type PrintEntry } from './printLog';
+
+function memory() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
+    removeItem: (key: string) => { data.delete(key); },
+  };
+}
+
+const entry: PrintEntry = {
+  id: 'first', puzzleId: 'classic-square', printedOn: null,
+  parameters: DEFAULT_STL_PARAMETERS, note: 'Blue PLA',
+};
+
+describe('shared print log', () => {
+  it('keeps planned puzzles unprinted until a tray or stencil is completed', () => {
+    const store = memory();
+    expect(readPrintLog(store)).toEqual([]);
+    const queue = groupPrints(updatePrintLog(store, entry.id, entry));
+    expect(queue.planned).toEqual([entry]);
+    expect(queue.unprinted).toEqual(PUZZLE_CATALOG);
+    const done = { ...entry, printedOn: '2026-12-15' };
+    updatePrintLog(store, done.id, done);
+    const groups = groupPrints(readPrintLog(store));
+    expect(groups.planned).toEqual([]);
+    expect(groups.printed).toEqual([done]);
+    expect(groups.unprinted.some(p => p.id === entry.puzzleId)).toBe(false);
+    expect(groupPrints(updatePrintLog(store, entry.id, null)).unprinted).toEqual(PUZZLE_CATALOG);
+  });
+
+  it('preserves different settings and dates for multiple versions of one puzzle', () => {
+    const store = memory();
+    const tray = { ...entry, printedOn: '2026-12-15' };
+    const stencil: PrintEntry = {
+      ...entry, id: 'second', note: 'Wood',
+      parameters: { ...entry.parameters, style: 'stencil', baseSquareSizeMm: 150, clearanceMm: 0.5 },
+    };
+    updatePrintLog(store, tray.id, tray);
+    updatePrintLog(store, stencil.id, stencil);
+    const mixed = groupPrints(readPrintLog(store));
+    expect(mixed.printed).toEqual([tray]);
+    expect(mixed.planned).toEqual([stencil]);
+    const earlier = { ...stencil, printedOn: '2026-12-12' };
+    updatePrintLog(store, earlier.id, earlier);
+    const finished = groupPrints(readPrintLog(store));
+    expect(finished.printed).toEqual([tray, earlier]);
+    expect(finished.unprinted).toHaveLength(PUZZLE_CATALOG.length - 1);
+    expect(updatePrintLog(store, tray.id, null)).toEqual([earlier]);
+  });
+
+  it('counts shared pieces in print history without assigning a silhouette', () => {
+    const groups = groupPrints([{
+      ...entry, printedOn: '2026-12-19', parameters: { ...entry.parameters, style: 'pieces' },
+    }]);
+    expect(groups.printed).toHaveLength(1);
+    expect(groups.unprinted).toEqual(PUZZLE_CATALOG);
+  });
+
+  it('does not overwrite unreadable data or report success when storage is unavailable', () => {
+    const store = { ...memory(), getItem: () => '[{}]', setItem: () => { throw new Error('overwritten'); } };
+    expect(() => updatePrintLog(store, entry.id, entry)).toThrow('Invalid print entry');
+    expect(() => updatePrintLog(null, entry.id, entry)).toThrow('Storage unavailable');
+  });
+});

@@ -2647,8 +2647,9 @@ body,
     padding: 8px 10px;
   }
 
-  .physical-top-actions {
-    display: none;
+  .physical-top-actions .btn {
+    padding: 6px 9px;
+    font-size: 0.8rem;
   }
 
   .physical-canvas-area {
@@ -2968,5 +2969,212 @@ body,
 
   .scan-match small {
     max-width: 70px;
+  }
+}
+
+/* Physical collection */
+.print-dialog {
+  width: min(580px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.88rem;
+}
+
+.print-dialog::backdrop {
+  background: rgba(24, 28, 32, 0.46);
+  backdrop-filter: blur(4px);
+}
+
+.print-dialog:has(.stl-modal) {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  background: transparent;
+  border-radius: 0;
+}
+
+.print-dialog .modal-backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.print-overview,
+.print-editor,
+.print-profile,
+.print-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.print-overview,
+.print-editor {
+  padding: 16px;
+}
+
+.print-options,
+.print-tools,
+.print-item,
+.print-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.print-options {
+  border-radius: 10px;
+  background: var(--bg-page);
+  padding: 3px;
+  gap: 2px;
+  align-items: stretch;
+}
+
+.print-options button {
+  flex: 1 1 auto;
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding: 9px 3px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.print-options button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+
+.print-options b {
+  font-size: 0.75rem;
+  margin-left: 3px;
+}
+
+.print-tools {
+  justify-content: space-between;
+}
+
+.print-dialog .mini-btn,
+.print-dialog .library-search {
+  min-height: 36px;
+}
+
+.print-list {
+  overflow-y: auto;
+  max-height: 49dvh;
+}
+
+.print-list p {
+  padding: 22px;
+  text-align: center;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.print-item,
+.print-list > .print-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.print-row {
+  text-align: left;
+  background: transparent;
+  width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 12px 5px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.print-row:hover {
+  background: var(--bg-surface);
+}
+
+.print-row > strong,
+.print-row > span:first-of-type {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.print-row svg,
+.print-item .mini-btn {
+  flex-shrink: 0;
+}
+
+.print-row strong,
+.print-row em,
+.print-row span span {
+  display: block;
+  line-height: 1.5;
+}
+
+.print-row span span,
+.print-dialog small,
+.print-row em {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.print-row em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.print-editor label {
+  gap: 6px;
+  font-weight: 600;
+}
+
+.print-editor input,
+.print-editor select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.print-profile {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .print-overview,
+  .print-editor {
+    padding: 12px;
+  }
+
+  .print-options button {
+    font-size: 0.78rem;
+  }
+
+  .print-options b {
+    display: block;
+    margin: 3px 0 0;
+  }
+
+  .print-row svg {
+    width: 30px;
+  }
+
+  .physical-meta-pills .meta-chip:first-child {
+    display: none;
   }
 }

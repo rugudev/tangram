@@ -162,6 +162,29 @@ export interface TranslationCatalog {
     readonly pieceAriaFlipped: string;
     readonly rotateHandleAria: string;
   };
+  readonly printLog: {
+    readonly title: string;
+    readonly shared: string;
+    readonly planned: string;
+    readonly printed: string;
+    readonly unprinted: string;
+    readonly add: string;
+    readonly finish: string;
+    readonly details: string;
+    readonly configure: string;
+    readonly note: string;
+    readonly example: string;
+    readonly date: string;
+    readonly log: string;
+    readonly queue: string;
+    readonly variation: string;
+    readonly remove: string;
+    readonly confirm: string;
+    readonly unprintedHint: string;
+    readonly emptyPlanned: string;
+    readonly emptyPrinted: string;
+    readonly emptyUnprinted: string;
+  };
   readonly physicalView: {
     readonly sectionAria: string;
     readonly referenceModeChip: string;

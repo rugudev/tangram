@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { PrintLog } from './PrintLog';
+import { useMemo, useState } from 'react';
 import {
   getPieceDefinition,
   getPieceWorldPolygon,
@@ -7,6 +8,7 @@ import {
   type PieceKind,
   type PuzzleCompletionRecord,
   type Vec2,
+  type StlParameters,
 } from '../core';
 import { useI18n } from '../i18n';
 
@@ -15,7 +17,7 @@ interface PhysicalPuzzleViewProps {
   readonly nextPuzzle: CompiledPuzzle;
   readonly pieceColors: PieceColorMap;
   readonly themeName: string;
-  readonly baseSquareSizeMm: number;
+  readonly parameters: StlParameters;
   readonly revealedCount: number;
   readonly completionRecord?: PuzzleCompletionRecord;
   readonly onRevealOnePiece: () => void;
@@ -44,7 +46,7 @@ export function PhysicalPuzzleView({
   nextPuzzle,
   pieceColors,
   themeName,
-  baseSquareSizeMm,
+  parameters,
   revealedCount,
   completionRecord,
   onRevealOnePiece,
@@ -56,6 +58,8 @@ export function PhysicalPuzzleView({
   onSelectNextPuzzle,
 }: PhysicalPuzzleViewProps) {
   const { t, format, pieceLabel, puzzleText } = useI18n();
+  const [showPrintLog, setShowPrintLog] = useState(false);
+  const { baseSquareSizeMm } = parameters;
   const localizedPuzzle = puzzleText(puzzle);
   const localizedNextPuzzle = puzzleText(nextPuzzle);
 
@@ -108,6 +112,10 @@ export function PhysicalPuzzleView({
           </div>
 
           <div className="physical-top-actions">
+            <button type="button" className="btn btn-secondary" aria-haspopup="dialog"
+              onClick={() => setShowPrintLog(true)}>
+              {t.printLog.title}
+            </button>
             <button
               type="button"
               className="btn btn-stl"
@@ -213,6 +221,10 @@ export function PhysicalPuzzleView({
           </div>
         </div>
       </div>
+
+      {showPrintLog && (
+        <PrintLog puzzle={puzzle} parameters={parameters} onClose={() => setShowPrintLog(false)} />
+      )}
 
       <p className="shortcuts-hint">
         {t.physicalView.instructionsLead}
