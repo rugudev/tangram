@@ -330,6 +330,8 @@ export const en: TranslationCatalog = {
     },
   },
   stlExport: {
+    stencilGapWarning:
+      'This puzzle has an enclosed gap that a stencil can’t include, because nothing would hold it in place. Choose Tray to print it.',
     modalTitle: '3D Print Export · {code} {name}',
     modalSubtitle:
       'Adjust dimensions to fit your physical set, inspect in 3D, and download a slicer-ready binary STL.',

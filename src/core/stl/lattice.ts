@@ -1,5 +1,5 @@
 import ClipperLib from 'clipper-lib';
-import { combinedBounds, signedArea } from '../geometry/polygon';
+import { combinedBounds, ensurePositiveWinding, signedArea } from '../geometry/polygon';
 import type { Polygon, Vec2 } from '../geometry/types';
 import { perimeter } from './filament';
 
@@ -51,6 +51,25 @@ function cellGeometry(pattern: Exclude<BasePattern, 'solid'>, radius: number, ri
   }
 }
 
+/** Ignores slivers that would mostly add extrusion around their perimeter. */
+function isWorthOpening(ring: Polygon): boolean {
+  return ring.length >= 3 && Math.abs(signedArea(ring)) >= Math.max(4, 0.5 * perimeter([ring]));
+}
+
+/**
+ * Cuts a see-through window into a raised island (counter-clockwise ring), leaving a wall of
+ * `wallMm` around it. Returns nothing when the island is too small to fit walls on both sides.
+ */
+export function islandWindows(island: Polygon, wallMm: number): Polygon[] {
+  const inset = new ClipperLib.ClipperOffset();
+  inset.AddPath(toPath(island), ClipperLib.JoinType.jtMiter, ClipperLib.EndType.etClosedPolygon);
+  const paths: ClipperLib.Paths = [];
+  inset.Execute(paths, -wallMm * scale);
+  return paths
+    .map((path) => ensurePositiveWinding(path.map(({ X, Y }) => ({ x: X / scale, y: Y / scale }))))
+    .filter(isWorthOpening);
+}
+
 export function latticeOpenings(
   pockets: readonly Polygon[],
   islands: readonly Polygon[],
@@ -94,11 +113,8 @@ export function latticeOpenings(
     if (node.ChildCount()) continue;
     const path = ClipperLib.Clipper.CleanPolygon(node.Contour(), 0.02 * scale);
     const ring: Vec2[] = path.map(({ X, Y }) => ({ x: X / scale, y: Y / scale }));
-    if (ring.length < 3) continue;
-    // Ignore tiny slivers that would mostly add extrusion around the perimeter.
-    const area = signedArea(ring);
-    if (Math.abs(area) < Math.max(4, 0.5 * perimeter([ring]))) continue;
-    holes.push(area > 0 ? ring.reverse() : ring);
+    if (!isWorthOpening(ring)) continue;
+    holes.push(signedArea(ring) > 0 ? ring.reverse() : ring);
   }
   return holes;
 }

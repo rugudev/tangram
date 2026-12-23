@@ -332,6 +332,8 @@ export const tr: TranslationCatalog = {
     },
   },
   stlExport: {
+    stencilGapWarning:
+      'Bu bulmacanın ortasında kapalı bir boşluk var. Şablonda onu yerinde tutacak bir şey olmadığı için basılamaz. Boşluğu da basmak için Tepsi’yi seçin.',
     modalTitle: '3D Baskı Dışa Aktarma · {code} {name}',
     modalSubtitle:
       'Fiziksel setinize uyacak ölçüleri ayarlayın, 3D önizleyin ve dilimleyiciye hazır ikili STL indirin.',

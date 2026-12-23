@@ -343,6 +343,7 @@ export interface TranslationCatalog {
     readonly guidance: Readonly<Record<PhotoGuidanceCode, string>>;
   };
   readonly stlExport: {
+    readonly stencilGapWarning: string;
     readonly modalTitle: string;
     readonly modalSubtitle: string;
     readonly done: string;

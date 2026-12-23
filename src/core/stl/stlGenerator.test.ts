@@ -176,32 +176,71 @@ describe('parametric binary STL generator', () => {
     }
   });
 
-  it('walls off every enclosed gap so pieces cannot be placed there', () => {
+  it('walls off enclosed gaps, with an open window through contour trays', () => {
     const hollow = PUZZLE_CATALOG.filter((p) => p.silhouetteContour.holeRings.length > 0);
     expect(hollow.map((p) => p.id)).toEqual(
       expect.arrayContaining(['square-courtyard', 'gothic-arch', 'school-backpack']),
     );
     for (const puzzle of hollow) {
       for (const [baseSquareSizeMm, clearanceMm] of [[40, 1.5], [75, 0.35], [260, 0.05]] as const) {
-        const params = { ...DEFAULT_STL_PARAMETERS, baseSquareSizeMm, clearanceMm };
-        const tray = generatePuzzleStl(puzzle, params);
-        const top = tray.dimensionsMm.depth;
-        const { volumeMm3 } = assertWatertightManifoldMesh(tray.buffer);
-        expect(tray.frame?.volumeMm3 ?? 0).toBeCloseTo(volumeMm3, 0);
+        for (const outerShape of ['rectangular', 'contour'] as const) {
+          const tray = generatePuzzleStl(puzzle, {
+            ...DEFAULT_STL_PARAMETERS, baseSquareSizeMm, clearanceMm, outerShape,
+          });
+          const { volumeMm3 } = assertWatertightManifoldMesh(tray.buffer);
+          expect(Math.abs(tray.frame!.volumeMm3 / volumeMm3 - 1)).toBeLessThan(1e-4);
+          const { facets } = parseBinaryStl(tray.buffer);
+          /** Highest surface directly above a plate position, or null where the print is open. */
+          const heightAt = (x: number, y: number) => {
+            const covering = facets.filter(({ a, b, c }) => {
+              const side = (p: readonly number[], q: readonly number[]) =>
+                (q[0]! - p[0]!) * (y - p[1]!) - (q[1]! - p[1]!) * (x - p[0]!);
+              const [d, e, f] = [side(a, b), side(b, c), side(c, a)];
+              return (d > 0 && e > 0 && f > 0) || (d < 0 && e < 0 && f < 0);
+            });
+            return covering.length
+              ? Math.max(...covering.flatMap(({ a, b, c }) => [a[2], b[2], c[2]])) : null;
+          };
 
-        // The only full-height surface away from the rim is the wall filling the gap.
-        const scale = baseSquareSizeMm / 4;
-        const ring = puzzle.silhouetteContour.holeRings[0]!;
-        const xs = ring.map((v) => v.x * scale - tray.outerRectMm!.minX);
-        const ys = ring.map((v) => -v.y * scale - tray.outerRectMm!.minY);
-        const raised = parseBinaryStl(tray.buffer).facets.filter((f) =>
-          [f.a, f.b, f.c].every(([x, y, z]) =>
-            Math.abs(z - top) < 1e-3 &&
-            x > Math.min(...xs) && x < Math.max(...xs) &&
-            y > Math.min(...ys) && y < Math.max(...ys)));
-        expect(raised.length, puzzle.code).toBeGreaterThan(0);
+          const ring = puzzle.silhouetteContour.holeRings[0]!.map((v) => ({
+            x: (v.x * baseSquareSizeMm) / 4 - tray.outerRectMm!.minX,
+            y: (-v.y * baseSquareSizeMm) / 4 - tray.outerRectMm!.minY,
+          }));
+          const middle = {
+            x: ring.reduce((sum, v) => sum + v.x, 0) / ring.length + 0.013,
+            y: ring.reduce((sum, v) => sum + v.y, 0) / ring.length + 0.017,
+          };
+          const edge = { x: (ring[0]!.x + ring[1]!.x) / 2, y: (ring[0]!.y + ring[1]!.y) / 2 };
+          const reach = Math.hypot(middle.x - edge.x, middle.y - edge.y);
+          const t = (clearanceMm + 1) / reach;
+          const wall = { x: edge.x + (middle.x - edge.x) * t, y: edge.y + (middle.y - edge.y) * t };
+
+          const label = `${puzzle.code} ${outerShape} ${baseSquareSizeMm}`;
+          const top = tray.dimensionsMm.depth;
+          expect(heightAt(wall.x, wall.y), label).toBeCloseTo(top, 3);
+          if (outerShape === 'rectangular') expect(heightAt(middle.x, middle.y), label).toBe(top);
+          if (outerShape === 'contour' && baseSquareSizeMm === 260) {
+            expect(heightAt(middle.x, middle.y), label).toBeNull();
+          }
+        }
       }
     }
+    const backpack = getPuzzleById('school-backpack')!;
+    const thick = generatePuzzleStl(backpack, { ...DEFAULT_STL_PARAMETERS, contourWidthMm: 10 });
+    const thin = generatePuzzleStl(backpack, DEFAULT_STL_PARAMETERS);
+    expect(assertWatertightManifoldMesh(thick.buffer).volumeMm3)
+      .toBeGreaterThan(assertWatertightManifoldMesh(thin.buffer).volumeMm3);
+  });
+
+  it('reports enclosed gaps that a stencil cannot reproduce', () => {
+    const gaps = (id: string, style: 'tray' | 'stencil' | 'pieces') =>
+      generatePuzzleStl(getPuzzleById(id)!, { ...DEFAULT_STL_PARAMETERS, style }).unsupportedGaps;
+    // Fully enclosed, and enclosed only where two corners touch
+    expect(gaps('school-backpack', 'stencil')).toBe(1);
+    expect(gaps('diamond-window', 'stencil')).toBe(1);
+    expect(gaps('classic-square', 'stencil')).toBe(0);
+    expect(gaps('school-backpack', 'tray')).toBe(0);
+    expect(gaps('school-backpack', 'pieces')).toBe(0);
   });
 
   for (const puzzle of PUZZLE_CATALOG) {

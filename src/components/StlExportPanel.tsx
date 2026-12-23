@@ -159,6 +159,10 @@ export function StlExportPanel({
         </button>
       </div>
 
+      {stlResult.unsupportedGaps > 0 && (
+        <p className="stl-warning" role="status">{t.stlExport.stencilGapWarning}</p>
+      )}
+
       <div className="stl-modal-body" data-preview={showPreview}>
         {/* Left column: Clear, plain-language parametric sliders */}
         <div className="stl-controls-column">

@@ -2080,6 +2080,16 @@ body,
   text-align: center;
 }
 
+.stl-warning {
+  flex: none;
+  margin: 10px 20px 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.8rem;
+}
+
 .stl-specs-card {
   display: flex;
   flex-direction: column;
@@ -2118,6 +2128,10 @@ body,
 }
 
 @media (max-height: 720px), (max-width: 820px) {
+  .stl-warning {
+    margin-inline: 12px;
+  }
+
   .stl-modal-body {
     padding: 10px 12px;
   }

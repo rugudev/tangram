@@ -1,4 +1,4 @@
-import { latticeOpenings, type BasePattern } from './lattice';
+import { islandWindows, latticeOpenings, type BasePattern } from './lattice';
 import {
   perimeter, pieceSection, type PrintSection,
 } from './filament';
@@ -61,6 +61,8 @@ export interface StlExportResult {
     readonly volumeMm3: number;
     readonly parts: number;
   };
+  /** Enclosed gaps an open stencil cannot reproduce, since nothing would hold their walls in place. */
+  readonly unsupportedGaps: number;
   readonly buffer: ArrayBuffer;
   readonly triangleCount: number;
   readonly dimensionsMm: {
@@ -250,6 +252,13 @@ export function generatePuzzleStl(
   // Reversed island rings (CCW) serve as solid raised island caps and outward-facing island walls.
   const islandOuterCCW: Polygon[] = shiftedHoleIslands.map((ring) => [...ring].reverse());
 
+  // Contour trays outline each gap with a wall and leave its middle open right through the base.
+  const windowsCW: Polygon[] = params.style === 'tray' && params.outerShape === 'contour'
+    ? islandOuterCCW
+        .flatMap((island) => islandWindows(island, params.contourWidthMm))
+        .map((ring) => [...ring].reverse())
+    : [];
+
   const triangles: Triangle3D[] = [];
   const totalHeightMm =
     params.style === 'tray'
@@ -261,12 +270,13 @@ export function generatePuzzleStl(
     ? latticeOpenings(shiftedOuterPockets, shiftedHoleIslands, params.baseSquareSizeMm, params.basePattern)
     : [];
   for (const hole of holes) appendVerticalWalls(triangles, hole, 0, params.baseThicknessMm);
+  for (const window of windowsCW) appendVerticalWalls(triangles, window, 0, totalHeightMm);
 
   for (const ring of footprint) {
     const outer = shiftRing(ring);
     const openings = pocketHolesCW.filter((hole) => pointInsidePolygon(hole[0]!, outer));
     const bottom = params.style === 'tray'
-      ? holes.filter((hole) => pointInsidePolygon(hole[0]!, outer)) : openings;
+      ? [...holes, ...windowsCW].filter((hole) => pointInsidePolygon(hole[0]!, outer)) : openings;
     appendHorizontalCap(triangles, outer, bottom, 0, false, grid);
     appendVerticalWalls(triangles, outer, 0, totalHeightMm);
     appendHorizontalCap(triangles, outer, openings, totalHeightMm, true);
@@ -290,7 +300,8 @@ export function generatePuzzleStl(
 
     // 5. Raised interior islands (e.g., for puzzles with enclosed holes)
     for (const islandCCW of islandOuterCCW) {
-      appendHorizontalCap(triangles, islandCCW, [], totalHeightMm, true);
+      const windows = windowsCW.filter((window) => pointInsidePolygon(window[0]!, islandCCW));
+      appendHorizontalCap(triangles, islandCCW, windows, totalHeightMm, true);
       appendVerticalWalls(triangles, islandCCW, zBase, totalHeightMm);
     }
   } else {
@@ -311,9 +322,9 @@ export function generatePuzzleStl(
 
   // Split the model vertically into the full-height rim and the exposed floor.
   const removedArea = -area(holes); // Clockwise holes have negative signed area.
-  const outerArea = area(footprint);
+  const outerArea = area(footprint) + area(windowsCW);
   const rimLength = perimeter(footprint) + perimeter(shiftedOuterPockets)
-    + (params.style === 'tray' ? perimeter(shiftedHoleIslands) : 0);
+    + (params.style === 'tray' ? perimeter(shiftedHoleIslands) + perimeter(windowsCW) : 0);
 
   return {
     sections: [
@@ -324,6 +335,7 @@ export function generatePuzzleStl(
       volumeMm3: outerArea * totalHeightMm - cutout * params.pocketDepthMm - removedArea * params.baseThicknessMm,
       parts: footprint.length,
     },
+    unsupportedGaps: params.style === 'stencil' ? shiftedHoleIslands.length : 0,
     buffer,
     triangleCount: triangles.length,
     dimensionsMm: {
@@ -387,6 +399,7 @@ function generateSevenPiecesSetStl(params: StlParameters): StlExportResult {
 
   return {
     sections: placedPolys.map((piece) => pieceSection(piece, params.pocketDepthMm)),
+    unsupportedGaps: 0,
     buffer,
     triangleCount: triangles.length,
     dimensionsMm: {
