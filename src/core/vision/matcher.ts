@@ -166,7 +166,8 @@ export function scanPuzzlePhoto(image: RgbaImage, catalog: readonly CompiledPuzz
   const best = ranked[0]?.iou ?? 0;
   const lead = best - (ranked[1]?.iou ?? 0);
   return {
-    candidates: ranked.slice(0, 3).filter(({ iou }) => iou >= DEFAULT_PASS_IOU),
+    // Always offer the closest matches: a tray rim or shadow can push a correct match below the pass mark.
+    candidates: ranked.slice(0, 3),
     autoSave: best >= 0.90 && lead >= 0.06,
   };
 }

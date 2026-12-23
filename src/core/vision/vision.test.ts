@@ -246,7 +246,11 @@ describe('photo-based physical solution verification', () => {
       skipPieceIndex: 4,
     });
 
-    expect(scanPuzzlePhoto(incompletePhoto, PUZZLE_CATALOG).candidates).toEqual([]);
+    // Low-scoring matches are offered for confirmation but never saved automatically.
+    const scan = scanPuzzlePhoto(incompletePhoto, PUZZLE_CATALOG);
+    expect(scan.candidates).toHaveLength(3);
+    expect(scan.candidates[0]!.iou).toBeLessThan(0.82);
+    expect(scan.autoSave).toBe(false);
     const res = verifyPuzzlePhoto(incompletePhoto, boat);
     expect(res.isValid).toBe(false);
     expect(res.iou).toBeLessThan(0.82);
