@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { getPuzzleById, PUZZLE_CATALOG } from '../puzzles/catalog';
 import { estimateFilament } from './filament';
 import { DEFAULT_STL_PARAMETERS, generatePuzzleStl } from './stlGenerator';
@@ -99,6 +99,10 @@ function assertWatertightManifoldMesh(buffer: ArrayBuffer): {
 }
 
 describe('parametric binary STL generator', () => {
+  // These tests are synchronous and can exceed a minute in total on CI. Yield between them so the
+  // worker can answer Vitest, which otherwise fails the run with an "onTaskUpdate" timeout.
+  afterEach(() => new Promise<void>((resolve) => setTimeout(resolve)));
+
   it('defaults to a 75 mm square with 2 mm pieces and a 2 mm tray floor', () => {
     const square = getPuzzleById('classic-square')!;
     for (const style of ['pieces', 'stencil', 'tray'] as const) {
