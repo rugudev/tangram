@@ -22,9 +22,12 @@ export type PlayerChange =
 
 export function createPlayerStore(storage: KeyValueStorage | null) {
   // Retain the original key so existing boards and history never need copying.
+  function keyFor(id: string) {
+    return id === FIRST ? USER_DATA_STORAGE_KEY : USER_DATA_STORAGE_KEY + '.' + id;
+  }
+
   function dataFor(id: string) {
-    const key = id === FIRST ? USER_DATA_STORAGE_KEY : USER_DATA_STORAGE_KEY + '.' + id;
-    return createLocalUserDataRepository(storage, key);
+    return createLocalUserDataRepository(storage, keyFor(id));
   }
 
   function read(): Players {
@@ -88,5 +91,19 @@ export function createPlayerStore(storage: KeyValueStorage | null) {
     }
   }
 
-  return { load, change, dataFor };
+  /** Adopts the player list after a device sync, following players that were joined under another ID. */
+  function sync(next: readonly Player[], currentId: (id: string) => string) {
+    if (!storage) throw new Error('Storage unavailable');
+    const { active, list } = read();
+    const order = [FIRST, ...list.map(p => p.id)];
+    const rank = (id: string) => order.includes(id) ? order.indexOf(id) : order.length;
+    const sorted = [...next].sort((a, b) => rank(a.id) - rank(b.id) || (a.id < b.id ? -1 : 1));
+    const directory = { active: currentId(active), list: sorted };
+    if (sorted[0]?.id !== FIRST) throw new Error('Missing first player');
+    if (JSON.stringify(directory) !== JSON.stringify({ active, list })) {
+      storage.setItem(DIRECTORY_KEY, JSON.stringify(directory));
+    }
+  }
+
+  return { load, read, change, dataFor, keyFor, sync, directoryKey: DIRECTORY_KEY };
 }

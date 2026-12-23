@@ -14,28 +14,35 @@ export interface PrintEntry {
 // Physical prints belong to the collection, independently of player progress.
 export const PRINT_LOG_KEY = 'tangram-studio.print-log.v1';
 
+export function parsePrintEntry(raw: unknown): PrintEntry {
+  const item = raw as PrintEntry;
+  if (!item || typeof item.id !== 'string' ||
+      !getPuzzleById(item.puzzleId) || typeof item.note !== 'string' ||
+      !item.parameters || typeof item.parameters !== 'object' ||
+      (item.download !== undefined && (
+        item.printedOn !== null || typeof item.download?.filename !== 'string' ||
+        typeof item.download.at !== 'string' || !Number.isFinite(Date.parse(item.download.at))
+      )) ||
+      (item.printedOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(item.printedOn))) {
+    throw new Error('Invalid print entry');
+  }
+  return {
+    id: item.id, puzzleId: item.puzzleId, note: item.note,
+    ...(item.download && { download: { filename: item.download.filename, at: item.download.at } }),
+    printedOn: item.printedOn, parameters: sanitizeStlParameters(item.parameters),
+  };
+}
+
 export function readPrintLog(storage: KeyValueStorage | null): PrintEntry[] {
   if (!storage) throw new Error('Storage unavailable');
   const raw: unknown = JSON.parse(storage.getItem(PRINT_LOG_KEY) ?? '[]');
   if (!Array.isArray(raw)) throw new Error('Invalid print log');
   const ids = new Set<string>();
   return raw.map(item => {
-    if (!item || typeof item.id !== 'string' || ids.has(item.id) ||
-        !getPuzzleById(item.puzzleId) || typeof item.note !== 'string' ||
-        !item.parameters || typeof item.parameters !== 'object' ||
-        (item.download !== undefined && (
-          item.printedOn !== null || typeof item.download?.filename !== 'string' ||
-          typeof item.download.at !== 'string' || !Number.isFinite(Date.parse(item.download.at))
-        )) ||
-        (item.printedOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(item.printedOn))) {
-      throw new Error('Invalid print entry');
-    }
-    ids.add(item.id);
-    return {
-      id: item.id, puzzleId: item.puzzleId, note: item.note,
-      ...(item.download && { download: item.download }),
-      printedOn: item.printedOn, parameters: sanitizeStlParameters(item.parameters),
-    };
+    const entry = parsePrintEntry(item);
+    if (ids.has(entry.id)) throw new Error('Duplicate print entry');
+    ids.add(entry.id);
+    return entry;
   });
 }
 

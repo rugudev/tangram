@@ -39,6 +39,62 @@ export interface PuzzleTranslation {
 }
 
 export interface TranslationCatalog {
+  readonly sync: {
+    readonly menuLabel: string;
+    readonly title: string;
+    readonly off: string;
+    readonly connecting: string;
+    readonly offline: string;
+    readonly connected: string;
+    readonly waiting: string;
+    readonly problem: string;
+    readonly intro: string;
+    readonly create: string;
+    readonly scan: string;
+    readonly pasteLabel: string;
+    readonly connect: string;
+    readonly badLink: string;
+    readonly unsupported: string;
+    readonly devices: string;
+    readonly thisDevice: string;
+    readonly openNow: string;
+    readonly lastSeen: string;
+    readonly alone: string;
+    readonly rename: string;
+    readonly addDevice: string;
+    readonly hideCode: string;
+    readonly codeHint: string;
+    readonly codeWarning: string;
+    readonly copyLink: string;
+    readonly copied: string;
+    readonly copyFailed: string;
+    readonly searching: string;
+    readonly notFound: string;
+    readonly retry: string;
+    readonly confirmTitle: string;
+    readonly source: string;
+    readonly adds: string;
+    readonly nothing: string;
+    readonly solves: string;
+    readonly boards: string;
+    readonly prints: string;
+    readonly themes: string;
+    readonly players: string;
+    readonly removed: string;
+    readonly keeps: string;
+    readonly names: string;
+    readonly confirm: string;
+    readonly leave: string;
+    readonly leaveConfirm: string;
+    readonly backup: string;
+    readonly backupHint: string;
+    readonly exportFile: string;
+    readonly importFile: string;
+    readonly badFile: string;
+    readonly failed: string;
+    readonly cameraError: string;
+    readonly cameraHint: string;
+  };
   readonly players: {
     readonly first: string;
     readonly switchLabel: string;

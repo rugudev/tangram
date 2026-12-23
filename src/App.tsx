@@ -12,6 +12,7 @@ import { PhotoVerifyModal } from './components/PhotoVerifyModal';
 import { PrintDialog } from './components/PrintDialog';
 import { PhysicalPuzzleView } from './components/PhysicalPuzzleView';
 import { DEFAULT_FILTERS, PuzzleList } from './components/PuzzleList';
+import { SyncDialog } from './components/SyncDialog';
 import { TangramBoard } from './components/TangramBoard';
 import { ThemePreviewIcon } from './components/ThemePreviewIcon';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
@@ -25,6 +26,8 @@ import {
 } from './state/gameReducer';
 import { getBrowserLocalStorage, type UserDataRepository } from './storage/userDataStore';
 import { PRINT_LOG_KEY, readPrintLog } from './storage/printLog';
+import { parsePairing } from './sync/crypto';
+import { useSync } from './sync/useSync';
 import { createPlayerStore, type Players } from './storage/players';
 
 const playerStore = createPlayerStore(getBrowserLocalStorage());
@@ -109,6 +112,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
   const prevSolveStateRef = useRef({
     puzzleId: state.puzzleId,
     isSolved: state.validation.isSolved,
+    syncRevision: state.syncRevision,
   });
 
   // Two-beat victory sequence:
@@ -119,9 +123,10 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
     prevSolveStateRef.current = {
       puzzleId: state.puzzleId,
       isSolved: state.validation.isSolved,
+      syncRevision: state.syncRevision,
     };
 
-    if (prev.puzzleId !== state.puzzleId || !state.validation.isSolved) {
+    if (prev.puzzleId !== state.puzzleId || prev.syncRevision !== state.syncRevision || !state.validation.isSolved) {
       setIsCelebratingSolve(false);
       setIsFinishedOverlayOpen(false);
       return;
@@ -134,7 +139,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
       }, 450);
       return () => window.clearTimeout(timer);
     }
-  }, [state.puzzleId, state.validation.isSolved]);
+  }, [state.puzzleId, state.validation.isSolved, state.syncRevision]);
 
   const coverageRatioRef = useRef(state.validation.coverageRatio);
   coverageRatioRef.current = state.validation.coverageRatio;
@@ -198,6 +203,17 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
     };
   }, [userDataRepository]);
 
+  const sync = useSync({
+    store: playerStore, repository: userDataRepository, players, onPlayers: onChange, dispatch,
+    current: persistedDataRef, entries, onPrints: () => setEntries(loadPrintEntries()),
+  });
+  const [isSyncOpen, setIsSyncOpen] = useState(() => parsePairing(window.location.hash) !== null);
+  useEffect(() => {
+    const openLink = () => { if (parsePairing(window.location.hash)) setIsSyncOpen(true); };
+    window.addEventListener('hashchange', openLink);
+    return () => window.removeEventListener('hashchange', openLink);
+  }, []);
+
   const activePuzzle = useMemo(
     () => getPuzzleById(state.puzzleId) ?? PUZZLE_CATALOG[0]!,
     [state.puzzleId],
@@ -226,6 +242,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
   useEffect(() => {
     if (
       showPlayers ||
+      isSyncOpen ||
       isHeaderMenuOpen ||
       isThemeStudioOpen ||
       isStlModalOpen ||
@@ -317,6 +334,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
   }, [
     dispatch,
     showPlayers,
+    isSyncOpen,
     isHeaderMenuOpen,
     isThemeStudioOpen,
     isStlModalOpen,
@@ -427,6 +445,8 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
             onOpenScan={() => setPhotoMode('scan')}
             onOpenStlModal={() => setIsStlModalOpen(true)}
+            onOpenSync={() => setIsSyncOpen(true)}
+            syncState={sync.state}
           />
         </div>
       </header>
@@ -440,6 +460,8 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
           onClose={() => setShowPlayers(false)}
         />
       )}
+
+      {isSyncOpen && <SyncDialog sync={sync} onClose={() => setIsSyncOpen(false)} />}
 
       {/* Mobile-only compact 1-row puzzle switcher bar (opens full Puzzle Drawer on tap) */}
       {isMobileViewport && (

@@ -32,8 +32,12 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Pure client-side computer vision pipeline (`src/core/vision/`): optional 4-corner perspective homography, lighting-gradient-resistant CIE Lab tabletop segmentation, morphological seam sealing, and rotation/scale/translation/mirror-invariant silhouette IoU matching.
 - Live alignment overlay (detected mask tint + aligned target puzzle silhouette), sensitivity slider, and one-tap verified completion logging.
 
+## Phase 6: Device Sync & Backup *(Completed)*
+- Optional pairing by QR code or link, with no account and no server of our own. Encrypted copies travel through public Nostr relays.
+- Paired devices list, preview before the first merge, and backup files that work without pairing.
+
 ---
 
 ### Deferred / Out of Scope
-- **Optional user accounts & cloud sync:** Deferred — the platform remains local-first with zero registration required.
+- **User accounts:** Not planned. The app stays local-first with no registration.
 - **Dedicated Android application:** Dropped — the responsive web application (with touch controls, native mobile camera capture, and local persistence) serves both desktop and mobile browser users directly without requiring app installation.

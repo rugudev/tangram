@@ -100,6 +100,11 @@ Both experiences share the exact same **canonical Tangram domain**:
   3. **Invariant Coarse-to-Fine Silhouette Matching (`matcher.ts`)**: Normalizes the detected mask by exact centroid and rotation-invariant $\sqrt{\text{Area}}$ scale ($\sqrt{16} / \sqrt{A_{\text{det}}}$), performs a 6° coarse angular scan × mirror flip, and refines to 1° + micro translation/scale via inverse pixel-to-pixel IoU against the canonical 96×96 puzzle raster.
 - **Mobile & Privacy Benefits**: Runs in ~30–100 ms directly in phone and desktop browsers, works offline with zero photo uploads, supports any physical piece colors and alternative tilings, and pairs live rear `getUserMedia` camera capture with a universal native `<input type="file" capture="environment">` fallback.
 
-
-
-
+### ADR-011: Accountless Device Sync over Public Relays (Phase 6)
+- **Decision**: Sync paired devices through public Nostr relays (`src/sync/`). Each device stays complete on its own; relays only carry copies.
+- **Document (`doc.ts`)**: Synced data is a flat map of `key -> [edited at, value]`, where a null value marks a deletion. `capture` compares the app's data with the previous document, so features do not need to report edits. `merge` picks the newest value per key and gives the same result in any order. Added players with the same name become one player.
+- **Pairing and encryption (`crypto.ts`)**: The QR code holds a random 256-bit secret and the relay list, after `#` so it never reaches a web server. HKDF derives a signing key (whose public half is the shared address) and an AES-GCM key. Content that fails AES-GCM authentication is ignored. Everyone with the secret has full access, so removing a lost device means pairing the others again with a new code.
+- **Transport (`relay.ts`)**: Each device replaces only its own posts (kind 30078), split to stay under relay size limits. Presence uses kind 20078, which relays do not store. Tests swap in an in-memory transport.
+- **Safety**: Unreadable storage pauses sync instead of looking like a deletion. App data is written before the document, merges wait while a piece is dragged, and a Web Lock lets only the most recently used tab sync.
+- **Not synced**: Language, solve mode, STL settings, active theme, and active player.
+- **Limits**: Relays may drop data, so sync is not a backup. They can see IP addresses, timing, and sizes. Conflicts use device clocks.

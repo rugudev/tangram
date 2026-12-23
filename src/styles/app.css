@@ -3346,3 +3346,109 @@ body,
     max-height: 150px;
   }
 }
+
+/* Device sync */
+.sync-dialog h3 {
+  margin: 18px 0 6px;
+  font-size: 0.92rem;
+}
+
+.sync-dialog ul {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+}
+
+.sync-dialog .sync-devices {
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.sync-devices li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+}
+
+.sync-devices li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sync-devices strong,
+.sync-devices input {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sync-devices input {
+  margin-left: -7px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
+.sync-devices input:hover,
+.sync-devices input:focus {
+  border-color: var(--border-strong);
+}
+
+.sync-devices small {
+  color: var(--text-secondary);
+}
+
+.sync-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.sync-dot[data-on="true"] {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sync-code {
+  margin-bottom: 10px;
+}
+
+.sync-qr {
+  display: block;
+  width: min(100%, 260px);
+  margin: 0 auto 10px;
+}
+
+.sync-camera video {
+  width: 100%;
+  max-height: 50dvh;
+  border-radius: var(--radius-md);
+  background: #000;
+  object-fit: cover;
+}
+
+.sync-leave {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}

@@ -54,6 +54,8 @@ export interface GameState {
   readonly customThemes: readonly TangramTheme[];
   readonly locale: Locale;
   readonly hasExplicitLocale: boolean;
+  /** Increases when another device or tab changes the board, so the change is not celebrated as a new solve. */
+  readonly syncRevision: number;
 }
 
 export type GameAction =
@@ -99,6 +101,7 @@ export type GameAction =
   | { readonly type: 'REVEAL_PHYSICAL_HINT' }
   | { readonly type: 'REVEAL_ALL_PHYSICAL_PIECES' }
   | { readonly type: 'HIDE_PHYSICAL_HINTS' }
+  | { readonly type: 'LOAD_SYNCED'; readonly data: Pick<PersistedUserData, 'completions' | 'boardProgress' | 'customThemes'> }
   | { readonly type: 'UPDATE_STL_PARAMETERS'; readonly patch: Partial<StlParameters> };
 
 function getActivePuzzle(puzzleId: string): CompiledPuzzle {
@@ -249,6 +252,7 @@ export function createInitialGameState(
     customThemes: data.customThemes,
     locale,
     hasExplicitLocale,
+    syncRevision: 0,
   };
 }
 
@@ -633,6 +637,29 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         physicalRevealedCount: 0,
       };
+
+    case 'LOAD_SYNCED': {
+      const { completions, boardProgress, customThemes } = action.data;
+      const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+      // Keep the same state when nothing changed, so two open tabs do not answer each other forever.
+      if (!differs([completions, boardProgress, customThemes],
+        [state.completions, state.boardProgress, state.customThemes])) return state;
+      const next = {
+        ...state, completions, boardProgress, customThemes,
+        activeThemeId: resolveActiveTheme(state.activeThemeId, customThemes).id,
+      };
+      if (!differs(boardProgress[puzzle.id], state.boardProgress[puzzle.id])) return next;
+      const placements = boardProgress[puzzle.id] ?? createInitialBoardPlacements(puzzle, state.boardLayout);
+      return {
+        ...next,
+        placements,
+        validation: validateSolution(placements, puzzle.referencePolygons),
+        selectedPieceId: null,
+        lastSnapPoint: null,
+        activeHint: null,
+        syncRevision: state.syncRevision + 1,
+      };
+    }
 
     case 'UPDATE_STL_PARAMETERS':
       return {

@@ -263,3 +263,17 @@ describe('gameReducer', () => {
     );
   });
 });
+
+describe('synced changes', () => {
+  it('replaces the open board without touching preferences, and ignores identical data', () => {
+    const state = createInitialGameState(undefined, 'classic-square');
+    const moved = gameReducer(state, { type: 'UPDATE_PIECE', pieceId: 'square', x: 3, y: 3 });
+    const { completions, boardProgress, customThemes } = moved;
+    const synced = gameReducer(state, { type: 'LOAD_SYNCED', data: { completions, boardProgress, customThemes } });
+    expect(synced.placements).toEqual(moved.placements);
+    expect(synced.syncRevision).toBe(1);
+    expect(synced.solveMode).toBe(state.solveMode);
+    const copy = JSON.parse(JSON.stringify({ completions, boardProgress, customThemes }));
+    expect(gameReducer(synced, { type: 'LOAD_SYNCED', data: copy })).toBe(synced);
+  });
+});

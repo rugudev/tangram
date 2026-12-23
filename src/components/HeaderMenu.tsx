@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { PieceColorMap } from '../core';
 import { LOCALE_META, SUPPORTED_LOCALES, useI18n } from '../i18n';
+import type { SyncState } from '../sync/engine';
+import { syncStatusText } from './SyncDialog';
 import { ThemePreviewIcon } from './ThemePreviewIcon';
 
 interface HeaderMenuProps {
@@ -11,6 +13,8 @@ interface HeaderMenuProps {
   readonly onOpenThemeStudio: () => void;
   readonly onOpenScan: () => void;
   readonly onOpenStlModal: () => void;
+  readonly onOpenSync: () => void;
+  readonly syncState: SyncState | null;
 }
 
 export function HeaderMenu({
@@ -21,6 +25,8 @@ export function HeaderMenu({
   onOpenThemeStudio,
   onOpenScan,
   onOpenStlModal,
+  onOpenSync,
+  syncState,
 }: HeaderMenuProps) {
   const { locale, setLocale, t, format } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -168,6 +174,31 @@ export function HeaderMenu({
               </span>
             </button>
           </div>
+
+          <div className="header-menu-divider" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="header-menu-item"
+            aria-haspopup="dialog"
+            onClick={() => {
+              triggerRef.current?.focus();
+              onOpenChange(false);
+              onOpenSync();
+            }}
+          >
+            <span className="header-menu-icon stl" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5" />
+              </svg>
+            </span>
+            <span className="header-menu-text">
+              <span className="header-menu-label">{t.sync.menuLabel}</span>
+              <span className="header-menu-sub">{syncStatusText(syncState, t.sync, format)}</span>
+            </span>
+            <span className="header-menu-chevron" aria-hidden="true">›</span>
+          </button>
 
           <div className="header-menu-divider" role="separator" />
 
