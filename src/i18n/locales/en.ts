@@ -1,6 +1,11 @@
 import type { TranslationCatalog } from '../types';
 
 export const en: TranslationCatalog = {
+  update: {
+    ready: 'A new version is ready.',
+    apply: 'Update',
+    later: 'Later',
+  },
   sync: {
     menuLabel: 'Sync & backup',
     title: 'Sync & backup',

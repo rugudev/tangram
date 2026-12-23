@@ -15,6 +15,7 @@ import { DEFAULT_FILTERS, PuzzleList } from './components/PuzzleList';
 import { SyncDialog } from './components/SyncDialog';
 import { TangramBoard } from './components/TangramBoard';
 import { ThemePreviewIcon } from './components/ThemePreviewIcon';
+import { UpdateNotice } from './components/UpdateNotice';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
 import { I18nProvider, useI18n, type Locale } from './i18n';
 import {
@@ -461,6 +462,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
         />
       )}
 
+      <UpdateNotice />
       {isSyncOpen && <SyncDialog sync={sync} onClose={() => setIsSyncOpen(false)} />}
 
       {/* Mobile-only compact 1-row puzzle switcher bar (opens full Puzzle Drawer on tap) */}

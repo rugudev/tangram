@@ -1,6 +1,11 @@
 import type { TranslationCatalog } from '../types';
 
 export const tr: TranslationCatalog = {
+  update: {
+    ready: 'Yeni sürüm hazır.',
+    apply: 'Güncelle',
+    later: 'Sonra',
+  },
   sync: {
     menuLabel: 'Eşitleme ve yedek',
     title: 'Eşitleme ve yedek',
