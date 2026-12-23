@@ -172,6 +172,34 @@ describe('parametric binary STL generator', () => {
     }
   });
 
+  it('walls off every enclosed gap so pieces cannot be placed there', () => {
+    const hollow = PUZZLE_CATALOG.filter((p) => p.silhouetteContour.holeRings.length > 0);
+    expect(hollow.map((p) => p.id)).toEqual(
+      expect.arrayContaining(['square-courtyard', 'gothic-arch', 'school-backpack']),
+    );
+    for (const puzzle of hollow) {
+      for (const [baseSquareSizeMm, clearanceMm] of [[40, 1.5], [75, 0.35], [260, 0.05]] as const) {
+        const params = { ...DEFAULT_STL_PARAMETERS, baseSquareSizeMm, clearanceMm };
+        const tray = generatePuzzleStl(puzzle, params);
+        const top = tray.dimensionsMm.depth;
+        const { volumeMm3 } = assertWatertightManifoldMesh(tray.buffer);
+        expect(tray.frame?.volumeMm3 ?? 0).toBeCloseTo(volumeMm3, 0);
+
+        // The only full-height surface away from the rim is the wall filling the gap.
+        const scale = baseSquareSizeMm / 4;
+        const ring = puzzle.silhouetteContour.holeRings[0]!;
+        const xs = ring.map((v) => v.x * scale - tray.outerRectMm!.minX);
+        const ys = ring.map((v) => -v.y * scale - tray.outerRectMm!.minY);
+        const raised = parseBinaryStl(tray.buffer).facets.filter((f) =>
+          [f.a, f.b, f.c].every(([x, y, z]) =>
+            Math.abs(z - top) < 1e-3 &&
+            x > Math.min(...xs) && x < Math.max(...xs) &&
+            y > Math.min(...ys) && y < Math.max(...ys)));
+        expect(raised.length, puzzle.code).toBeGreaterThan(0);
+      }
+    }
+  });
+
   for (const puzzle of PUZZLE_CATALOG) {
     it.each(['honeycomb', 'square', 'diagonal', 'triangular'] as const)(`exports watertight %s bases for ${puzzle.code}`, (basePattern) => {
       for (const outerShape of ['rectangular', 'contour'] as const) {

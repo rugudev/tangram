@@ -106,17 +106,25 @@ export function computePhysicalPocketContour(
   // Minimum micro-clearance of 0.05 mm ensures pinch-point contacts fuse cleanly into 2-manifold walls.
   const effectiveClearance = Math.max(clearanceMm, 0.05);
 
-  const scaledOffsetRings: Polygon[] = puzzle.silhouetteContour.outerRings.map((ring) => {
-    const mmRing = ensurePositiveWinding(
-      ring.map((v) => ({
-        x: v.x * scaleMmPerUnit,
-        y: -v.y * scaleMmPerUnit, // Flip Y so the printed tray matches screen orientation
-      })),
+  const offsetRing = (ring: Polygon, offsetMm: number): Polygon =>
+    offsetSimplePolygon(
+      ensurePositiveWinding(
+        ring.map((v) => ({
+          x: v.x * scaleMmPerUnit,
+          y: -v.y * scaleMmPerUnit, // Flip Y so the printed tray matches screen orientation
+        })),
+      ),
+      offsetMm,
     );
-    return offsetSimplePolygon(mmRing, effectiveClearance);
-  });
 
-  return unionSimplePolygons(scaledOffsetRings);
+  const pocket = unionSimplePolygons(
+    puzzle.silhouetteContour.outerRings.map((ring) => offsetRing(ring, effectiveClearance)),
+  );
+  // Fully enclosed voids become raised islands, shrunk so the surrounding pieces keep their clearance.
+  const islands = puzzle.silhouetteContour.holeRings.map((ring) => [
+    ...offsetRing(ring, -effectiveClearance),
+  ].reverse());
+  return { outerRings: pocket.outerRings, holeRings: [...pocket.holeRings, ...islands] };
 }
 
 /**
