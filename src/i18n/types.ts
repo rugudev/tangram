@@ -39,11 +39,6 @@ export interface PuzzleTranslation {
 }
 
 export interface TranslationCatalog {
-  readonly update: {
-    readonly ready: string;
-    readonly apply: string;
-    readonly later: string;
-  };
   readonly sync: {
     readonly menuLabel: string;
     readonly title: string;

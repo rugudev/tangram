@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       // Keep the current precache alive while tabs still reference its hashed preview.
-      // The next worker activates when the player accepts the update notice, or after the last client closes.
+      // The next worker activates naturally after the last client closes.
       registerType: 'prompt',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
