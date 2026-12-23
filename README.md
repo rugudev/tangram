@@ -4,6 +4,21 @@ A browser-based Tangram app for both digital play and physical sets. Work throug
 
 **Play live:** [https://rugudev.github.io/tangram/](https://rugudev.github.io/tangram/) *(installable offline PWA for iOS, Android, and desktop)*
 
+## How sync works
+
+```mermaid
+flowchart LR
+    P["📱 Phone<br/>full copy"] <-->|"🔒 encrypted"| R(["Public relays<br/>can't read it"])
+    R <-->|"🔒 encrypted"| D["💻 Computer<br/>full copy"]
+    P <-.->|"QR code, once: shares the key"| D
+```
+
+1. Scan a QR code once to share a secret key between your devices.
+2. Each device posts an encrypted copy of its progress to public relays.
+3. The other device picks it up and merges it, now or the next time it opens.
+
+Set it up in **⋯ › Sync & backup**.
+
 ## Development
 
 Requires Node.js 20+.
