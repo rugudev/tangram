@@ -65,7 +65,7 @@ describe('i18n system and Turkish localization', () => {
     expect(getLocalizedThemeName('tr', custom)).toBe('Benim Ahşap Setim');
   });
 
-  it('translates all 90 puzzles in PUZZLE_CATALOG to Turkish with no missing or orphaned entries', () => {
+  it('translates all 180 puzzles in PUZZLE_CATALOG to Turkish with no missing or orphaned entries', () => {
     const catalogIds = new Set(PUZZLE_CATALOG.map((p) => p.id));
     const trIds = new Set(Object.keys(TR_PUZZLES));
 

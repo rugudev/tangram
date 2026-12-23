@@ -15,7 +15,7 @@ export default defineConfig({
         name: 'Tangram',
         short_name: 'Tangram',
         description:
-          'Digital & physical Tangram puzzles with 90 silhouettes, custom themes, 3D STL export, and photo verification.',
+          'Digital & physical Tangram puzzles with 180 silhouettes, custom themes, 3D STL export, and photo verification.',
         theme_color: '#f7f4ee',
         background_color: '#f7f4ee',
         display: 'standalone',
