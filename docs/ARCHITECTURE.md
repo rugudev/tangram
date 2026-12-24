@@ -7,7 +7,7 @@ This document captures the requirements analysis, technical challenges, technolo
 The platform serves two complementary experiences around the same 7-piece Tangram domain:
 
 1. **Digital solving**: Interactive manipulation (translate, rotate, flip) with responsive touch/mouse support, visual feedback, and geometric solution validation.
-2. **Physical companion**: Browsing puzzles, matching custom themes to real-world wooden/acrylic sets, exporting parametric 3D-printable STL trays/templates, and verifying physical solutions from photographs.
+2. **Physical companion**: Browsing puzzles, matching custom themes to real-world wooden/acrylic sets, exporting parametric 3D-printable STL trays/templates, printing true-size outlines on paper, and verifying physical solutions from photographs.
 
 Both experiences share the exact same **canonical Tangram domain**:
 - Seven standard Euclidean shapes with fixed relative proportions (total area = 16 square units when the classic assembled square has side length 4).
@@ -106,5 +106,14 @@ Both experiences share the exact same **canonical Tangram domain**:
 - **Pairing and encryption (`crypto.ts`)**: The QR code holds a random 256-bit secret and the relay list, after `#` so it never reaches a web server. HKDF derives a signing key (whose public half is the shared address) and an AES-GCM key. Content that fails AES-GCM authentication is ignored. Everyone with the secret has full access, so removing a lost device means pairing the others again with a new code.
 - **Transport (`relay.ts`)**: Each device replaces only its own posts (kind 30078), split to stay under relay size limits. Presence uses kind 20078, which relays do not store. Tests swap in an in-memory transport.
 - **Safety**: Unreadable storage pauses sync instead of looking like a deletion. App data is written before the document, merges wait while a piece is dragged, and a Web Lock lets only the most recently used tab sync.
-- **Not synced**: Language, solve mode, STL settings, active theme, and active player.
+- **Not synced**: Language, solve mode, STL settings, paper size, active theme, and active player.
 - **Limits**: Relays may drop data, so sync is not a backup. They can see IP addresses, timing, and sizes. Conflicts use device clocks.
+
+### ADR-012: True-Size Paper Outlines as Generated PDFs
+- **Decision**: Generate paper outlines as PDFs on the device (`src/core/paper/`), one puzzle per page, for a single puzzle or a book.
+- **Why not browser print**: Page size, margins and scaling of printed web pages vary between browsers and print dialogs. A PDF fixes the page size and coordinates in the file, and its `PrintScaling /None` preference asks viewers to start at actual size. Not every viewer honours it, so each page also has a 100 × 10 mm reference box whose first cell is a 10 mm square.
+- **Layout (`paperLayout.ts`)**: Uses the same `baseSquareSizeMm` as the STL export, scaled by `baseSquareSizeMm / 4`. A puzzle that doesn't fit upright is placed on a turned page. If neither way fits, it is reported and left out, never shrunk. Books keep 20 mm free on both sides, so the same file works for one- and two-sided printing.
+- **Outline**: Only the silhouette contour is drawn. It is lightly shaded so that enclosed gaps read as gaps, and no inner piece edges reach the file.
+- **PDF writer (`pdf.ts`)**: Pages are only lines and short labels, so a small writer replaces a PDF library. Labels use the viewer's built-in Helvetica. `ğ`, `ş` and `İ` are built from a letter and an accent, because the built-in font isn't guaranteed to include them. A test checks that every puzzle name and label can be printed.
+- **No solutions in books**: Pages show each puzzle's code, and the app reveals its solution.
+- **Not in the print log**: The log tracks trays and stencils with their STL settings. Counting paper would mark puzzles as printed that have no tray, and synced devices on an older version would read the entries as trays.

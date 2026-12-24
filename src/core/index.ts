@@ -19,3 +19,6 @@ export * from './vision/segmentation';
 export * from './vision/matcher';
 export * from './stl/filament';
 export { BASE_PATTERNS, type BasePattern } from './stl/lattice';
+export * from './paper/paperLayout';
+export * from './paper/paperPdf';
+export { canEncodePdfText } from './paper/pdf';
