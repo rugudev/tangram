@@ -111,6 +111,11 @@ export function getPaperLabels(
       setSize,
       version: formatTemplate(copy.version, { version }),
     },
+    pieces: {
+      title: copy.piecesTitle,
+      size: `${squareSizeMm} mm`,
+      help: [copy.piecesCut, copy.piecesAlone],
+    },
     reference: [copy.referenceScale, copy.referenceSize],
     puzzleName: (puzzle) => getLocalizedPuzzleText(locale, puzzle).name,
     difficulty: (puzzle) =>

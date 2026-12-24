@@ -89,7 +89,7 @@ export function PaperPrintPanel({
     [chosen, pageFormat, labels],
   );
   const cover = book ? pages[0] : undefined;
-  const page = pages[book ? 1 : 0];
+  const page = pages.find(({ puzzles }) => puzzles.length > 0);
   const paperName = copy.papers[paper];
 
   const toggle = (puzzles: readonly CompiledPuzzle[], on: boolean) => {

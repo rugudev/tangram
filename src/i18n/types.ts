@@ -283,6 +283,9 @@ export interface TranslationCatalog {
       readonly onePuzzle: string;
       readonly puzzleCount: string;
       readonly version: string;
+      readonly piecesTitle: string;
+      readonly piecesCut: string;
+      readonly piecesAlone: string;
       readonly referenceScale: string;
       readonly referenceSize: string;
       readonly squareSize: string;
