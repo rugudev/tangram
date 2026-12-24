@@ -73,17 +73,18 @@ interface Inks {
   /** Shading inside an outline. It tells an enclosed gap from a drawn-on line. */
   readonly shade: string;
   readonly cover: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
+  readonly titleBox: { readonly fill?: string; readonly stroke: string; readonly width: number };
   readonly neighbour: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
 }
 
 const COLOR_INKS: Inks = {
   ink: '#3a1d16', accent: '#b8432f', highlight: '#e0953a', shade: '#f7dfd3',
-  cover: { fill: '#f7dfd3' }, neighbour: { fill: '#e2b8a6' },
+  cover: { fill: '#f7dfd3' }, titleBox: { fill: '#ffffff', stroke: '#3a1d16', width: 1 }, neighbour: { fill: '#e2b8a6' },
 };
 /** Pure greys, so a color printer uses its black ink only. */
 const BLACK_INKS: Inks = {
   ink: '#000000', accent: '#000000', highlight: '#000000', shade: '#ebebeb',
-  cover: { stroke: '#000000', width: 0.5 }, neighbour: { stroke: '#000000', width: 0.2 },
+  cover: { stroke: '#000000', width: 0.5 }, titleBox: { stroke: '#000000', width: 1 }, neighbour: { stroke: '#000000', width: 0.2 },
 };
 
 const COVER_INSET_MM = 8;
@@ -97,6 +98,11 @@ const rect = (x: number, y: number, width: number, height: number): Polygon =>
 /** Heading text, made smaller if it would be wider than the room it has. */
 function heading(text: string, x: number, y: number, size: number, color: string, room: number, url?: string): PaperMark {
   return { kind: 'text', heading: true, text, x, y, size: Math.min(size, (room * size) / headingWidth(text, size)), color, url };
+}
+
+function centeredHeading(text: string, center: number, y: number, size: number, color: string, room: number): PaperMark {
+  const width = Math.min(room, headingWidth(text, size));
+  return heading(text, center - width / 2, y, size, color, width);
 }
 
 function headingAtRight(text: string, right: number, y: number, size: number, color: string): PaperMark {
@@ -123,7 +129,8 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
 
   // As many columns as give the largest silhouettes.
   const bottom = 34;
-  const gridHeight = height - 64 - bottom;
+  const top = height - 68;
+  const gridHeight = top - bottom;
   const cell = (columns: number) => Math.min(room / columns, gridHeight / Math.ceil(puzzles.length / columns));
   let columns = 1;
   for (let n = 2; n <= puzzles.length; n++) if (cell(n) > cell(columns)) columns = n;
@@ -136,14 +143,16 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
     marks: [
       { kind: 'path', ...inks.cover,
         rings: [rect(COVER_INSET_MM, COVER_INSET_MM, width - 2 * COVER_INSET_MM, height - 2 * COVER_INSET_MM)] },
-      heading(title, left, height - 36, 23, inks.ink, room),
-      heading(count(puzzles.length), left, height - 48, 7, inks.accent, room),
-      { kind: 'text', text: setSize, x: left, y: height - 55, size: 3.6, color: inks.ink },
+      { kind: 'path', ...inks.titleBox, rings: [rect(left + 0.5, height - 56, room - 1, 37)] },
+      centeredHeading(title, width / 2, height - 39, 22, inks.ink, room - 16),
+      centeredHeading(count(puzzles.length), width / 2, height - 50.5, 6.5, inks.accent, room - 16),
+      centeredHeading(setSize, width / 2, height - 63.5, 4, inks.ink, room),
       ...puzzles.map((puzzle, i): PaperMark => ({
         kind: 'path',
         rings: silhouette(puzzle, left + pitchX * (i % columns + 0.5),
-          height - 64 - pitchY * (Math.floor(i / columns) + 0.5), cell(columns) * 0.72),
-        fill: i % 13 === 4 ? inks.highlight : inks.accent,
+          top - pitchY * (Math.floor(i / columns) + 0.5), cell(columns) * 0.72),
+        // A few highlights, scattered whatever the number of columns.
+        fill: ((i % columns) * 5 + Math.floor(i / columns) * 3) % 13 === 4 ? inks.highlight : inks.accent,
       })),
       heading(labels.site.text, left, 20, 4.5, inks.ink, room - versionWidth - 8, labels.site.url),
       headingAtRight(version, width - left, 20, 4.5, inks.ink),

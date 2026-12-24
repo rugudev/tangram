@@ -180,6 +180,9 @@ describe('paper PDF export', () => {
       const labels = getPaperLabels(locale, { ...single, book: true }, app);
       for (const p of PUZZLE_CATALOG) {
         expect(canEncodeHeading(labels.puzzleName(p)), labels.puzzleName(p)).toBe(true);
+        for (const line of [labels.cover.setSize, labels.cover.count(2), labels.cover.version]) {
+          expect(canEncodeHeading(line), line).toBe(true);
+        }
         for (const line of [...labels.reference, ...labels.details(p, 1, 2)]) {
           expect(canEncodePdfText(line), line).toBe(true);
         }
@@ -198,7 +201,10 @@ describe('paper PDF export', () => {
     const texts = cover!.marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));
     expect(texts).toEqual(
       ['Tangram', `${printed.length} puzzles`, 'For a 75 mm tangram square', 'example.com/tangram', 'Version 1.2.3']);
-    expect(cover!.marks.filter((mark) => mark.kind === 'path')).toHaveLength(printed.length + 1);
+    expect(cover!.marks.filter((mark) => mark.kind === 'path')).toHaveLength(printed.length + 2);
+    const [title] = cover!.marks.filter((mark) => mark.kind === 'text');
+    const [left, right] = extent(title!);
+    expect((left + right) / 2).toBeCloseTo(cover!.width / 2, 6);
     expect(exportText(['classic-square'], format)).toContain('/URI (https://example.com/tangram/)');
   });
 
