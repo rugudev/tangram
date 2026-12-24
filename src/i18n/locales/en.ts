@@ -229,6 +229,9 @@ export const en: TranslationCatalog = {
     scopeAria: 'Pages to print',
     single: 'This puzzle',
     book: 'Book',
+    inkAria: 'Ink',
+    color: 'Color',
+    blackOnly: 'Black only',
     paperSize: 'Paper size',
     papers: { a4: 'A4', letter: 'Letter' },
     squareSizeHelp: 'Measure one side of your set when assembled into a square.',
@@ -244,13 +247,17 @@ export const en: TranslationCatalog = {
     turned: 'This outline is printed sideways to fit.',
     scaleHeading: 'Print at 100%.',
     scaleNote:
-      'Choose “Actual size”, not “Fit to page”. Print one page first, then check that the box at the bottom is 100 mm long.',
+      'Choose “Actual size”, not “Fit to page”. Print one puzzle page first, then check that the box at the bottom is 100 mm long.',
     bindingNote:
       'Both sides have a 20 mm margin for binding or hole punching. For two-sided printing, flip on the long edge.',
     previewAria: 'Page preview: {name}',
+    coverPreviewAria: 'Cover preview',
     download: '⬇ Download PDF (pages: {count})',
     page: {
       bookTitle: 'Tangram puzzle book',
+      onePuzzle: '1 puzzle',
+      puzzleCount: '{count} puzzles',
+      version: 'Version {version}',
       referenceScale: 'Print at 100% (actual size), not “Fit to page”.',
       referenceSize: 'Check: this box is 100 mm long, the small square 10 mm.',
       squareSize: 'For a {size} mm tangram square',

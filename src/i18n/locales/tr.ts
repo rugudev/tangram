@@ -229,6 +229,9 @@ export const tr: TranslationCatalog = {
     scopeAria: 'Yazdırılacak sayfalar',
     single: 'Bu bulmaca',
     book: 'Kitap',
+    inkAria: 'Mürekkep',
+    color: 'Renkli',
+    blackOnly: 'Yalnızca siyah',
     paperSize: 'Kâğıt boyutu',
     papers: { a4: 'A4', letter: 'Letter' },
     squareSizeHelp: 'Setinizi kare olarak birleştirip bir kenarını ölçün.',
@@ -244,13 +247,17 @@ export const tr: TranslationCatalog = {
     turned: 'Bu şekil, sığması için yan basılır.',
     scaleHeading: '%100 ölçekle yazdırın.',
     scaleNote:
-      '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Önce tek sayfa yazdırıp alttaki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
+      '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Önce tek bir bulmaca sayfası yazdırıp alttaki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
     bindingNote:
       'Ciltleme veya delgeç için iki yanda 20 mm boşluk bırakılır. Çift taraflı baskıda uzun kenardan çevirin.',
     previewAria: 'Sayfa önizlemesi: {name}',
+    coverPreviewAria: 'Kapak önizlemesi',
     download: '⬇ PDF indir (sayfa: {count})',
     page: {
       bookTitle: 'Tangram bulmaca kitabı',
+      onePuzzle: '1 bulmaca',
+      puzzleCount: '{count} bulmaca',
+      version: 'Sürüm {version}',
       referenceScale: '%100 (gerçek boyut) yazdırın, “Sayfaya sığdır” kullanmayın.',
       referenceSize: 'Kontrol: Bu kutu 100 mm, küçük kare 10 mm olmalıdır.',
       squareSize: '{size} mm tangram karesi için',

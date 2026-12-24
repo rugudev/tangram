@@ -1,77 +1,56 @@
-import type { Polygon } from '../geometry/types';
 import type { CompiledPuzzle } from '../puzzles/types';
-import {
-  layoutPuzzlePage,
-  OUTLINE_WIDTH_MM,
-  PAPER_SIZES_MM,
-  REFERENCE_BOX_MM,
-  type PaperFormat,
-  type PuzzlePage,
-} from './paperLayout';
-import { encodePdf, num, pdfText } from './pdf';
-
-/** Text for the exported document, already in the reader's language. */
-export interface PaperLabels {
-  readonly language: string;
-  readonly documentTitle: string;
-  /** Two short lines printed inside the reference box. */
-  readonly reference: readonly [string, string];
-  readonly puzzleTitle: (puzzle: CompiledPuzzle) => string;
-  /** Up to three short lines beside the reference box. */
-  readonly details: (puzzle: CompiledPuzzle, page: number, pageCount: number) => readonly string[];
-}
+import { PAPER_SIZES_MM, type PaperFormat } from './paperLayout';
+import { layoutPaperDocument, type PaperLabels, type PaperMark } from './paperPages';
+import { encodePdf, headingWidth, num, pdfHeading, pdfText, type PdfLink } from './pdf';
 
 export interface PaperExportResult {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly filename: string;
   readonly printed: readonly CompiledPuzzle[];
-  /** Puzzles left out because they don't fit this paper at true size. */
   readonly omitted: readonly CompiledPuzzle[];
 }
 
-const TITLE_SIZE_MM = 4.6;
-const SMALL_SIZE_MM = 2.5;
+/** Greys use the grey operator, which printers map to black ink alone. */
+function inkOperator(hex: string, grey: string, color: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255));
+  return r === g && g === b ? `${r} ${grey}` : `${r} ${g} ${b} ${color}`;
+}
 
-function drawPage({ frame, contour }: PuzzlePage, title: string, labels: PaperLabels, details: readonly string[]) {
-  const { x, y, height } = frame.content;
-  const box = REFERENCE_BOX_MM;
-  const path = (ring: Polygon) =>
-    ring.map((v, i) => `${num(v.x)} ${num(v.y)} ${i === 0 ? 'm' : 'l'}`).join(' ') + ' h';
-  const ticks: string[] = [];
-  for (let mm = 5; mm < box.width; mm += 5) {
-    const length = mm === box.height ? box.height : mm % 10 === 0 ? 2 : 1;
-    ticks.push(`${num(x + mm)} ${num(y)} m ${num(x + mm)} ${num(y + length)} l`);
+function drawMark(mark: PaperMark): string {
+  if (mark.kind === 'text') {
+    const draw = mark.heading ? pdfHeading : pdfText;
+    return `${inkOperator(mark.color, 'g', 'rg')}\n${draw(mark.text, mark.x, mark.y, mark.size)}`;
   }
+  const { rings, open, fill, stroke, width } = mark;
   return [
-    // Shading the shape and leaving gaps white tells an enclosed gap from a drawn-on line.
-    `0.92 g 0 G ${OUTLINE_WIDTH_MM} w 1 j`,
-    ...[...contour.outerRings, ...contour.holeRings].map(path),
-    'B*',
-    `0 g 0.2 w 0 j ${num(x)} ${num(y)} ${box.width} ${box.height} re`,
-    ...ticks,
-    'S',
-    pdfText(title, x, y + height - TITLE_SIZE_MM, TITLE_SIZE_MM),
-    ...labels.reference.map((line, i) => pdfText(line, x + box.height + 2, y + 6.8 - i * 3.3, SMALL_SIZE_MM)),
-    ...details.map((line, i) => pdfText(line, x + box.width + 4, y + 7.4 - i * 3.3, SMALL_SIZE_MM)),
+    ...(fill ? [inkOperator(fill, 'g', 'rg')] : []),
+    ...(stroke ? [`${inkOperator(stroke, 'G', 'RG')} ${num(width ?? 0.2)} w 1 j`] : []),
+    ...rings.map((ring) =>
+      ring.map((v, i) => `${num(v.x)} ${num(v.y)} ${i === 0 ? 'm' : 'l'}`).join(' ') + (open ? '' : ' h')),
+    fill ? (stroke ? 'B*' : 'f*') : 'S',
   ].join('\n');
 }
 
-/** Generates a true-size PDF with one outline per page, in the order given. */
+const linksOf = (marks: readonly PaperMark[]) => marks.flatMap((mark): PdfLink[] =>
+  mark.kind === 'text' && mark.heading && mark.url
+    ? [{ url: mark.url, x: mark.x, y: mark.y - mark.size * 0.3, width: headingWidth(mark.text, mark.size), height: mark.size * 1.3 }]
+    : []);
+
+/** Generates a true-size PDF with one outline per page, and a cover if it's a book. */
 export function generatePaperPdf(
   puzzles: readonly CompiledPuzzle[],
   format: PaperFormat,
   labels: PaperLabels,
 ): PaperExportResult {
-  const laidOut = puzzles.map((puzzle) => ({ puzzle, page: layoutPuzzlePage(puzzle, format) }));
-  const pages = laidOut.flatMap(({ puzzle, page }) => (page ? [{ puzzle, page }] : []));
-  const printed = pages.map(({ puzzle }) => puzzle);
+  const { pages, printed, omitted } = layoutPaperDocument(puzzles, format, labels);
   const sheet = PAPER_SIZES_MM[format.paper];
   const bytes = encodePdf(
-    pages.map(({ puzzle, page }, i) => ({
+    pages.map(({ turned, marks }) => ({
       widthMm: sheet.width,
       heightMm: sheet.height,
-      turned: page.frame.turned,
-      content: drawPage(page, labels.puzzleTitle(puzzle), labels, labels.details(puzzle, i + 1, pages.length)),
+      turned,
+      content: marks.map(drawMark).join('\n'),
+      links: linksOf(marks),
     })),
     labels.documentTitle,
     labels.language,
@@ -79,10 +58,5 @@ export function generatePaperPdf(
   const name = format.book || !printed[0]
     ? `tangram-book-${printed.length}`
     : `${printed[0].code.toLowerCase()}-${printed[0].id}`;
-  return {
-    bytes,
-    filename: `${name}-${format.paper}-${format.squareSizeMm}mm.pdf`,
-    printed,
-    omitted: laidOut.flatMap(({ puzzle, page }) => (page ? [] : [puzzle])),
-  };
+  return { bytes, filename: `${name}-${format.paper}-${format.squareSizeMm}mm.pdf`, printed, omitted };
 }

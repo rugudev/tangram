@@ -2267,11 +2267,19 @@ body,
   overflow-y: auto;
 }
 
+.paper-previews {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  max-height: 440px;
+}
+
 .paper-preview {
   flex: 1;
   width: 100%;
-  min-height: 0;
-  max-height: 440px;
+  min-width: 0;
+  max-height: 100%;
   filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.3));
 }
 
@@ -2302,9 +2310,9 @@ body,
     max-height: 38dvh;
   }
 
-  .paper-preview {
+  .paper-previews {
     flex: none;
-    max-height: 45dvh;
+    height: 45dvh;
   }
 }
 
