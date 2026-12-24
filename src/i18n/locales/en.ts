@@ -229,6 +229,9 @@ export const en: TranslationCatalog = {
     scopeAria: 'Pages to print',
     single: 'This puzzle',
     book: 'Whole book',
+    bookLayoutAria: 'Puzzles on each page',
+    onePerPage: 'One per page',
+    severalPerPage: 'Fit several',
     moreOptions: 'More options',
     choosePuzzles: 'Puzzles in the book',
     inkAria: 'Ink',
@@ -249,7 +252,9 @@ export const en: TranslationCatalog = {
     turned: 'This outline is printed sideways to fit.',
     scaleHeading: 'Print at 100%.',
     scaleNote:
-      'Choose “Actual size”, not “Fit to page”. Print one puzzle page first, then check that the box at the bottom is 100 mm long.',
+      'Choose “Actual size”, not “Fit to page”. After printing, check that the box at the bottom is 100 mm long.',
+    bookScaleNote:
+      'Choose “Actual size”, not “Fit to page”. Print the cover first, then check that its box is 100 mm long.',
     bindingNote:
       'Both sides have a 20 mm margin for binding or hole punching. For two-sided printing, flip on the long edge.',
     previewAria: 'Page preview: {name}',

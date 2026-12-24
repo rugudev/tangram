@@ -2,11 +2,12 @@ import type { Polygon } from '../geometry/types';
 import type { CompiledPuzzle } from '../puzzles/types';
 import {
   BINDING_MARGIN_MM,
-  layoutPuzzlePage,
+  layoutPuzzlePages,
   OUTLINE_WIDTH_MM,
   PAPER_SIZES_MM,
   REFERENCE_BOX_MM,
   type PaperFormat,
+  type PlacedPuzzle,
   type PuzzlePage,
 } from './paperLayout';
 import { headingWidth } from './pdf';
@@ -26,8 +27,9 @@ export interface PaperLabels {
   /** Two short lines printed inside the reference box. */
   readonly reference: readonly [string, string];
   readonly puzzleName: (puzzle: CompiledPuzzle) => string;
-  /** Up to three short lines beside the reference box. */
-  readonly details: (puzzle: CompiledPuzzle, page: number, pageCount: number) => readonly string[];
+  readonly difficulty: (puzzle: CompiledPuzzle) => string;
+  /** Foot of each puzzle page in a book. */
+  readonly pageNumber: (page: number, pageCount: number) => string;
 }
 
 /** Something drawn on a page, in millimetres from the bottom left corner of the page as read. */
@@ -55,6 +57,8 @@ export interface PaperPage {
   readonly turned: boolean;
   readonly width: number;
   readonly height: number;
+  /** Empty on a book's cover. */
+  readonly puzzles: readonly CompiledPuzzle[];
   readonly marks: readonly PaperMark[];
 }
 
@@ -74,22 +78,22 @@ interface Inks {
   readonly shade: string;
   readonly cover: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
   readonly titleBox: { readonly fill?: string; readonly stroke: string; readonly width: number };
-  readonly neighbour: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
 }
 
 const COLOR_INKS: Inks = {
   ink: '#3a1d16', accent: '#b8432f', highlight: '#e0953a', shade: '#f7dfd3',
-  cover: { fill: '#f7dfd3' }, titleBox: { fill: '#ffffff', stroke: '#3a1d16', width: 1 }, neighbour: { fill: '#e2b8a6' },
+  cover: { fill: '#f7dfd3' }, titleBox: { fill: '#ffffff', stroke: '#3a1d16', width: 1 },
 };
 /** Pure greys, so a color printer uses its black ink only. */
 const BLACK_INKS: Inks = {
   ink: '#000000', accent: '#000000', highlight: '#000000', shade: '#ebebeb',
-  cover: { stroke: '#000000', width: 0.5 }, titleBox: { stroke: '#000000', width: 1 }, neighbour: { stroke: '#000000', width: 0.2 },
+  cover: { stroke: '#000000', width: 0.5 }, titleBox: { stroke: '#000000', width: 1 },
 };
 
 const COVER_INSET_MM = 8;
-const STRIP_COUNT = 9;
 const NAME_SIZE_MM = 7;
+/** For puzzles that share a row. */
+const NARROW_NAME_SIZE_MM = 5;
 const SMALL_SIZE_MM = 2.5;
 
 const rect = (x: number, y: number, width: number, height: number): Polygon =>
@@ -121,6 +125,25 @@ function silhouette(puzzle: CompiledPuzzle, centerX: number, centerY: number, si
   })));
 }
 
+function smallText(text: string, x: number, y: number, color: string, size = SMALL_SIZE_MM): PaperMark {
+  return { kind: 'text', text, x, y, size, color };
+}
+
+/** Box of a known size, to check that the page was printed at 100%. */
+function referenceMarks(x: number, y: number, inks: Inks, labels: PaperLabels): PaperMark[] {
+  const box = REFERENCE_BOX_MM;
+  const ticks: Polygon[] = [];
+  for (let mm = 5; mm < box.width; mm += 5) {
+    const length = mm === box.height ? box.height : mm % 10 === 0 ? 2 : 1;
+    ticks.push([{ x: x + mm, y }, { x: x + mm, y: y + length }]);
+  }
+  return [
+    { kind: 'path', rings: [rect(x, y, box.width, box.height)], stroke: inks.ink, width: 0.2 },
+    { kind: 'path', open: true, rings: ticks, stroke: inks.ink, width: 0.2 },
+    ...labels.reference.map((line, i) => smallText(line, x + box.height + 2, y + 6.8 - i * 3.3, inks.ink)),
+  ];
+}
+
 function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, inks: Inks, labels: PaperLabels): PaperPage {
   const { width, height } = PAPER_SIZES_MM[paper];
   const left = BINDING_MARGIN_MM;
@@ -128,7 +151,7 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
   const { title, count, setSize, version } = labels.cover;
 
   // As many columns as give the largest silhouettes.
-  const bottom = 34;
+  const bottom = 45;
   const top = height - 68;
   const gridHeight = top - bottom;
   const cell = (columns: number) => Math.min(room / columns, gridHeight / Math.ceil(puzzles.length / columns));
@@ -139,7 +162,7 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
 
   const versionWidth = headingWidth(version, 4.5);
   return {
-    turned: false, width, height,
+    turned: false, width, height, puzzles: [],
     marks: [
       { kind: 'path', ...inks.cover,
         rings: [rect(COVER_INSET_MM, COVER_INSET_MM, width - 2 * COVER_INSET_MM, height - 2 * COVER_INSET_MM)] },
@@ -154,74 +177,62 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
         // A few highlights, scattered whatever the number of columns.
         fill: ((i % columns) * 5 + Math.floor(i / columns) * 3) % 13 === 4 ? inks.highlight : inks.accent,
       })),
+      ...referenceMarks((width - REFERENCE_BOX_MM.width) / 2, 30, inks, labels),
       heading(labels.site.text, left, 20, 4.5, inks.ink, room - versionWidth - 8, labels.site.url),
       headingAtRight(version, width - left, 20, 4.5, inks.ink),
     ],
   };
 }
 
-function stripMarks({ x, y, width, height }: NonNullable<PuzzlePage['frame']['strip']>,
-  puzzles: readonly CompiledPuzzle[], index: number, inks: Inks): PaperMark[] {
-  const start = Math.max(0, Math.min(index - Math.floor(STRIP_COUNT / 2), puzzles.length - STRIP_COUNT));
-  const shown = puzzles.slice(start, start + STRIP_COUNT);
-  const pitch = width / shown.length;
+function puzzleMarks({ puzzle, cell, contour }: PlacedPuzzle, nameSize: number, inks: Inks, labels: PaperLabels): PaperMark[] {
+  const { x, width } = cell;
+  const top = cell.y + cell.height;
+  const nameRoom = width - headingWidth(puzzle.code, nameSize) - 5;
   return [
-    { kind: 'path', open: true, stroke: inks.ink, width: 0.3,
-      rings: [y, y + height].map((lineY) => [{ x, y: lineY }, { x: x + width, y: lineY }]) },
-    ...shown.map((puzzle, i): PaperMark => {
-      const current = start + i === index;
-      return {
-        kind: 'path', rings: silhouette(puzzle, x + pitch * (i + 0.5), y + height / 2, current ? 10.5 : 8),
-        ...(current ? { fill: inks.accent } : inks.neighbour),
-      };
-    }),
+    { kind: 'path', rings: [...contour.outerRings, ...contour.holeRings],
+      fill: inks.shade, stroke: inks.ink, width: OUTLINE_WIDTH_MM },
+    heading(labels.puzzleName(puzzle), x, top - 5.5, nameSize, inks.accent, nameRoom),
+    headingAtRight(puzzle.code, x + width, top - 5.5, nameSize, inks.ink),
+    smallText(labels.difficulty(puzzle), x, top - 10.2, inks.ink, 3.6),
   ];
 }
 
-function puzzlePage(puzzles: readonly CompiledPuzzle[], index: number, { frame, contour }: PuzzlePage,
-  inks: Inks, labels: PaperLabels): PaperPage {
-  const puzzle = puzzles[index]!;
-  const { x, y, width, height } = frame.content;
-  const box = REFERENCE_BOX_MM;
-  const codeWidth = headingWidth(puzzle.code, NAME_SIZE_MM);
-  const ticks: Polygon[] = [];
-  for (let mm = 5; mm < box.width; mm += 5) {
-    const length = mm === box.height ? box.height : mm % 10 === 0 ? 2 : 1;
-    ticks.push([{ x: x + mm, y }, { x: x + mm, y: y + length }]);
-  }
-  const small = (text: string, textX: number, textY: number): PaperMark =>
-    ({ kind: 'text', text, x: textX, y: textY, size: SMALL_SIZE_MM, color: inks.ink });
+function puzzlePage({ frame, puzzles }: PuzzlePage, footer: readonly PaperMark[], inks: Inks, labels: PaperLabels): PaperPage {
+  // One size for the whole page, so names don't look uneven.
+  const nameSize = puzzles.some(({ cell }) => cell.width < frame.content.width) ? NARROW_NAME_SIZE_MM : NAME_SIZE_MM;
   return {
     turned: frame.turned, width: frame.width, height: frame.height,
-    marks: [
-      { kind: 'path', rings: [...contour.outerRings, ...contour.holeRings],
-        fill: inks.shade, stroke: inks.ink, width: OUTLINE_WIDTH_MM },
-      heading(labels.puzzleName(puzzle), x, y + height - 6.5, NAME_SIZE_MM, inks.accent, width - codeWidth - 6),
-      headingAtRight(puzzle.code, x + width, y + height - 6.5, NAME_SIZE_MM, inks.ink),
-      ...(frame.strip && puzzles.length > 1 ? stripMarks(frame.strip, puzzles, index, inks) : []),
-      { kind: 'path', rings: [rect(x, y, box.width, box.height)], stroke: inks.ink, width: 0.2 },
-      { kind: 'path', open: true, rings: ticks, stroke: inks.ink, width: 0.2 },
-      ...labels.reference.map((line, i) => small(line, x + box.height + 2, y + 6.8 - i * 3.3)),
-      ...labels.details(puzzle, index + 1, puzzles.length)
-        .map((line, i) => small(line, x + box.width + 4, y + 7.4 - i * 3.3)),
-    ],
+    puzzles: puzzles.map(({ puzzle }) => puzzle),
+    marks: [...puzzles.flatMap((placed) => puzzleMarks(placed, nameSize, inks, labels)), ...footer],
   };
 }
 
-/** Lays out one page per puzzle that fits, in the order given, after a cover if it's a book. */
+/**
+ * Lays out the puzzles that fit, after a cover if it's a book.
+ * The print check is on the cover, or at the foot of a single print, which has no cover.
+ */
 export function layoutPaperDocument(
   puzzles: readonly CompiledPuzzle[], format: PaperFormat, labels: PaperLabels,
 ): PaperDocument {
   const inks = format.color ? COLOR_INKS : BLACK_INKS;
-  const laidOut = puzzles.map((puzzle) => ({ puzzle, page: layoutPuzzlePage(puzzle, format) }));
-  const fitting = laidOut.flatMap(({ puzzle, page }) => (page ? [{ puzzle, page }] : []));
-  const printed = fitting.map(({ puzzle }) => puzzle);
+  const { pages, omitted } = layoutPuzzlePages(puzzles, format);
+  const printed = pages.flatMap((page) => page.puzzles.map(({ puzzle }) => puzzle));
+  const footer = ({ content: { x, y, width } }: PuzzlePage['frame'], index: number): PaperMark[] => {
+    if (format.book) {
+      return [headingAtRight(labels.pageNumber(index + 1, pages.length), x + width, y + 0.6, SMALL_SIZE_MM, inks.ink)];
+    }
+    const besideBox = x + REFERENCE_BOX_MM.width + 4;
+    return [
+      ...referenceMarks(x, y, inks, labels),
+      ...[labels.cover.setSize, labels.site.text].map((line, i) => smallText(line, besideBox, y + 6.8 - i * 3.3, inks.ink)),
+    ];
+  };
   return {
     pages: [
       ...(format.book && printed.length > 0 ? [coverPage(printed, format, inks, labels)] : []),
-      ...fitting.map(({ page }, i) => puzzlePage(printed, i, page, inks, labels)),
+      ...pages.map((page, i) => puzzlePage(page, footer(page.frame, i), inks, labels)),
     ],
     printed,
-    omitted: laidOut.flatMap(({ puzzle, page }) => (page ? [] : [puzzle])),
+    omitted,
   };
 }

@@ -29,6 +29,8 @@ const PAPERS = Object.keys(PAPER_SIZES_MM) as PaperSize[];
 /** Held by the dialog so a hand-picked selection survives switching tabs. */
 export interface BookDraft {
   readonly active: boolean;
+  /** Puts several puzzles on a page when they fit. */
+  readonly combine: boolean;
   /** Null means the whole catalog. */
   readonly puzzleIds: ReadonlySet<string> | null;
 }
@@ -49,7 +51,7 @@ export function PaperPrintPanel({
   const storage = getBrowserLocalStorage();
   const [paper, setPaper] = useState(() => loadPaperSize(storage, navigator.language));
   const [color, setColor] = useState(() => loadPaperColor(storage));
-  const { active: book, puzzleIds } = draft;
+  const { active: book, combine, puzzleIds } = draft;
   const selected = puzzleIds ?? ALL_IDS;
   const setBook = (active: boolean) => onChangeBook({ ...draft, active });
   const setSelected = (ids: ReadonlySet<string>) =>
@@ -61,7 +63,8 @@ export function PaperPrintPanel({
 
   const typedSize = sizeText === null ? squareSizeMm : Number(sizeText);
   const sizeValid = typedSize >= SQUARE_SIZE_RANGE_MM.min && typedSize <= SQUARE_SIZE_RANGE_MM.max;
-  const pageFormat = useMemo<PaperFormat>(() => ({ paper, squareSizeMm, book, color }), [paper, squareSizeMm, book, color]);
+  const pageFormat = useMemo<PaperFormat>(() => ({ paper, squareSizeMm, book, combine, color }),
+    [paper, squareSizeMm, book, combine, color]);
   const name = (p: CompiledPuzzle) => `${p.code} · ${puzzleText(p).name}`;
 
   const unfit = useMemo(
@@ -81,7 +84,7 @@ export function PaperPrintPanel({
     () => getPaperLabels(locale, pageFormat, appInfo(window.location.href)),
     [locale, pageFormat],
   );
-  const { pages, printed, omitted } = useMemo(
+  const { pages, omitted } = useMemo(
     () => layoutPaperDocument(chosen, pageFormat, labels),
     [chosen, pageFormat, labels],
   );
@@ -110,6 +113,16 @@ export function PaperPrintPanel({
           <button type="button" aria-pressed={!book} onClick={() => setBook(false)}>{copy.single}</button>
           <button type="button" aria-pressed={book} onClick={() => setBook(true)}>{copy.book}</button>
         </div>
+        {book && (
+          <div className="print-options" role="group" aria-label={copy.bookLayoutAria}>
+            {([false, true] as const).map((value) => (
+              <button key={String(value)} type="button" aria-pressed={combine === value}
+                onClick={() => onChangeBook({ ...draft, combine: value })}>
+                {value ? copy.severalPerPage : copy.onePerPage}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="paper-settings">
           <label className="stl-label">{t.stlExport.squareSizeLabel} (mm)
@@ -216,11 +229,11 @@ export function PaperPrintPanel({
         {page ? (
           <div className="paper-previews">
             {cover && <PaperPageView page={cover} label={copy.coverPreviewAria} />}
-            <PaperPageView page={page} label={format(copy.previewAria, { name: name(printed[0]!) })} />
+            <PaperPageView page={page} label={format(copy.previewAria, { name: page.puzzles.map(name).join(', ') })} />
           </div>
         ) : omitted.length === 0 && <p className="paper-empty">{copy.emptyBook}</p>}
         {page?.turned && <span className="stl-help-text">{copy.turned}</span>}
-        <p className="paper-note"><strong>{copy.scaleHeading}</strong> {copy.scaleNote}</p>
+        <p className="paper-note"><strong>{copy.scaleHeading}</strong> {book ? copy.bookScaleNote : copy.scaleNote}</p>
         {book && <span className="stl-help-text">{copy.bindingNote}</span>}
         <button type="button" className="btn btn-primary stl-download-btn" disabled={!page || !sizeValid}
           onClick={handleDownload}>

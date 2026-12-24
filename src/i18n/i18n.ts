@@ -113,10 +113,8 @@ export function getPaperLabels(
     },
     reference: [copy.referenceScale, copy.referenceSize],
     puzzleName: (puzzle) => getLocalizedPuzzleText(locale, puzzle).name,
-    details: (puzzle, page, total) => [
-      setSize,
+    difficulty: (puzzle) =>
       formatTemplate(copy.difficulty, { rating: formatDifficultyRating(puzzle.difficultyRating) }),
-      book ? formatTemplate(copy.pageNumber, { page, total }) : site.text,
-    ],
+    pageNumber: (page, total) => formatTemplate(copy.pageNumber, { page, total }),
   };
 }

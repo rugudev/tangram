@@ -36,7 +36,7 @@ const linksOf = (marks: readonly PaperMark[]) => marks.flatMap((mark): PdfLink[]
     ? [{ url: mark.url, x: mark.x, y: mark.y - mark.size * 0.3, width: headingWidth(mark.text, mark.size), height: mark.size * 1.3 }]
     : []);
 
-/** Generates a true-size PDF with one outline per page, and a cover if it's a book. */
+/** Generates a true-size PDF of one puzzle, or of a book with a cover. */
 export function generatePaperPdf(
   puzzles: readonly CompiledPuzzle[],
   format: PaperFormat,
