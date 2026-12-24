@@ -28,11 +28,13 @@ export interface PaperLabels {
   readonly reference: readonly [string, string];
   readonly puzzleName: (puzzle: CompiledPuzzle) => string;
   readonly difficulty: (puzzle: CompiledPuzzle) => string;
+  /** Note for an outline printed sideways. */
+  readonly turned: string;
   /** Foot of each puzzle page in a book. */
   readonly pageNumber: (page: number, pageCount: number) => string;
 }
 
-/** Something drawn on a page, in millimetres from the bottom left corner of the page as read. */
+/** Something drawn on a page, in millimetres from the bottom left corner of the page. */
 export type PaperMark =
   | {
     readonly kind: 'path';
@@ -54,7 +56,6 @@ export type PaperMark =
   };
 
 export interface PaperPage {
-  readonly turned: boolean;
   readonly width: number;
   readonly height: number;
   /** Empty on a book's cover. */
@@ -162,7 +163,7 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
 
   const versionWidth = headingWidth(version, 4.5);
   return {
-    turned: false, width, height, puzzles: [],
+    width, height, puzzles: [],
     marks: [
       { kind: 'path', ...inks.cover,
         rings: [rect(COVER_INSET_MM, COVER_INSET_MM, width - 2 * COVER_INSET_MM, height - 2 * COVER_INSET_MM)] },
@@ -184,7 +185,7 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
   };
 }
 
-function puzzleMarks({ puzzle, cell, contour }: PlacedPuzzle, nameSize: number, inks: Inks, labels: PaperLabels): PaperMark[] {
+function puzzleMarks({ puzzle, cell, turned, contour }: PlacedPuzzle, nameSize: number, inks: Inks, labels: PaperLabels): PaperMark[] {
   const { x, width } = cell;
   const top = cell.y + cell.height;
   const nameRoom = width - headingWidth(puzzle.code, nameSize) - 5;
@@ -193,7 +194,7 @@ function puzzleMarks({ puzzle, cell, contour }: PlacedPuzzle, nameSize: number, 
       fill: inks.shade, stroke: inks.ink, width: OUTLINE_WIDTH_MM },
     heading(labels.puzzleName(puzzle), x, top - 5.5, nameSize, inks.accent, nameRoom),
     headingAtRight(puzzle.code, x + width, top - 5.5, nameSize, inks.ink),
-    smallText(labels.difficulty(puzzle), x, top - 10.2, inks.ink, 3.6),
+    smallText([labels.difficulty(puzzle), ...(turned ? [labels.turned] : [])].join(' · '), x, top - 10.2, inks.ink, 3.6),
   ];
 }
 
@@ -201,7 +202,7 @@ function puzzlePage({ frame, puzzles }: PuzzlePage, footer: readonly PaperMark[]
   // One size for the whole page, so names don't look uneven.
   const nameSize = puzzles.some(({ cell }) => cell.width < frame.content.width) ? NARROW_NAME_SIZE_MM : NAME_SIZE_MM;
   return {
-    turned: frame.turned, width: frame.width, height: frame.height,
+    width: frame.width, height: frame.height,
     puzzles: puzzles.map(({ puzzle }) => puzzle),
     marks: [...puzzles.flatMap((placed) => puzzleMarks(placed, nameSize, inks, labels)), ...footer],
   };

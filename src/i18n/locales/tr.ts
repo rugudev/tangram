@@ -232,9 +232,7 @@ export const tr: TranslationCatalog = {
     onePerPage: 'Her sayfada tek bulmaca',
     moreOptions: 'Diğer seçenekler',
     choosePuzzles: 'Kitaptaki bulmacalar',
-    inkAria: 'Mürekkep',
-    color: 'Renkli',
-    blackOnly: 'Yalnızca siyah',
+    color: 'Renkli yazdır',
     paperSize: 'Kâğıt boyutu',
     papers: { a4: 'A4', letter: 'Letter' },
     squareSizeHelp: 'Setinizi kare olarak birleştirip bir kenarını ölçün.',
@@ -247,7 +245,6 @@ export const tr: TranslationCatalog = {
     bookTooLarge:
       '{size} mm kareyle {paper} kâğıda sığmadığı için kitaba alınmayanlar ({count}): {codes}',
     emptyBook: 'Kitabınıza eklenecek bulmacaları seçin.',
-    turned: 'Bu şekil, sığması için yan basılır.',
     scaleHeading: '%100 ölçekle yazdırın.',
     scaleNote:
       '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Yazdırdıktan sonra alttaki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
@@ -267,6 +264,7 @@ export const tr: TranslationCatalog = {
       referenceSize: 'Kontrol: Bu kutu 100 mm, küçük kare 10 mm olmalıdır.',
       squareSize: '{size} mm tangram karesi için',
       difficulty: 'Zorluk {rating} / 5',
+      turned: 'Sığması için yan basıldı',
       pageNumber: 'Sayfa {page} / {total}',
     },
   },
