@@ -12,7 +12,7 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 
 ## Phase 2: Puzzle Library, Themes & Local Progress *(Completed)*
 - Human-readable unique puzzle identifiers (`TG-001`..`TG-090`) and balanced difficulty tiers (30 Beginner, 30 Intermediate, 30 Advanced).
-- Searchable/filterable 180-puzzle library with overall and per-difficulty progress breakdown.
+- Searchable/filterable 270-puzzle library with overall and per-difficulty progress breakdown.
 - Local progress and preference persistence (`localStorage` behind `UserDataRepository`).
 - Customizable Tangram piece colors with 5 built-in presets, interactive 7-piece color studio, single-color set helper, and persistent multi-set custom themes.
 
@@ -25,7 +25,7 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Dedicated **Physical Mode** toggle (`Digital` | `Physical`, persisted locally): distraction-free reference silhouette with millimeter size readout, theme-colored progressive piece reveals (0–7), and physical completion tracking.
 - Client-side parametric binary STL generator (`src/core/stl/`) supporting **Recessed Puzzle Trays**, **Flat Stencil Frames**, and a printable **7-Piece Tangram Set**.
 - Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with a lazy-loaded interactive Three.js 3D preview and instant `.stl` download.
-- Strict 2-manifold watertightness & volume tests across all 180 puzzles.
+- Strict 2-manifold watertightness & volume tests across all 270 puzzles.
 
 ## Phase 5: Photo-Based Solution Verification *(Completed)*
 - Mobile & desktop capture: native camera capture (`capture="environment"`), gallery/file upload, and live rear-camera viewfinder (`getUserMedia`, `playsInline`).

@@ -84,8 +84,8 @@ function compilePuzzle(def: PuzzleDefinition): CompiledPuzzle {
 }
 
 /**
- * Curated 180-puzzle catalog, authored as 60 Beginner, 60 Intermediate, and 60 Advanced puzzles.
- * Existing codes TG-001..TG-180 remain permanently stable to preserve saved local progress.
+ * Curated 270-puzzle catalog, authored as 90 Beginner, 90 Intermediate, and 90 Advanced puzzles.
+ * Existing codes TG-001..TG-270 remain permanently stable to preserve saved local progress.
  */
 const RAW_PUZZLES: readonly PuzzleDefinition[] = [
   ...BEGINNER_PUZZLES,

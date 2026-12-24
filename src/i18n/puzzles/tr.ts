@@ -732,4 +732,364 @@ export const TR_PUZZLES: Readonly<Record<string, PuzzleTranslation>> = {
     name: 'Sabırlı Tazı',
     description: 'Uslu uslu oturup ödülünü bekleyen bir tazı.',
   },
+  'letter-e': {
+    name: 'E Harfi',
+    description: 'Uçları eğik kesilmiş büyük bir E harfi.',
+  },
+  'savanna-ostrich': {
+    name: 'Savan Devekuşu',
+    description: 'İnce boyunlu, sırtı tüylü bir devekuşu.',
+  },
+  'tower-crane': {
+    name: 'Kule Vinç',
+    description: 'Kancası kolundan sarkan bir inşaat vinci.',
+  },
+  'strolling-cat': {
+    name: 'Gezintideki Kedi',
+    description: 'Kuyruğunu dikmiş, akşam gezintisine çıkmış bir kedi.',
+  },
+  'fox-face': {
+    name: 'Tilki Yüzü',
+    description: 'Sivri kulaklı, sivri çeneli, karşıdan görünen bir tilki.',
+  },
+  'claw-hammer': {
+    name: 'Çekiç',
+    description: 'Arkası kıvrık çatallı bir marangoz çekici.',
+  },
+  'street-lamp': {
+    name: 'Sokak Lambası',
+    description: 'Kaldırımın üzerine uzanan yüksek bir sokak lambası.',
+  },
+  'cozy-bed': {
+    name: 'Rahat Yatak',
+    description: 'Yüksek başlıklı, dolgun yastıklı bir yatak.',
+  },
+  'brass-trumpet': {
+    name: 'Pirinç Trompet',
+    description: 'Ağzı genişleyen, pistonları altta duran bir trompet.',
+  },
+  'dripping-tap': {
+    name: 'Damlayan Musluk',
+    description: 'Geniş kollu, ağzı kıvrık bir musluk.',
+  },
+  'fabled-unicorn': {
+    name: 'Efsanevi Tekboynuz',
+    description: 'Tek ve sivri boynuzlu bir masal atı.',
+  },
+  'u-turn-arrow': {
+    name: 'U Dönüşü Oku',
+    description: 'Yol levhasındaki gibi geri dönen bir ok.',
+  },
+  'barbed-fish-hook': {
+    name: 'Olta İğnesi',
+    description: 'Balığın vurmasını bekleyen çentikli bir iğne.',
+  },
+  'windsurf-board': {
+    name: 'Rüzgâr Sörfü',
+    description: 'Düz bir tahtanın üzerinde yükselen geniş bir yelken.',
+  },
+  'desert-scorpion': {
+    name: 'Çöl Akrebi',
+    description: 'İğnesini sırtının üzerine kıvırmış bir akrep.',
+  },
+  'viking-longship': {
+    name: 'Viking Gemisi',
+    description: 'Kıvrık uçları arasında kare yelken taşıyan uzun bir gemi.',
+  },
+  'careful-waiter': {
+    name: 'Dikkatli Garson',
+    description: 'Omuz hizasında tepsi taşıyan bir garson.',
+  },
+  'wrapped-sweet': {
+    name: 'Ambalajlı Şeker',
+    description: 'Kâğıdı iki ucundan burulmuş bir şeker.',
+  },
+  'stubborn-donkey': {
+    name: 'İnatçı Eşek',
+    description: 'Yerinden kıpırdamayan uzun kulaklı bir eşek.',
+  },
+  'swift-swordfish': {
+    name: 'Kılıç Balığı',
+    description: 'Uzun kılıçlı, yüksek sırt yüzgeçli bir balık.',
+  },
+  'jabbing-boxer': {
+    name: 'Yumruk Atan Boksör',
+    description: 'Hızlı ve düz bir yumruk atan boksör.',
+  },
+  'high-kick': {
+    name: 'Yüksek Tekme',
+    description: 'Geriye yaslanıp yüksek bir tekme atan dövüş sanatçısı.',
+  },
+  'long-necked-dinosaur': {
+    name: 'Uzun Boyunlu Dinozor',
+    description: 'Kuyruğu gittikçe incelen, otçul ve uysal bir dev.',
+  },
+  'antlered-moose': {
+    name: 'Sığın Geyiği',
+    description: 'Başında yüksek boynuzlar taşıyan iri bir geyik.',
+  },
+  'lab-microscope': {
+    name: 'Laboratuvar Mikroskobu',
+    description: 'İncelenecek örneğin üzerine eğilmiş bir mikroskop.',
+  },
+  'star-jump': {
+    name: 'Yıldız Sıçrayışı',
+    description: 'Kollar ve bacaklar iki yana açılmış neşeli bir sıçrayış.',
+  },
+  'focused-archer': {
+    name: 'Dikkatli Okçu',
+    description: 'Yayını germiş, nişan alan bir okçu.',
+  },
+  'kitchen-knife': {
+    name: 'Mutfak Bıçağı',
+    description: 'Geniş ağızlı, ince saplı bir şef bıçağı.',
+  },
+  'sturdy-mug': {
+    name: 'Kulplu Kupa',
+    description: 'Kalın kulplu, büyük ve köşeli bir kupa.',
+  },
+  'baseball-cap': {
+    name: 'Beyzbol Şapkası',
+    description: 'Uzun ve düz siperli, yandan görünen bir şapka.',
+  },
+  'electric-guitar': {
+    name: 'Elektro Gitar',
+    description: 'Eğik tutulmuş, soloya hazır bir gitar.',
+  },
+  'mouse-pointer': {
+    name: 'Fare İmleci',
+    description: 'Farenizi takip eden o tanıdık ok.',
+  },
+  'wizard-hat': {
+    name: 'Büyücü Şapkası',
+    description: 'Ucu eğri, geniş kenarlı sivri bir şapka.',
+  },
+  'curious-question-mark': {
+    name: 'Soru İşareti',
+    description: 'Cevabını bekleyen kalın bir soru işareti.',
+  },
+  'high-heel-shoe': {
+    name: 'Topuklu Ayakkabı',
+    description: 'İnce ve yüksek topuklu şık bir ayakkabı.',
+  },
+  'busy-beaver': {
+    name: 'Çalışkan Kunduz',
+    description: 'Uzun, yassı kuyruğunun önünde dik oturan bir kunduz.',
+  },
+  'playground-slide': {
+    name: 'Kaydırak',
+    description: 'Arkasında merdiveni olan bir oyun parkı kaydırağı.',
+  },
+  'brisk-walker': {
+    name: 'Tempolu Yürüyüşçü',
+    description: 'Sabah yürüyüşünde uzun adımlar atan bir yaya.',
+  },
+  'number-four': {
+    name: 'Dört Rakamı',
+    description: 'Kapalı biçimde yazılmış kalın bir 4 rakamı.',
+  },
+  'hunched-vulture': {
+    name: 'Kambur Akbaba',
+    description: 'Tüneğinde büzülmüş, sırasını bekleyen bir akbaba.',
+  },
+  'hair-dryer': {
+    name: 'Saç Kurutma Makinesi',
+    description: 'Sapı eğik, tombul bir saç kurutma makinesi.',
+  },
+  'woodcutter-axe': {
+    name: 'Oduncu Baltası',
+    description: 'Düz ahşap saplı, ağır başlı bir balta.',
+  },
+  'pet-goldfish': {
+    name: 'Japon Balığı',
+    description: 'Geniş, yelpaze kuyruklu tombul bir süs balığı.',
+  },
+  'graceful-ballerina': {
+    name: 'Zarif Balerin',
+    description: 'Kusursuz bir arabesk duruşundaki balerin.',
+  },
+  'bushy-tailed-squirrel': {
+    name: 'Gür Kuyruklu Sincap',
+    description: 'Kocaman, gür kuyruğuyla dik oturan bir sincap.',
+  },
+  'long-tailed-monkey': {
+    name: 'Uzun Kuyruklu Maymun',
+    description: 'Uzun kuyruğunu yukarı kıvırmış, oturan bir maymun.',
+  },
+  'sewing-machine': {
+    name: 'Dikiş Makinesi',
+    description: 'İğnesi tablasının üzerinde duran bir dikiş makinesi.',
+  },
+  'island-palm': {
+    name: 'Ada Palmiyesi',
+    description: 'Yaprakları deniz esintisiyle savrulan bir palmiye.',
+  },
+  'jazz-saxophone': {
+    name: 'Caz Saksafonu',
+    description: 'Derin kıvrımlı, ağzı yukarı bakan bir saksafon.',
+  },
+  'leaping-orca': {
+    name: 'Sıçrayan Orka',
+    description: 'Dalgaların üzerinde kavis çizen bir orka.',
+  },
+  'begging-dog': {
+    name: 'Dilenen Köpek',
+    description: 'Ödül için arka ayakları üzerinde doğrulan küçük bir köpek.',
+  },
+  'letter-k': {
+    name: 'K Harfi',
+    description: 'İki kolu dışa açılan büyük bir K harfi.',
+  },
+  'bounding-hare': {
+    name: 'Koşan Yaban Tavşanı',
+    description: 'Kulakları geriye yatmış, son hızla koşan bir yaban tavşanı.',
+  },
+  'startled-cat': {
+    name: 'Ürkmüş Kedi',
+    description: 'Ürkünce sırtını kamburlaştıran bir kedi.',
+  },
+  'harbour-pelican': {
+    name: 'Liman Pelikanı',
+    description: 'Balıkçı teknelerinin dönüşünü bekleyen bir pelikan.',
+  },
+  'wave-surfer': {
+    name: 'Dalga Sörfçüsü',
+    description: 'Kollarını açıp dizlerini kırarak dengede duran bir sörfçü.',
+  },
+  'patient-angler': {
+    name: 'Sabırlı Balıkçı',
+    description: 'Oltasını suya uzatmış bekleyen bir balıkçı.',
+  },
+  'big-check-mark': {
+    name: 'Onay İşareti',
+    description: 'İyi yapılmış bir işin yanına atılan tik.',
+  },
+  'speech-bubble': {
+    name: 'Konuşma Balonu',
+    description: 'Kuyruğu konuşanı gösteren bir çizgi roman balonu.',
+  },
+  'chess-knight': {
+    name: 'Satranç Atı',
+    description: 'Sıçramaya hazır, at başlı bir satranç taşı.',
+  },
+  'corked-bottle': {
+    name: 'Mantarlı Şişe',
+    description: 'Ağzı mantarla kapatılmış uzun bir şişe.',
+  },
+  'bright-light-bulb': {
+    name: 'Ampul',
+    description: 'Küçük duyu üzerinde yuvarlak bir cam ampul.',
+  },
+  'loud-megaphone': {
+    name: 'Megafon',
+    description: 'Geniş ağızlı, sağlam saplı bir megafon.',
+  },
+  'strutting-turkey': {
+    name: 'Kabaran Hindi',
+    description: 'Geniş kuyruğunu yelpaze gibi açan bir hindi.',
+  },
+  'bride-with-bouquet': {
+    name: 'Buketli Gelin',
+    description: 'Elinde buketi, ardında gelinliğinin uzun kuyruğuyla bir gelin.',
+  },
+  'manta-ray': {
+    name: 'Manta Vatozu',
+    description: 'Kanada benzeyen geniş yüzgeçleriyle süzülen bir vatoz.',
+  },
+  'clothes-iron': {
+    name: 'Ütü',
+    description: 'Sapının altı boş, düz tabanlı bir ütü.',
+  },
+  'number-two': {
+    name: 'İki Rakamı',
+    description: 'Keskin bir çapraz çizgiyle yazılmış 2 rakamı.',
+  },
+  'lightning-bolt': {
+    name: 'Şimşek',
+    description: 'Fırtına bulutundan inen zikzaklı bir şimşek.',
+  },
+  'number-one': {
+    name: 'Bir Rakamı',
+    description: 'Sağlam bir taban üzerinde duran 1 rakamı.',
+  },
+  'jungle-toucan': {
+    name: 'Orman Tukanı',
+    description: 'Kocaman gagası aşağı sarkan bir tukan.',
+  },
+  'old-factory': {
+    name: 'Eski Fabrika',
+    description: 'Testere dişi çatılı, yüksek bacalı bir fabrika.',
+  },
+  'polite-bow': {
+    name: 'Nazik Reverans',
+    description: 'Saygıyla öne eğilmiş bir figür.',
+  },
+  'plump-hen': {
+    name: 'Tombul Tavuk',
+    description: 'Göğsü yuvarlak, kuyruğu dik bir tavuk.',
+  },
+  'garden-wheelbarrow': {
+    name: 'El Arabası',
+    description: 'Kolları kalkmış, yola hazır bir el arabası.',
+  },
+  'baby-stroller': {
+    name: 'Bebek Arabası',
+    description: 'Uzun itme kollu, tenteli bir bebek arabası.',
+  },
+  'curled-prawn': {
+    name: 'Kıvrık Karides',
+    description: 'Kanca gibi kıvrılmış bir karides.',
+  },
+  'farmyard-pig': {
+    name: 'Çiftlik Domuzu',
+    description: 'Burnunu yere eğmiş, iyi beslenmiş bir domuz.',
+  },
+  'farm-tractor': {
+    name: 'Çiftlik Traktörü',
+    description: 'Yüksek kabinli, ağır tekerlekli bir traktör.',
+  },
+  'racing-greyhound': {
+    name: 'Yarış Tazısı',
+    description: 'Pistte uçarcasına koşan ince bir tazı.',
+  },
+  'river-crocodile': {
+    name: 'Nehir Timsahı',
+    description: 'Nehir kıyısında sinsice ilerleyen alçak gövdeli bir timsah.',
+  },
+  'dog-kennel': {
+    name: 'Köpek Kulübesi',
+    description: 'Üçgen çatılı, kapısı açık sıcacık bir kulübe.',
+  },
+  'spiky-stegosaurus': {
+    name: 'Stegozor',
+    description: 'Sırtı kemik plakalarla kaplı bir stegozor.',
+  },
+  'cheering-fan': {
+    name: 'Coşkulu Taraftar',
+    description: 'Sevinçle iki kolunu havaya kaldırmış bir taraftar.',
+  },
+  'island-dodo': {
+    name: 'Ada Dodosu',
+    description: 'İri gagalı, güdük kuyruklu bir dodo kuşu.',
+  },
+  'ace-of-spades': {
+    name: 'Maça Ası',
+    description: 'İskambil destesinden bir maça simgesi.',
+  },
+  'open-parachute': {
+    name: 'Açık Paraşüt',
+    description: 'Yolcusunu yavaşça yere indiren geniş bir paraşüt.',
+  },
+  'woolly-mitten': {
+    name: 'Yün Eldiven',
+    description: 'Başparmağı dışarıda, sıcacık bir kış eldiveni.',
+  },
+  'gemstone-ring': {
+    name: 'Taşlı Yüzük',
+    description: 'Kocaman, kare bir taşla süslü yüzük.',
+  },
+  'strolling-peacock': {
+    name: 'Gezinen Tavus Kuşu',
+    description: 'Uzun ve kapalı kuyruğunu ardından sürükleyen bir tavus kuşu.',
+  },
 };
