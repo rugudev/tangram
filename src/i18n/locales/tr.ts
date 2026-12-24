@@ -229,6 +229,9 @@ export const tr: TranslationCatalog = {
     scopeAria: 'Yazdırılacak sayfalar',
     single: 'Bu bulmaca',
     book: 'Tüm kitap',
+    bookLayoutAria: 'Her sayfadaki bulmacalar',
+    onePerPage: 'Her sayfada bir',
+    severalPerPage: 'Sığdıkça birden çok',
     moreOptions: 'Diğer seçenekler',
     choosePuzzles: 'Kitaptaki bulmacalar',
     inkAria: 'Mürekkep',
@@ -249,7 +252,9 @@ export const tr: TranslationCatalog = {
     turned: 'Bu şekil, sığması için yan basılır.',
     scaleHeading: '%100 ölçekle yazdırın.',
     scaleNote:
-      '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Önce tek bir bulmaca sayfası yazdırıp alttaki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
+      '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Yazdırdıktan sonra alttaki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
+    bookScaleNote:
+      '“Sayfaya sığdır” yerine “Gerçek boyut” seçeneğini kullanın. Önce kapağı yazdırıp üzerindeki kutunun 100 mm uzunluğunda olduğunu kontrol edin.',
     bindingNote:
       'Ciltleme veya delgeç için iki yanda 20 mm boşluk bırakılır. Çift taraflı baskıda uzun kenardan çevirin.',
     previewAria: 'Sayfa önizlemesi: {name}',
