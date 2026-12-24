@@ -45,7 +45,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<PrintEntry | null>(null);
   const [tab, setTab] = useState<typeof TABS[number]>('print');
-  const [book, setBook] = useState<BookDraft>({ active: false, combine: false, puzzleIds: null });
+  const [book, setBook] = useState<BookDraft>({ active: false, combine: true, puzzleIds: null });
   const [downloadFailed, setDownloadFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
