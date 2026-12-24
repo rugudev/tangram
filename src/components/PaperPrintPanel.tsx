@@ -106,6 +106,27 @@ export function PaperPrintPanel({
     downloadFile(event.currentTarget, bytes, 'application/pdf', filename);
   };
 
+  // A book is usually printed for the set size already saved, so there it sits under More options.
+  const sizeField = (
+    <div className="paper-size-field">
+      <div className="paper-settings">
+        <label className="stl-label">{t.stlExport.squareSizeLabel} (mm)
+          <input type="number" inputMode="decimal" step={0.5} {...SQUARE_SIZE_RANGE_MM}
+            value={sizeText ?? squareSizeMm} aria-invalid={!sizeValid} aria-describedby="paper-size-help"
+            onChange={(e) => {
+              const mm = e.target.valueAsNumber;
+              setSizeText(e.target.value);
+              if (mm >= SQUARE_SIZE_RANGE_MM.min && mm <= SQUARE_SIZE_RANGE_MM.max) onChangeSquareSize(mm);
+            }}
+            onBlur={() => setSizeText(null)} />
+        </label>
+      </div>
+      <span id="paper-size-help" className="stl-help-text">
+        {sizeValid ? copy.squareSizeHelp : format(copy.sizeRange, SQUARE_SIZE_RANGE_MM)}
+      </span>
+    </div>
+  );
+
   return (
     <div className="stl-modal-body paper-body">
       <div className="stl-controls-column">
@@ -113,49 +134,31 @@ export function PaperPrintPanel({
           <button type="button" aria-pressed={!book} onClick={() => setBook(false)}>{copy.single}</button>
           <button type="button" aria-pressed={book} onClick={() => setBook(true)}>{copy.book}</button>
         </div>
-        {book && (
-          <div className="print-options" role="group" aria-label={copy.bookLayoutAria}>
-            {([false, true] as const).map((value) => (
-              <button key={String(value)} type="button" aria-pressed={combine === value}
-                onClick={() => onChangeBook({ ...draft, combine: value })}>
-                {value ? copy.severalPerPage : copy.onePerPage}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="paper-settings">
-          <label className="stl-label">{t.stlExport.squareSizeLabel} (mm)
-            <input type="number" inputMode="decimal" step={0.5} {...SQUARE_SIZE_RANGE_MM}
-              value={sizeText ?? squareSizeMm} aria-invalid={!sizeValid} aria-describedby="paper-size-help"
-              onChange={(e) => {
-                const mm = e.target.valueAsNumber;
-                setSizeText(e.target.value);
-                if (mm >= SQUARE_SIZE_RANGE_MM.min && mm <= SQUARE_SIZE_RANGE_MM.max) onChangeSquareSize(mm);
-              }}
-              onBlur={() => setSizeText(null)} />
-          </label>
+        <div className="print-options" role="group" aria-label={copy.inkAria}>
+          {([true, false] as const).map((value) => (
+            <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
+              setColor(value);
+              savePaperColor(storage, value);
+            }}>
+              {value ? copy.color : copy.blackOnly}
+            </button>
+          ))}
         </div>
-        <span id="paper-size-help" className="stl-help-text">
-          {sizeValid ? copy.squareSizeHelp : format(copy.sizeRange, SQUARE_SIZE_RANGE_MM)}
-        </span>
+        {book ? (
+          <label className="paper-check">
+            <input type="checkbox" checked={!combine}
+              onChange={(e) => onChangeBook({ ...draft, combine: !e.target.checked })} />
+            {copy.onePerPage}
+          </label>
+        ) : sizeField}
 
         <details className="paper-more">
           <summary>
             {copy.moreOptions}
-            <span>{[paperName, color ? copy.color : copy.blackOnly,
+            <span>{[...(book ? [`${squareSizeMm} mm`] : []), paperName,
               ...(book && puzzleIds ? [format(copy.selected, { count: selected.size })] : [])].join(' · ')}</span>
           </summary>
-          <div className="print-options" role="group" aria-label={copy.inkAria}>
-            {([true, false] as const).map((value) => (
-              <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
-                setColor(value);
-                savePaperColor(storage, value);
-              }}>
-                {value ? copy.color : copy.blackOnly}
-              </button>
-            ))}
-          </div>
+          {book && sizeField}
           <div className="paper-settings">
             <label className="stl-label">{copy.paperSize}
               <select value={paper} onChange={(e) => {

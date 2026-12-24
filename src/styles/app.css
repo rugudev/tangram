@@ -2217,6 +2217,20 @@ body,
   gap: 8px;
 }
 
+.paper-size-field {
+  display: grid;
+  gap: 6px;
+}
+
+.paper-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .paper-more {
   border-top: 1px solid var(--border-subtle);
 }

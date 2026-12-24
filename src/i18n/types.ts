@@ -256,9 +256,7 @@ export interface TranslationCatalog {
     readonly scopeAria: string;
     readonly single: string;
     readonly book: string;
-    readonly bookLayoutAria: string;
     readonly onePerPage: string;
-    readonly severalPerPage: string;
     readonly moreOptions: string;
     readonly choosePuzzles: string;
     readonly inkAria: string;
