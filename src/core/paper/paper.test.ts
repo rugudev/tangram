@@ -194,7 +194,7 @@ describe('paper PDF export', () => {
           labels.pieces.title, labels.pieces.size]) {
           expect(canEncodeHeading(line), line).toBe(true);
         }
-        for (const line of [...labels.reference, labels.difficulty(p), labels.turned, labels.site.text, ...labels.pieces.help]) {
+        for (const line of [...labels.reference, labels.turned, labels.site.text, ...labels.pieces.help]) {
           expect(canEncodePdfText(line), line).toBe(true);
         }
       }
@@ -243,18 +243,19 @@ describe('paper PDF export', () => {
     }
   });
 
-  it('labels every puzzle with its name, code and difficulty, with the print check only on the cover', () => {
+  it('labels every puzzle with its name and code, with the print check only on the cover', () => {
     for (const combine of [false, true]) {
       const format = { ...single, book: true, combine };
       const labels = getPaperLabels('en', format, app);
       const { pages: [, , ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
       pages.forEach(({ puzzles, marks }, i) => {
-        const texts = marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text.replace(` · ${labels.turned}`, '')] : []));
+        const texts = marks.flatMap((mark) => (mark.kind === 'text' && mark.text !== labels.turned ? [mark.text] : []));
         expect(texts).toEqual([
-          ...puzzles.flatMap((p) => [labels.puzzleName(p), p.code, labels.difficulty(p)]),
+          ...puzzles.flatMap((p) => [labels.puzzleName(p), p.code]),
           labels.pageNumber(i + 1, pages.length),
         ]);
-        expect(marks.filter((mark) => mark.kind === 'path')).toHaveLength(puzzles.length);
+        const paths = puzzles.reduce((n, p) => n + (p.difficultyRating < 5 ? 3 : 2), 0);
+        expect(marks.filter((mark) => mark.kind === 'path')).toHaveLength(paths);
       });
     }
   });
@@ -341,6 +342,21 @@ describe('paper PDF export', () => {
     expect(layoutPieces(170, pageFrame({ ...single, book: true }).content)).toBeNull();
     const { pages } = layoutPaperDocument([puzzle('classic-square')], single, getPaperLabels('en', single, app));
     expect(pages).toHaveLength(1);
+  });
+
+  it('fills five triangles up to the difficulty, including half levels', () => {
+    const format = { ...single, book: true };
+    const { pages: [, , ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, getPaperLabels('en', format, app));
+    const area = (rings: readonly (readonly Vec2[])[]) => rings.reduce((total, ring) => total + Math.abs(signedArea(ring)), 0);
+    expect(new Set(PUZZLE_CATALOG.map((p) => p.difficultyRating % 1))).toEqual(new Set([0, 0.5]));
+    for (const { puzzles: [p], marks } of pages) {
+      const rings = (fill: string) =>
+        marks.flatMap((mark) => (mark.kind === 'path' && mark.fill === fill ? mark.rings : []));
+      const [filled, left] = [rings('#b8432f'), rings('#f3d9cd')];
+      const one = (5.6 * 2.8) / 2;
+      expect(area(filled) / one, p!.code).toBeCloseTo(p!.difficultyRating, 6);
+      expect(area(left) / one, p!.code).toBeCloseTo(5 - Math.floor(p!.difficultyRating), 6);
+    }
   });
 
   it('uses only black ink when color is off', () => {

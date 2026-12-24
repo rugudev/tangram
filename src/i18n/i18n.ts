@@ -1,5 +1,4 @@
 import {
-  formatDifficultyRating,
   type PaperFormat,
   type PaperLabels,
   type PieceId,
@@ -118,8 +117,6 @@ export function getPaperLabels(
     },
     reference: [copy.referenceScale, copy.referenceSize],
     puzzleName: (puzzle) => getLocalizedPuzzleText(locale, puzzle).name,
-    difficulty: (puzzle) =>
-      formatTemplate(copy.difficulty, { rating: formatDifficultyRating(puzzle.difficultyRating) }),
     turned: copy.turned,
     pageNumber: (page, total) => formatTemplate(copy.pageNumber, { page, total }),
   };

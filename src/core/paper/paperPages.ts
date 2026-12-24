@@ -31,7 +31,6 @@ export interface PaperLabels {
   /** Two short lines printed inside the reference box. */
   readonly reference: readonly [string, string];
   readonly puzzleName: (puzzle: CompiledPuzzle) => string;
-  readonly difficulty: (puzzle: CompiledPuzzle) => string;
   /** Note for an outline printed sideways. */
   readonly turned: string;
   /** Foot of each puzzle page in a book. */
@@ -82,22 +81,30 @@ interface Inks {
   /** Shading inside an outline. It tells an enclosed gap from a drawn-on line. */
   readonly shade: string;
   readonly cover: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
+  /** Difficulty triangles: drawn up to the puzzle's level, and beyond it. */
+  readonly level: { readonly fill: string; readonly stroke?: string; readonly width?: number };
+  readonly levelLeft: { readonly fill?: string; readonly stroke?: string; readonly width?: number };
   readonly titleBox: { readonly fill?: string; readonly stroke: string; readonly width: number };
 }
 
 const COLOR_INKS: Inks = {
   ink: '#3a1d16', accent: '#b8432f', highlight: '#e0953a', shade: '#f7dfd3',
+  level: { fill: '#b8432f' }, levelLeft: { fill: '#f3d9cd' },
   cover: { fill: '#f7dfd3' }, titleBox: { fill: '#ffffff', stroke: '#3a1d16', width: 1 },
 };
 /** Pure greys, so a color printer uses its black ink only. */
 const BLACK_INKS: Inks = {
   ink: '#000000', accent: '#000000', highlight: '#000000', shade: '#ebebeb',
+  level: { fill: '#000000', stroke: '#000000', width: 0.2 }, levelLeft: { stroke: '#000000', width: 0.2 },
   cover: { stroke: '#000000', width: 0.5 }, titleBox: { stroke: '#000000', width: 1 },
 };
 
 const COVER_INSET_MM = 8;
 const NAME_SIZE_MM = 7;
 const PIECES_HEADER_MM = 18;
+const MAX_LEVEL = 5;
+/** A small tangram triangle for each level of difficulty. */
+const LEVEL_MM = { width: 5.6, height: 2.8, pitch: 6.4 } as const;
 /** For puzzles that share a row. */
 const NARROW_NAME_SIZE_MM = 5;
 const SMALL_SIZE_MM = 2.5;
@@ -209,6 +216,23 @@ function piecesPage(format: PaperFormat, inks: Inks, { pieces: copy }: PaperLabe
   };
 }
 
+/** Five triangles filled up to the rating. A half level fills the left half of its triangle. */
+function difficultyMarks(rating: number, x: number, y: number, inks: Inks): PaperMark[] {
+  const { width, height, pitch } = LEVEL_MM;
+  const triangle = (i: number, right: number): Polygon => {
+    const left = x + i * pitch;
+    return [{ x: left, y }, { x: left + right, y }, { x: left + width / 2, y: y + height }];
+  };
+  const full = Math.floor(rating);
+  const filled = Array.from({ length: full }, (_, i) => triangle(i, width));
+  if (rating > full) filled.push(triangle(full, width / 2));
+  const left = Array.from({ length: MAX_LEVEL - full }, (_, i) => triangle(full + i, width));
+  return [
+    ...(left.length > 0 ? [{ kind: 'path', rings: left, ...inks.levelLeft } as const] : []),
+    { kind: 'path', rings: filled, ...inks.level },
+  ];
+}
+
 function puzzleMarks({ puzzle, cell, turned, contour }: PlacedPuzzle, nameSize: number, inks: Inks, labels: PaperLabels): PaperMark[] {
   const { x, width } = cell;
   const top = cell.y + cell.height;
@@ -218,7 +242,8 @@ function puzzleMarks({ puzzle, cell, turned, contour }: PlacedPuzzle, nameSize: 
       fill: inks.shade, stroke: inks.ink, width: OUTLINE_WIDTH_MM },
     heading(labels.puzzleName(puzzle), x, top - 5.5, nameSize, inks.accent, nameRoom),
     headingAtRight(puzzle.code, x + width, top - 5.5, nameSize, inks.ink),
-    smallText([labels.difficulty(puzzle), ...(turned ? [labels.turned] : [])].join(' · '), x, top - 10.2, inks.ink, 3.6),
+    ...difficultyMarks(puzzle.difficultyRating, x, top - 10.8, inks),
+    ...(turned ? [smallText(labels.turned, x + MAX_LEVEL * LEVEL_MM.pitch + 2, top - 10.8, inks.ink, 3.2)] : []),
   ];
 }
 
