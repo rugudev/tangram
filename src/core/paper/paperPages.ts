@@ -3,6 +3,7 @@ import type { CompiledPuzzle } from '../puzzles/types';
 import {
   BINDING_MARGIN_MM,
   layoutPuzzlePages,
+  pageFrame,
   OUTLINE_WIDTH_MM,
   PAPER_SIZES_MM,
   REFERENCE_BOX_MM,
@@ -11,6 +12,7 @@ import {
   type PuzzlePage,
 } from './paperLayout';
 import { headingWidth } from './pdf';
+import { layoutPieces } from './piecesLayout';
 
 /** Text for the exported document, already in the reader's language. */
 export interface PaperLabels {
@@ -24,6 +26,8 @@ export interface PaperLabels {
     readonly setSize: string;
     readonly version: string;
   };
+  /** Page with a set of pieces to cut out. */
+  readonly pieces: { readonly title: string; readonly size: string; readonly help: readonly [string, string] };
   /** Two short lines printed inside the reference box. */
   readonly reference: readonly [string, string];
   readonly puzzleName: (puzzle: CompiledPuzzle) => string;
@@ -58,13 +62,13 @@ export type PaperMark =
 export interface PaperPage {
   readonly width: number;
   readonly height: number;
-  /** Empty on a book's cover. */
+  /** Empty on a book's cover and its page of pieces. */
   readonly puzzles: readonly CompiledPuzzle[];
   readonly marks: readonly PaperMark[];
 }
 
 export interface PaperDocument {
-  /** In a book, the first page is the cover. */
+  /** A book starts with its cover, then a page of pieces to cut out if they fit. */
   readonly pages: readonly PaperPage[];
   readonly printed: readonly CompiledPuzzle[];
   /** Puzzles left out because they don't fit this paper at true size. */
@@ -93,6 +97,7 @@ const BLACK_INKS: Inks = {
 
 const COVER_INSET_MM = 8;
 const NAME_SIZE_MM = 7;
+const PIECES_HEADER_MM = 18;
 /** For puzzles that share a row. */
 const NARROW_NAME_SIZE_MM = 5;
 const SMALL_SIZE_MM = 2.5;
@@ -185,6 +190,25 @@ function coverPage(puzzles: readonly CompiledPuzzle[], { paper }: PaperFormat, i
   };
 }
 
+/** A set of pieces to cut out or trace. Two-sided, it lands on the back of the cover, hence the help text. */
+function piecesPage(format: PaperFormat, inks: Inks, { pieces: copy }: PaperLabels): PaperPage | null {
+  const { width, height, content } = pageFrame(format);
+  const pieces = layoutPieces(format.squareSizeMm, { ...content, height: content.height - PIECES_HEADER_MM });
+  if (!pieces) return null;
+  const top = content.y + content.height;
+  return {
+    width, height, puzzles: [],
+    marks: [
+      ...pieces.map((ring): PaperMark =>
+        ({ kind: 'path', rings: [ring], fill: inks.shade, stroke: inks.ink, width: OUTLINE_WIDTH_MM })),
+      heading(copy.title, content.x, top - 5.5, NAME_SIZE_MM, inks.accent,
+        content.width - headingWidth(copy.size, NAME_SIZE_MM) - 5),
+      headingAtRight(copy.size, content.x + content.width, top - 5.5, NAME_SIZE_MM, inks.ink),
+      ...copy.help.map((line, i) => smallText(line, content.x, top - 10.2 - i * 4.8, inks.ink, 3.6)),
+    ],
+  };
+}
+
 function puzzleMarks({ puzzle, cell, turned, contour }: PlacedPuzzle, nameSize: number, inks: Inks, labels: PaperLabels): PaperMark[] {
   const { x, width } = cell;
   const top = cell.y + cell.height;
@@ -228,9 +252,12 @@ export function layoutPaperDocument(
       ...[labels.cover.setSize, labels.site.text].map((line, i) => smallText(line, besideBox, y + 6.8 - i * 3.3, inks.ink)),
     ];
   };
+  const pieces = piecesPage(format, inks, labels);
   return {
     pages: [
-      ...(format.book && printed.length > 0 ? [coverPage(printed, format, inks, labels)] : []),
+      ...(format.book && printed.length > 0
+        ? [coverPage(printed, format, inks, labels), ...(pieces ? [pieces] : [])]
+        : []),
       ...pages.map((page, i) => puzzlePage(page, footer(page.frame, i), inks, labels)),
     ],
     printed,

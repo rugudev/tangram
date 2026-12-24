@@ -8,6 +8,7 @@ import {
   pageFrame, PAPER_SIZES_MM, type PaperFormat, type PaperSize, type PlacedPuzzle,
 } from './paperLayout';
 import { generatePaperPdf } from './paperPdf';
+import { layoutPieces } from './piecesLayout';
 import { layoutPaperDocument, type PaperMark } from './paperPages';
 import { canEncodeHeading, canEncodePdfText, headingWidth, pdfText } from './pdf';
 
@@ -130,7 +131,7 @@ describe('paper PDF export', () => {
       const sheet = PAPER_SIZES_MM[paper];
       const format = { ...single, paper, squareSizeMm: 100, book: true };
       const { bytes, printed } = generatePaperPdf(PUZZLE_CATALOG, format, getPaperLabels('en', format, app));
-      const [cover, ...pages] = measurePages(decode(bytes));
+      const [cover, , ...pages] = measurePages(decode(bytes));
       expect([cover!.box!.width, cover!.box!.height].map((v) => +v.toFixed(3))).toEqual([100, 10]);
       expect(pages).toHaveLength(printed.length);
       for (const page of pages) {
@@ -168,7 +169,7 @@ describe('paper PDF export', () => {
     expect(printed).toEqual(fits);
     expect(omitted.length).toBeGreaterThan(0);
     expect(printed.length + omitted.length).toBe(PUZZLE_CATALOG.length);
-    expect(decode(bytes)).toContain(`/Count ${fits.length + 1} `);
+    expect(decode(bytes)).toContain(`/Count ${fits.length + 2} `);
   });
 
   it('writes a well-formed file that asks viewers not to scale it', () => {
@@ -189,10 +190,11 @@ describe('paper PDF export', () => {
       const labels = getPaperLabels(locale, { ...single, book: true }, app);
       for (const p of PUZZLE_CATALOG) {
         expect(canEncodeHeading(labels.puzzleName(p)), labels.puzzleName(p)).toBe(true);
-        for (const line of [labels.cover.setSize, labels.cover.count(2), labels.cover.version, labels.pageNumber(1, 2)]) {
+        for (const line of [labels.cover.setSize, labels.cover.count(2), labels.cover.version, labels.pageNumber(1, 2),
+          labels.pieces.title, labels.pieces.size]) {
           expect(canEncodeHeading(line), line).toBe(true);
         }
-        for (const line of [...labels.reference, labels.difficulty(p), labels.turned, labels.site.text]) {
+        for (const line of [...labels.reference, labels.difficulty(p), labels.turned, labels.site.text, ...labels.pieces.help]) {
           expect(canEncodePdfText(line), line).toBe(true);
         }
       }
@@ -225,7 +227,7 @@ describe('paper PDF export', () => {
       for (const [count, combine] of [1, 2, 7, 53, PUZZLE_CATALOG.length].flatMap((n) => [[n, false], [n, true]] as const)) {
         const format = { ...single, paper, book: true, combine };
         const { pages } = layoutPaperDocument(PUZZLE_CATALOG.slice(0, count), format, labels(format));
-        if (!combine) expect(pages).toHaveLength(count + 1);
+        if (!combine) expect(pages).toHaveLength(count + 2);
         pages.forEach(({ width, height, marks }, i) => {
           const [sides, ends] = [BINDING_MARGIN_MM, EDGE_MARGIN_MM];
           // The cover's background reaches further out on purpose.
@@ -245,7 +247,7 @@ describe('paper PDF export', () => {
     for (const combine of [false, true]) {
       const format = { ...single, book: true, combine };
       const labels = getPaperLabels('en', format, app);
-      const { pages: [, ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
+      const { pages: [, , ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
       pages.forEach(({ puzzles, marks }, i) => {
         const texts = marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text.replace(` · ${labels.turned}`, '')] : []));
         expect(texts).toEqual([
@@ -296,7 +298,7 @@ describe('paper PDF export', () => {
   it('keeps every page and its text upright, noting which outlines are sideways', () => {
     const format = { ...single, squareSizeMm: 100, book: true };
     const labels = getPaperLabels('en', format, app);
-    const { pages: [, ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
+    const { pages: [, , ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
     const laidOut = layoutPuzzlePages(PUZZLE_CATALOG, format).pages.map((page) => page.puzzles[0]!);
     expect(laidOut.some(({ turned }) => turned)).toBe(true);
     pages.forEach(({ width, height, marks }, i) => {
@@ -305,8 +307,40 @@ describe('paper PDF export', () => {
       expect(note).toBe(laidOut[i]!.turned);
     });
     const matrices = [...exportText(PUZZLE_CATALOG.map((p) => p.id), format).matchAll(/^(.*) cm$/gm)].map(([, m]) => m);
-    expect(matrices).toHaveLength(pages.length + 1);
+    expect(matrices).toHaveLength(pages.length + 2);
     expect(new Set(matrices).size).toBe(1);
+  });
+
+  it('adds the seven real pieces at true size after the cover, apart from each other', () => {
+    const sides = (ring: readonly Vec2[]) => ring.map((v, i) => {
+      const next = ring[(i + 1) % ring.length]!;
+      return Math.hypot(next.x - v.x, next.y - v.y).toFixed(4);
+    }).sort().join(' ');
+    const real = puzzle('classic-square').referencePolygons;
+    for (const paper of PAPERS) {
+      for (const squareSizeMm of [40, 75, 100, 150]) {
+        const format = { ...single, paper, squareSizeMm, book: true };
+        const { pages: [, page] } = layoutPaperDocument([puzzle('classic-square')], format, getPaperLabels('en', format, app));
+        const pieces = page!.marks.flatMap((mark) => (mark.kind === 'path' ? mark.rings : []));
+        const expected = real.map((ring) => ring.map(({ x, y }) => ({ x: (x * squareSizeMm) / 4, y: (y * squareSizeMm) / 4 })));
+        expect(pieces.map(sides).sort()).toEqual(expected.map(sides).sort());
+        const areas = (rings: readonly (readonly Vec2[])[]) => rings.map((ring) => Math.abs(signedArea(ring))).sort((x, y) => x - y);
+        const realAreas = areas(expected);
+        areas(pieces).forEach((area, i) => expect(area).toBeCloseTo(realAreas[i]!, 6));
+        // Convex shapes are apart when a line along one of their sides separates them.
+        const gap = (a: readonly Vec2[], b: readonly Vec2[]) => Math.max(...[a, b].flatMap((ring) => ring.flatMap((v, i) => {
+          const next = ring[(i + 1) % ring.length]!;
+          const length = Math.hypot(next.x - v.x, next.y - v.y);
+          const along = (p: Vec2) => (p.x * (next.y - v.y) - p.y * (next.x - v.x)) / length;
+          const [one, two] = [a.map(along), b.map(along)];
+          return [Math.min(...one) - Math.max(...two), Math.min(...two) - Math.max(...one)];
+        })));
+        pieces.forEach((a, i) => pieces.slice(i + 1).forEach((b) => expect(gap(a, b)).toBeGreaterThan(5)));
+      }
+    }
+    expect(layoutPieces(170, pageFrame({ ...single, book: true }).content)).toBeNull();
+    const { pages } = layoutPaperDocument([puzzle('classic-square')], single, getPaperLabels('en', single, app));
+    expect(pages).toHaveLength(1);
   });
 
   it('uses only black ink when color is off', () => {

@@ -12,7 +12,7 @@ No 3D printer? In Physical mode, open **Print › Paper** to download outlines a
 2. Print this puzzle or the **Whole book**. Untick **Print in color** to use black ink only. A book puts several puzzles on a page where they fit, unless you tick **One puzzle per page**. **More options** has the paper size and, for a book, your set size and which puzzles to include.
 3. Print at **100%** or **Actual size**, not "Fit to page". The box on the page, or on the cover of a book, should measure 100 mm. Print the cover first to check.
 
-A4 and Letter are supported. Outlines are never shrunk: the app warns you about any puzzle too large for the page and leaves it out of a book. A book starts with a cover that shows its puzzles, how many there are, the app version and the app's address. Every puzzle has its code beside its name, so you can search for it in the app. Book pages keep 20 mm free on both sides for binding or hole punching.
+A4 and Letter are supported. Outlines are never shrunk: the app warns you about any puzzle too large for the page and leaves it out of a book. A book starts with a cover that shows its puzzles, how many there are, the app version and the app's address. The next page has the seven pieces at true size, to cut out or trace, for sets up to about 150 mm. Every puzzle has its code beside its name, so you can search for it in the app. Book pages keep 20 mm free on both sides for binding or hole punching.
 
 ## How sync works
 
