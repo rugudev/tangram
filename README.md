@@ -9,9 +9,8 @@ A browser-based Tangram app for both digital play and physical sets. Work throug
 No 3D printer? In Physical mode, open **Print › Paper** to download outlines as a PDF and place your own pieces on the page.
 
 1. Measure one side of your set when assembled into a square, and enter it in millimetres.
-2. Print this puzzle, or choose **Book** to select several, for example a whole difficulty level.
-3. Choose **Color** or **Black only**.
-4. Print at **100%** or **Actual size**, not "Fit to page". The box at the foot of each page should measure 100 mm.
+2. Print this puzzle or the **Whole book**. **More options** has black-only printing, the paper size, and which puzzles go in the book.
+3. Print at **100%** or **Actual size**, not "Fit to page". The box at the foot of each page should measure 100 mm.
 
 A4 and Letter are supported. Outlines are never shrunk: the app warns you about any puzzle too large for the page and leaves it out of a book. A book starts with a cover that shows its puzzles, how many there are, the app version and the app's address. Every page has the puzzle's code, so you can search for it in the app. Book pages keep 20 mm free on both sides for binding or hole punching.
 

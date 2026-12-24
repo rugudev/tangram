@@ -2214,9 +2214,37 @@ body,
 /* Paper print */
 .paper-settings {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: end;
   gap: 8px;
+}
+
+.paper-more {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.paper-more > :not(summary) {
+  margin-bottom: 12px;
+}
+
+.paper-more > strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.paper-more > .library-search {
+  width: 100%;
+}
+
+.paper-more summary {
+  padding-block: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paper-more summary span {
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-weight: 400;
 }
 
 .paper-settings label {
@@ -2247,8 +2275,7 @@ body,
 }
 
 .paper-picker {
-  flex: 1;
-  min-height: 190px;
+  height: 260px;
   overflow-y: auto;
   border-block: 1px solid var(--border-subtle);
 }
@@ -2307,7 +2334,7 @@ body,
 
 @media (max-width: 720px) {
   .paper-picker {
-    max-height: 38dvh;
+    height: 38dvh;
   }
 
   .paper-previews {

@@ -23,12 +23,14 @@ import { downloadFile } from './downloadFile';
 import { PaperPageView } from './PaperPageView';
 import { PuzzleThumb } from './PuzzleThumb';
 
+const ALL_IDS: ReadonlySet<string> = new Set(PUZZLE_CATALOG.map((p) => p.id));
 const PAPERS = Object.keys(PAPER_SIZES_MM) as PaperSize[];
 
 /** Held by the dialog so a hand-picked selection survives switching tabs. */
 export interface BookDraft {
   readonly active: boolean;
-  readonly puzzleIds: ReadonlySet<string>;
+  /** Null means the whole catalog. */
+  readonly puzzleIds: ReadonlySet<string> | null;
 }
 
 interface PaperPrintPanelProps {
@@ -47,9 +49,11 @@ export function PaperPrintPanel({
   const storage = getBrowserLocalStorage();
   const [paper, setPaper] = useState(() => loadPaperSize(storage, navigator.language));
   const [color, setColor] = useState(() => loadPaperColor(storage));
-  const { active: book, puzzleIds: selected } = draft;
+  const { active: book, puzzleIds } = draft;
+  const selected = puzzleIds ?? ALL_IDS;
   const setBook = (active: boolean) => onChangeBook({ ...draft, active });
-  const setSelected = (puzzleIds: ReadonlySet<string>) => onChangeBook({ ...draft, puzzleIds });
+  const setSelected = (ids: ReadonlySet<string>) =>
+    onChangeBook({ ...draft, puzzleIds: ids.size === ALL_IDS.size ? null : ids });
   const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
   const [query, setQuery] = useState('');
   // Kept as typed, so a half-entered size isn't replaced while the user is still typing.
@@ -107,27 +111,7 @@ export function PaperPrintPanel({
           <button type="button" aria-pressed={book} onClick={() => setBook(true)}>{copy.book}</button>
         </div>
 
-        <div className="print-options" role="group" aria-label={copy.inkAria}>
-          {([true, false] as const).map((value) => (
-            <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
-              setColor(value);
-              savePaperColor(storage, value);
-            }}>
-              {value ? copy.color : copy.blackOnly}
-            </button>
-          ))}
-        </div>
-
         <div className="paper-settings">
-          <label className="stl-label">{copy.paperSize}
-            <select value={paper} onChange={(e) => {
-              const next = e.target.value as PaperSize;
-              setPaper(next);
-              savePaperSize(storage, next);
-            }}>
-              {PAPERS.map((size) => <option key={size} value={size}>{copy.papers[size]}</option>)}
-            </select>
-          </label>
           <label className="stl-label">{t.stlExport.squareSizeLabel} (mm)
             <input type="number" inputMode="decimal" step={0.5} {...SQUARE_SIZE_RANGE_MM}
               value={sizeText ?? squareSizeMm} aria-invalid={!sizeValid} aria-describedby="paper-size-help"
@@ -143,47 +127,76 @@ export function PaperPrintPanel({
           {sizeValid ? copy.squareSizeHelp : format(copy.sizeRange, SQUARE_SIZE_RANGE_MM)}
         </span>
 
-        {book && (
-          <>
-            <div className="print-options" role="group" aria-label={t.puzzleList.filterDifficultyAria}>
-              {(['all', ...DIFFICULTIES] as const).map((tier) => (
-                <button key={tier} type="button" aria-pressed={difficulty === tier}
-                  onClick={() => setDifficulty(tier)}>
-                  {tier === 'all' ? t.puzzleList.filterAll : t.difficulties[tier].label}
-                </button>
-              ))}
-            </div>
-            <input type="search" className="library-search" placeholder={t.puzzleList.searchPlaceholder}
-              aria-label={t.puzzleList.searchAria} value={query} onChange={(e) => setQuery(e.target.value)} />
-            <div className="print-tools">
-              <strong role="status">{format(copy.selected, { count: selected.size })}</strong>
-              <span>
-                <button type="button" className="mini-btn" disabled={shown.every((p) => selected.has(p.id))}
-                  onClick={() => toggle(shown, true)}>
-                  {format(copy.selectShown, { count: shown.length })}
-                </button>{' '}
-                <button type="button" className="mini-btn" disabled={selected.size === 0}
-                  onClick={() => setSelected(new Set())}>
-                  {t.puzzleList.clear}
-                </button>
-              </span>
-            </div>
-            <div className="paper-picker">
-              {shown.length === 0 && <p>{t.puzzleList.emptyMessage}</p>}
-              {shown.map((p) => (
-                <label key={p.id} className="print-row">
-                  <input type="checkbox" checked={selected.has(p.id)}
-                    onChange={(e) => toggle([p], e.target.checked)} />
-                  <PuzzleThumb puzzle={p} />
-                  <span>
-                    <strong>{name(p)}</strong>
-                    <span>★ {formatDifficultyRating(p.difficultyRating)}{unfit.has(p.id) && ` · ${copy.tooLarge}`}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </>
-        )}
+        <details className="paper-more">
+          <summary>
+            {copy.moreOptions}
+            <span>{[paperName, color ? copy.color : copy.blackOnly,
+              ...(book && puzzleIds ? [format(copy.selected, { count: selected.size })] : [])].join(' · ')}</span>
+          </summary>
+          <div className="print-options" role="group" aria-label={copy.inkAria}>
+            {([true, false] as const).map((value) => (
+              <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
+                setColor(value);
+                savePaperColor(storage, value);
+              }}>
+                {value ? copy.color : copy.blackOnly}
+              </button>
+            ))}
+          </div>
+          <div className="paper-settings">
+            <label className="stl-label">{copy.paperSize}
+              <select value={paper} onChange={(e) => {
+                const next = e.target.value as PaperSize;
+                setPaper(next);
+                savePaperSize(storage, next);
+              }}>
+                {PAPERS.map((size) => <option key={size} value={size}>{copy.papers[size]}</option>)}
+              </select>
+            </label>
+          </div>
+          {book && (
+            <>
+              <strong className="stl-label">{copy.choosePuzzles}</strong>
+              <div className="print-options" role="group" aria-label={t.puzzleList.filterDifficultyAria}>
+                {(['all', ...DIFFICULTIES] as const).map((tier) => (
+                  <button key={tier} type="button" aria-pressed={difficulty === tier}
+                    onClick={() => setDifficulty(tier)}>
+                    {tier === 'all' ? t.puzzleList.filterAll : t.difficulties[tier].label}
+                  </button>
+                ))}
+              </div>
+              <input type="search" className="library-search" placeholder={t.puzzleList.searchPlaceholder}
+                aria-label={t.puzzleList.searchAria} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="print-tools">
+                <strong role="status">{format(copy.selected, { count: selected.size })}</strong>
+                <span>
+                  <button type="button" className="mini-btn" disabled={shown.every((p) => selected.has(p.id))}
+                    onClick={() => toggle(shown, true)}>
+                    {format(copy.selectShown, { count: shown.length })}
+                  </button>{' '}
+                  <button type="button" className="mini-btn" disabled={selected.size === 0}
+                    onClick={() => setSelected(new Set())}>
+                    {t.puzzleList.clear}
+                  </button>
+                </span>
+              </div>
+              <div className="paper-picker">
+                {shown.length === 0 && <p>{t.puzzleList.emptyMessage}</p>}
+                {shown.map((p) => (
+                  <label key={p.id} className="print-row">
+                    <input type="checkbox" checked={selected.has(p.id)}
+                      onChange={(e) => toggle([p], e.target.checked)} />
+                    <PuzzleThumb puzzle={p} />
+                    <span>
+                      <strong>{name(p)}</strong>
+                      <span>★ {formatDifficultyRating(p.difficultyRating)}{unfit.has(p.id) && ` · ${copy.tooLarge}`}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+        </details>
       </div>
 
       <div className="stl-preview-column">
