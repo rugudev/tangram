@@ -55,8 +55,8 @@ function isConnectedSilhouette(polys: readonly Polygon[]): boolean {
 }
 
 describe('puzzle catalog integrity', () => {
-  it('contains 270 puzzles with unique IDs, human-readable codes, distinct silhouettes, and balanced difficulty tiers', () => {
-    expect(PUZZLE_CATALOG).toHaveLength(270);
+  it('contains 300 puzzles with unique IDs, human-readable codes, distinct silhouettes, and balanced difficulty tiers', () => {
+    expect(PUZZLE_CATALOG).toHaveLength(300);
 
     const ids = new Set(PUZZLE_CATALOG.map((p) => p.id));
     const codes = new Set(PUZZLE_CATALOG.map((p) => p.code));
@@ -90,7 +90,7 @@ describe('puzzle catalog integrity', () => {
       expect(count).toBeGreaterThanOrEqual(1);
     }
 
-    // Verify all 270 puzzles have rotation/reflection-distinct silhouettes using geometric invariants
+    // Verify all 300 puzzles have rotation/reflection-distinct silhouettes using geometric invariants
     const signatures = PUZZLE_CATALOG.map((puzzle) => {
       const rings = [...puzzle.silhouetteContour.outerRings, ...puzzle.silhouetteContour.holeRings];
       let perimeter = 0;
@@ -227,12 +227,12 @@ describe('puzzle library filtering and progress summary', () => {
 
   it('computes accurate overall and per-difficulty progress summary', () => {
     const summary = computeProgressSummary(PUZZLE_CATALOG, completions);
-    expect(summary.totalPuzzles).toBe(270);
+    expect(summary.totalPuzzles).toBe(300);
     expect(summary.totalSolved).toBe(3);
-    expect(summary.completionRatio).toBeCloseTo(3 / 270, 6);
+    expect(summary.completionRatio).toBeCloseTo(3 / 300, 6);
     const tierTotalSum = summary.byDifficulty.reduce((s, d) => s + d.total, 0);
     const tierSolvedSum = summary.byDifficulty.reduce((s, d) => s + d.solved, 0);
-    expect(tierTotalSum).toBe(270);
+    expect(tierTotalSum).toBe(300);
     expect(tierSolvedSum).toBe(3);
     for (const item of summary.byDifficulty) {
       const expectedTotal = PUZZLE_CATALOG.filter((p) => p.difficulty === item.difficulty).length;

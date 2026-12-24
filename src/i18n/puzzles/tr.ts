@@ -1092,4 +1092,124 @@ export const TR_PUZZLES: Readonly<Record<string, PuzzleTranslation>> = {
     name: 'Gezinen Tavus Kuşu',
     description: 'Uzun ve kapalı kuyruğunu ardından sürükleyen bir tavus kuşu.',
   },
+  'miners-pickaxe': {
+    name: 'Madenci Kazması',
+    description: 'Uzun saplı, iki ucu sivri bir kazma.',
+  },
+  'gliding-seagull': {
+    name: 'Süzülen Martı',
+    description: 'Kanatlarını kaldırmış, süzülen bir martı.',
+  },
+  'cocktail-glass': {
+    name: 'Kokteyl Bardağı',
+    description: 'Kenarından süsü görünen geniş ağızlı bir kokteyl bardağı.',
+  },
+  'karate-master': {
+    name: 'Karate Ustası',
+    description: 'Ayaklarını açmış, ileri doğru vuran bir karateci.',
+  },
+  'open-scissors': {
+    name: 'Açık Makas',
+    description: 'Ağzı sonuna kadar açık bir makas.',
+  },
+  'street-skateboarder': {
+    name: 'Kaykaycı',
+    description: 'Kollarını açmış, kaykayının üstünde dengede duran bir kaykaycı.',
+  },
+  'watchful-meerkat': {
+    name: 'Nöbetçi Mirket',
+    description: 'Dimdik durmuş, etrafı gözleyen bir mirket.',
+  },
+  'paper-boat': {
+    name: 'Kâğıt Gemi',
+    description: 'Su birikintisinde yüzen, katlanmış bir kâğıt gemi.',
+  },
+  'sturdy-padlock': {
+    name: 'Sağlam Asma Kilit',
+    description: 'Sıkıca kapanmış ağır bir asma kilit.',
+  },
+  'pointing-guide': {
+    name: 'Yol Gösteren Rehber',
+    description: 'Kolunu uzatmış, yolu gösteren bir rehber.',
+  },
+  'little-seahorse': {
+    name: 'Küçük Denizatı',
+    description: 'Kıvrık gövdeli, küçük burunlu bir denizatı.',
+  },
+  'resting-fawn': {
+    name: 'Dinlenen Yavru Geyik',
+    description: 'Çimenlere uzanmış yavru bir geyik.',
+  },
+  'gym-dumbbell': {
+    name: 'Spor Dambılı',
+    description: 'İki ucunda ağır birer ağırlık bulunan bir dambıl.',
+  },
+  'music-note': {
+    name: 'Müzik Notası',
+    description: 'Nota kâğıdından tek bir sekizlik nota.',
+  },
+  'hovering-hummingbird': {
+    name: 'Havada Duran Sinekkuşu',
+    description: 'Uzun gagasını uzatmış, havada asılı duran bir sinekkuşu.',
+  },
+  'marriage-proposal': {
+    name: 'Evlilik Teklifi',
+    description: 'Diz çökmüş, yüzüğü uzatan bir âşık.',
+  },
+  'clever-crow': {
+    name: 'Akıllı Karga',
+    description: 'Sivri gagalı, uzun kuyruklu bir karga.',
+  },
+  'flying-saucer': {
+    name: 'Uçan Daire',
+    description: 'Uzak bir gezegenden gelen kubbeli bir uçan daire.',
+  },
+  'sitting-toddler': {
+    name: 'Oturan Bebek',
+    description: 'Bacaklarını uzatmış, yerde oturan bir bebek.',
+  },
+  'busy-excavator': {
+    name: 'Çalışkan Ekskavatör',
+    description: 'Kolunu bükmüş, kepçesini indirmiş bir ekskavatör.',
+  },
+  'whale-tail': {
+    name: 'Balina Kuyruğu',
+    description: 'Dalıştan önce dalgaların üstüne yükselen bir balina kuyruğu.',
+  },
+  'steady-headstand': {
+    name: 'Amuda Kalkan Jimnastikçi',
+    description: 'Baş aşağı dengede duran, bacakları açık bir jimnastikçi.',
+  },
+  'rocking-chair': {
+    name: 'Sallanan Sandalye',
+    description: 'Sakin akşamlar için yüksek arkalıklı bir sallanan sandalye.',
+  },
+  'slam-dunk': {
+    name: 'Smaç',
+    description: 'Topu havaya kaldırıp sıçrayan bir basketbolcu.',
+  },
+  'cat-face': {
+    name: 'Kedi Yüzü',
+    description: 'Kulaklarını dikmiş bir kedinin yüzü.',
+  },
+  'science-flask': {
+    name: 'Deney Şişesi',
+    description: 'Kimya laboratuvarından geniş tabanlı bir şişe.',
+  },
+  'little-violin': {
+    name: 'Küçük Keman',
+    description: 'İnce belli, ince saplı küçük bir keman.',
+  },
+  'warm-sock': {
+    name: 'Sıcacık Çorap',
+    description: 'Soğuk kış günleri için kalın bir çorap.',
+  },
+  'map-pin': {
+    name: 'Harita İğnesi',
+    description: 'Ortası delik bir konum işareti.',
+  },
+  'ripe-banana': {
+    name: 'Olgun Muz',
+    description: 'Soyulmaya hazır, kıvrık bir muz.',
+  },
 };
