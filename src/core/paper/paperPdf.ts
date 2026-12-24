@@ -45,10 +45,9 @@ export function generatePaperPdf(
   const { pages, printed, omitted } = layoutPaperDocument(puzzles, format, labels);
   const sheet = PAPER_SIZES_MM[format.paper];
   const bytes = encodePdf(
-    pages.map(({ turned, marks }) => ({
+    pages.map(({ marks }) => ({
       widthMm: sheet.width,
       heightMm: sheet.height,
-      turned,
       content: marks.map(drawMark).join('\n'),
       links: linksOf(marks),
     })),

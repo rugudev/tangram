@@ -9,8 +9,6 @@ const PT_PER_MM = 72 / 25.4;
 export interface PdfPage {
   readonly widthMm: number;
   readonly heightMm: number;
-  /** Content is drawn in landscape, with its top along the left edge of the portrait sheet. */
-  readonly turned: boolean;
   readonly content: string;
   readonly links?: readonly PdfLink[];
 }
@@ -166,14 +164,9 @@ export function encodePdf(pages: readonly PdfPage[], title: string, language: st
     const k = PT_PER_MM.toFixed(8);
     const width = (page.widthMm * PT_PER_MM).toFixed(4);
     const height = (page.heightMm * PT_PER_MM).toFixed(4);
-    const matrix = page.turned ? `0 ${k} -${k} 0 ${width} 0` : `${k} 0 0 ${k} 0 0`;
-    const stream = `${matrix} cm\n${page.content}`;
+    const stream = `${k} 0 0 ${k} 0 0 cm\n${page.content}`;
     const annotations = (page.links ?? []).map((link) => {
-      const right = link.x + link.width;
-      const top = link.y + link.height;
-      const rect = page.turned
-        ? [page.widthMm - top, link.x, page.widthMm - link.y, right]
-        : [link.x, link.y, right, top];
+      const rect = [link.x, link.y, link.x + link.width, link.y + link.height];
       return `<</Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${rect.map((v) => num(v * PT_PER_MM)).join(' ')}]` +
         ` /A <</S /URI /URI (${link.url.replace(/[()\\]/g, '\\$&')})>>>>`;
     });

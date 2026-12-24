@@ -232,9 +232,7 @@ export const en: TranslationCatalog = {
     onePerPage: 'One puzzle per page',
     moreOptions: 'More options',
     choosePuzzles: 'Puzzles in the book',
-    inkAria: 'Ink',
-    color: 'Color',
-    blackOnly: 'Black only',
+    color: 'Print in color',
     paperSize: 'Paper size',
     papers: { a4: 'A4', letter: 'Letter' },
     squareSizeHelp: 'Measure one side of your set when assembled into a square.',
@@ -247,7 +245,6 @@ export const en: TranslationCatalog = {
     bookTooLarge:
       'Too large for {paper} paper with a {size} mm square, so left out of the book ({count}): {codes}',
     emptyBook: 'Select the puzzles to include in your book.',
-    turned: 'This outline is printed sideways to fit.',
     scaleHeading: 'Print at 100%.',
     scaleNote:
       'Choose “Actual size”, not “Fit to page”. After printing, check that the box at the bottom is 100 mm long.',
@@ -267,6 +264,7 @@ export const en: TranslationCatalog = {
       referenceSize: 'Check: this box is 100 mm long, the small square 10 mm.',
       squareSize: 'For a {size} mm tangram square',
       difficulty: 'Difficulty {rating} / 5',
+      turned: 'Printed sideways to fit',
       pageNumber: 'Page {page} / {total}',
     },
   },

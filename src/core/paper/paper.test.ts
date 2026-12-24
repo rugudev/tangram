@@ -5,7 +5,7 @@ import type { Vec2 } from '../geometry/types';
 import { getPuzzleById, PUZZLE_CATALOG } from '../puzzles/catalog';
 import {
   BINDING_MARGIN_MM, EDGE_MARGIN_MM, largestSquareSizeMm, layoutPuzzlePage, layoutPuzzlePages, OUTLINE_WIDTH_MM,
-  pageFrame, PAPER_SIZES_MM, type PaperFormat, type PaperSize,
+  pageFrame, PAPER_SIZES_MM, type PaperFormat, type PaperSize, type PlacedPuzzle,
 } from './paperLayout';
 import { generatePaperPdf } from './paperPdf';
 import { layoutPaperDocument, type PaperMark } from './paperPages';
@@ -39,7 +39,7 @@ function measurePages(pdf: string) {
     const box = [...corners.matchAll(/([\d.]+) ([\d.]+) [ml]/g)].map(([, x, y]) => point(x!, y!));
     return {
       width: +boxes[i]![1]! * mm, height: +boxes[i]![2]! * mm, rings, bounds: combinedBounds(rings),
-      box: box.length > 0 ? combinedBounds([box]) : null, turned: a === 0,
+      box: box.length > 0 ? combinedBounds([box]) : null,
     };
   });
 }
@@ -53,20 +53,24 @@ function extent(mark: PaperMark): [number, number, number, number] {
   return [mark.x, mark.x + width, mark.y, mark.y + mark.size * 0.72];
 }
 
+function expectTrueSize({ puzzle: { bounds }, turned, contour }: PlacedPuzzle, squareSizeMm: number) {
+  const { width, height } = combinedBounds(contour.outerRings);
+  const [across, up] = turned ? [height, width] : [width, height];
+  expect(across).toBeCloseTo((bounds.width * squareSizeMm) / 4, 6);
+  expect(up).toBeCloseTo((bounds.height * squareSizeMm) / 4, 6);
+}
+
 describe('paper page layout', () => {
   it('keeps every page inside its margins, with binding room on both sides of a book', () => {
     for (const paper of PAPERS) {
       for (const book of [false, true]) {
-        for (const turned of [false, true]) {
-          const { width, height, content, drawing } = pageFrame({ ...single, paper, book }, turned);
-          const inX = [content.x, width - content.x - content.width];
-          const inY = [content.y, height - content.y - content.height];
-          const [sides, ends] = turned ? [inY, inX] : [inX, inY];
-          for (const margin of sides) expect(margin).toBeCloseTo(book ? BINDING_MARGIN_MM : EDGE_MARGIN_MM);
-          for (const margin of ends) expect(margin).toBeCloseTo(EDGE_MARGIN_MM);
-          expect(drawing.y).toBeGreaterThan(content.y);
-          expect(drawing.y + drawing.height).toBeLessThan(content.y + content.height);
-        }
+        const { width, height, content, drawing } = pageFrame({ ...single, paper, book });
+        const sides = [content.x, width - content.x - content.width];
+        const ends = [content.y, height - content.y - content.height];
+        for (const margin of sides) expect(margin).toBeCloseTo(book ? BINDING_MARGIN_MM : EDGE_MARGIN_MM);
+        for (const margin of ends) expect(margin).toBeCloseTo(EDGE_MARGIN_MM);
+        expect(drawing.y).toBeGreaterThan(content.y);
+        expect(drawing.y + drawing.height).toBeLessThan(content.y + content.height);
       }
     }
   });
@@ -80,10 +84,10 @@ describe('paper page layout', () => {
           expect(page === null, `${p.code} ${paper} ${squareSizeMm}`).toBe(largestSquareSizeMm(p, format) < squareSizeMm);
           if (!page) continue;
           const { drawing } = page.frame;
-          const bounds = combinedBounds(page.puzzles[0]!.contour.outerRings);
+          const [placed] = page.puzzles;
+          const bounds = combinedBounds(placed!.contour.outerRings);
           const half = OUTLINE_WIDTH_MM / 2 - 1e-6;
-          expect(bounds.width).toBeCloseTo((p.bounds.width * squareSizeMm) / 4, 6);
-          expect(bounds.height).toBeCloseTo((p.bounds.height * squareSizeMm) / 4, 6);
+          expectTrueSize(placed!, squareSizeMm);
           expect(bounds.minX - half).toBeGreaterThanOrEqual(drawing.x);
           expect(bounds.minY - half).toBeGreaterThanOrEqual(drawing.y);
           expect(bounds.maxX + half).toBeLessThanOrEqual(drawing.x + drawing.width);
@@ -104,16 +108,24 @@ describe('paper page layout', () => {
     }
   });
 
-  it('turns the page only when upright has no room', () => {
+  it('turns the outline only when upright has no room', () => {
     const wide = PUZZLE_CATALOG.reduce((a, b) => (a.bounds.width > b.bounds.width ? a : b));
-    const at = (squareSizeMm: number) => layoutPuzzlePage(wide, { ...single, squareSizeMm })!.frame.turned;
+    const at = (squareSizeMm: number) => layoutPuzzlePage(wide, { ...single, squareSizeMm })!.puzzles[0]!.turned;
     expect(at(40)).toBe(false);
     expect(at(largestSquareSizeMm(wide, single))).toBe(true);
+  });
+
+  it('turns an outline without mirroring it', () => {
+    const wide = PUZZLE_CATALOG.reduce((a, b) => (a.bounds.width > b.bounds.width ? a : b));
+    const ring = (squareSizeMm: number) =>
+      layoutPuzzlePage(wide, { ...single, squareSizeMm })!.puzzles[0]!.contour.outerRings[0]!;
+    // Mirroring would flip the winding, which a plain turn keeps.
+    expect(Math.sign(signedArea(ring(largestSquareSizeMm(wide, single))))).toBe(Math.sign(signedArea(ring(40))));
   });
 });
 
 describe('paper PDF export', () => {
-  it('measures true to size in the file for both papers, upright and turned', () => {
+  it('measures true to size in the file for both papers', () => {
     for (const paper of PAPERS) {
       const sheet = PAPER_SIZES_MM[paper];
       const format = { ...single, paper, squareSizeMm: 100, book: true };
@@ -121,8 +133,6 @@ describe('paper PDF export', () => {
       const [cover, ...pages] = measurePages(decode(bytes));
       expect([cover!.box!.width, cover!.box!.height].map((v) => +v.toFixed(3))).toEqual([100, 10]);
       expect(pages).toHaveLength(printed.length);
-      expect(pages.some((page) => page.turned)).toBe(true);
-      expect(pages.some((page) => !page.turned)).toBe(true);
       for (const page of pages) {
         expect(page.width).toBeCloseTo(sheet.width, 3);
         expect(page.height).toBeCloseTo(sheet.height, 3);
@@ -182,7 +192,7 @@ describe('paper PDF export', () => {
         for (const line of [labels.cover.setSize, labels.cover.count(2), labels.cover.version, labels.pageNumber(1, 2)]) {
           expect(canEncodeHeading(line), line).toBe(true);
         }
-        for (const line of [...labels.reference, labels.difficulty(p), labels.site.text]) {
+        for (const line of [...labels.reference, labels.difficulty(p), labels.turned, labels.site.text]) {
           expect(canEncodePdfText(line), line).toBe(true);
         }
       }
@@ -216,8 +226,8 @@ describe('paper PDF export', () => {
         const format = { ...single, paper, book: true, combine };
         const { pages } = layoutPaperDocument(PUZZLE_CATALOG.slice(0, count), format, labels(format));
         if (!combine) expect(pages).toHaveLength(count + 1);
-        pages.forEach(({ width, height, turned, marks }, i) => {
-          const [sides, ends] = turned ? [EDGE_MARGIN_MM, BINDING_MARGIN_MM] : [BINDING_MARGIN_MM, EDGE_MARGIN_MM];
+        pages.forEach(({ width, height, marks }, i) => {
+          const [sides, ends] = [BINDING_MARGIN_MM, EDGE_MARGIN_MM];
           // The cover's background reaches further out on purpose.
           for (const mark of i === 0 ? marks.slice(1) : marks) {
             const [minX, maxX, minY, maxY] = extent(mark);
@@ -237,7 +247,7 @@ describe('paper PDF export', () => {
       const labels = getPaperLabels('en', format, app);
       const { pages: [, ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
       pages.forEach(({ puzzles, marks }, i) => {
-        const texts = marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));
+        const texts = marks.flatMap((mark) => (mark.kind === 'text' ? [mark.text.replace(` · ${labels.turned}`, '')] : []));
         expect(texts).toEqual([
           ...puzzles.flatMap((p) => [labels.puzzleName(p), p.code, labels.difficulty(p)]),
           labels.pageNumber(i + 1, pages.length),
@@ -259,10 +269,10 @@ describe('paper PDF export', () => {
         expect(new Set(order).size).toBe(order.length);
         if (squareSizeMm <= 75) expect(pages.length).toBeLessThan(separate.pages.length);
         for (const { frame: { body }, puzzles } of pages) {
-          puzzles.forEach(({ puzzle: p, cell, contour }, i) => {
+          puzzles.forEach((placed, i) => {
+            const { cell, contour } = placed;
             const bounds = combinedBounds(contour.outerRings);
-            expect(bounds.width).toBeCloseTo((p.bounds.width * squareSizeMm) / 4, 6);
-            expect(bounds.height).toBeCloseTo((p.bounds.height * squareSizeMm) / 4, 6);
+            expectTrueSize(placed, squareSizeMm);
             // Outlines stay in their own cell, below its header; cells stay in the page and apart.
             expect(bounds.minX).toBeGreaterThan(cell.x);
             expect(bounds.maxX).toBeLessThan(cell.x + cell.width);
@@ -281,6 +291,22 @@ describe('paper PDF export', () => {
         }
       }
     }
+  });
+
+  it('keeps every page and its text upright, noting which outlines are sideways', () => {
+    const format = { ...single, squareSizeMm: 100, book: true };
+    const labels = getPaperLabels('en', format, app);
+    const { pages: [, ...pages] } = layoutPaperDocument(PUZZLE_CATALOG, format, labels);
+    const laidOut = layoutPuzzlePages(PUZZLE_CATALOG, format).pages.map((page) => page.puzzles[0]!);
+    expect(laidOut.some(({ turned }) => turned)).toBe(true);
+    pages.forEach(({ width, height, marks }, i) => {
+      expect(height).toBeGreaterThan(width);
+      const note = marks.some((mark) => mark.kind === 'text' && mark.text.includes(labels.turned));
+      expect(note).toBe(laidOut[i]!.turned);
+    });
+    const matrices = [...exportText(PUZZLE_CATALOG.map((p) => p.id), format).matchAll(/^(.*) cm$/gm)].map(([, m]) => m);
+    expect(matrices).toHaveLength(pages.length + 1);
+    expect(new Set(matrices).size).toBe(1);
   });
 
   it('uses only black ink when color is off', () => {

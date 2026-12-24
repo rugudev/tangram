@@ -47,10 +47,8 @@ export interface Rect {
 
 /**
  * Page geometry in millimetres as read, with the origin at the bottom left and Y up.
- * When `turned`, the page is read in landscape and its top is the left edge of the portrait sheet.
  */
 export interface PageFrame {
-  readonly turned: boolean;
   readonly width: number;
   readonly height: number;
   /** Everything inside the margins. */
@@ -65,6 +63,8 @@ export interface PlacedPuzzle {
   readonly puzzle: CompiledPuzzle;
   /** The puzzle's share of the page: its header at the top, and its outline centred below. */
   readonly cell: Rect;
+  /** The outline is a quarter turn to the left because it's too wide upright. Its text stays upright. */
+  readonly turned: boolean;
   readonly contour: SilhouetteContour;
 }
 
@@ -73,63 +73,70 @@ export interface PuzzlePage {
   readonly puzzles: readonly PlacedPuzzle[];
 }
 
-export function pageFrame({ paper, book }: PaperFormat, turned: boolean): PageFrame {
-  const sheet = PAPER_SIZES_MM[paper];
-  const side = book ? BINDING_MARGIN_MM : EDGE_MARGIN_MM;
-  const [width, height] = turned ? [sheet.height, sheet.width] : [sheet.width, sheet.height];
-  const [marginX, marginY] = turned ? [EDGE_MARGIN_MM, side] : [side, EDGE_MARGIN_MM];
-  const content = { x: marginX, y: marginY, width: width - 2 * marginX, height: height - 2 * marginY };
+export function pageFrame({ paper, book }: PaperFormat): PageFrame {
+  const { width, height } = PAPER_SIZES_MM[paper];
+  const marginX = book ? BINDING_MARGIN_MM : EDGE_MARGIN_MM;
+  const content = {
+    x: marginX, y: EDGE_MARGIN_MM, width: width - 2 * marginX, height: height - 2 * EDGE_MARGIN_MM,
+  };
   const footer = (book ? PAGE_NUMBER_MM : REFERENCE_BOX_MM.height) + FOOTER_GAP_MM;
   const body = { ...content, y: content.y + footer, height: content.height - footer };
-  return { turned, width, height, content, body, drawing: { ...body, height: body.height - HEADER_MM } };
+  return { width, height, content, body, drawing: { ...body, height: body.height - HEADER_MM } };
 }
 
 /** Largest square size, in half millimetres, at which the puzzle still fits either way round. */
 export function largestSquareSizeMm(puzzle: CompiledPuzzle, format: PaperFormat): number {
+  const { drawing } = pageFrame(format);
   const { width, height } = puzzle.bounds;
-  const sizes = [false, true].map((turned) => {
-    const { drawing } = pageFrame(format, turned);
-    return 4 * Math.min(
-      (drawing.width - OUTLINE_WIDTH_MM) / width,
-      (drawing.height - OUTLINE_WIDTH_MM) / height,
-    );
-  });
+  const sizes = [[width, height], [height, width]].map(([across, up]) => 4 * Math.min(
+    (drawing.width - OUTLINE_WIDTH_MM) / across!,
+    (drawing.height - OUTLINE_WIDTH_MM) / up!,
+  ));
   return Math.floor(Math.max(...sizes) * 2) / 2;
 }
 
-/** Room the drawn outline takes at true size, including its line. */
-function outlineSize({ bounds }: CompiledPuzzle, { squareSizeMm }: PaperFormat) {
-  const scale = squareSizeMm / 4;
-  return { width: bounds.width * scale + OUTLINE_WIDTH_MM, height: bounds.height * scale + OUTLINE_WIDTH_MM };
+/** A puzzle with the room its outline takes at true size, including its line. */
+interface Item {
+  readonly puzzle: CompiledPuzzle;
+  readonly turned: boolean;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Measures a puzzle, turning its outline only if it doesn't fit a page upright. Returns null if neither way fits. */
+function measure(puzzle: CompiledPuzzle, format: PaperFormat): Item | null {
+  const { drawing } = pageFrame(format);
+  const scale = format.squareSizeMm / 4;
+  const across = puzzle.bounds.width * scale + OUTLINE_WIDTH_MM;
+  const up = puzzle.bounds.height * scale + OUTLINE_WIDTH_MM;
+  const items = [
+    { puzzle, turned: false, width: across, height: up },
+    { puzzle, turned: true, width: up, height: across },
+  ];
+  return items.find(({ width, height }) =>
+    width <= drawing.width + 1e-6 && height <= drawing.height + 1e-6) ?? null;
 }
 
 /** Centres a puzzle's true-size outline below the header of its cell. */
-function placePuzzle(puzzle: CompiledPuzzle, { squareSizeMm }: PaperFormat, cell: Rect): PlacedPuzzle {
+function placePuzzle({ puzzle, turned }: Item, { squareSizeMm }: PaperFormat, cell: Rect): PlacedPuzzle {
   const scale = squareSizeMm / 4;
   const { minX, minY, width, height } = puzzle.bounds;
-  const left = cell.x + (cell.width - width * scale) / 2;
-  const top = cell.y + (cell.height - HEADER_MM + height * scale) / 2;
-  const place = (ring: Polygon): Polygon =>
-    ring.map(({ x, y }) => ({ x: left + (x - minX) * scale, y: top - (y - minY) * scale }));
+  const centerX = cell.x + cell.width / 2;
+  const centerY = cell.y + (cell.height - HEADER_MM) / 2;
+  const place = (ring: Polygon): Polygon => ring.map(({ x, y }) => {
+    const right = (x - minX - width / 2) * scale;
+    const down = (y - minY - height / 2) * scale;
+    return turned ? { x: centerX + down, y: centerY + right } : { x: centerX + right, y: centerY - down };
+  });
   const { outerRings, holeRings } = puzzle.silhouetteContour;
-  return { puzzle, cell, contour: { outerRings: outerRings.map(place), holeRings: holeRings.map(place) } };
+  return { puzzle, cell, turned, contour: { outerRings: outerRings.map(place), holeRings: holeRings.map(place) } };
 }
 
-/**
- * Gives a puzzle a page to itself, turning the page if only landscape has room.
- * Returns null if neither way fits: the outline is never scaled down.
- */
+/** Gives a puzzle a page to itself. Returns null if it doesn't fit: the outline is never scaled down. */
 export function layoutPuzzlePage(puzzle: CompiledPuzzle, format: PaperFormat): PuzzlePage | null {
-  const { width, height } = outlineSize(puzzle, format);
-  const frame = [false, true].map((turned) => pageFrame(format, turned)).find(({ drawing }) =>
-    width <= drawing.width + 1e-6 && height <= drawing.height + 1e-6);
-  return frame ? { frame, puzzles: [placePuzzle(puzzle, format, frame.body)] } : null;
-}
-
-interface Item {
-  readonly puzzle: CompiledPuzzle;
-  readonly width: number;
-  readonly height: number;
+  const item = measure(puzzle, format);
+  const frame = pageFrame(format);
+  return item && { frame, puzzles: [placePuzzle(item, format, frame.body)] };
 }
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
@@ -161,7 +168,7 @@ function placeRows(rows: readonly (readonly Item[])[], format: PaperFormat, body
     return row.map((item) => {
       const cell = { x, y, width: item.width + spareX, height };
       x += cell.width + PUZZLE_GAP_MM;
-      return placePuzzle(item.puzzle, format, cell);
+      return placePuzzle(item, format, cell);
     });
   });
 }
@@ -174,32 +181,26 @@ export function layoutPuzzlePages(puzzles: readonly CompiledPuzzle[], format: Pa
   readonly pages: readonly PuzzlePage[];
   readonly omitted: readonly CompiledPuzzle[];
 } {
-  const alone = puzzles.map((puzzle) => ({ puzzle, page: layoutPuzzlePage(puzzle, format) }));
-  const omitted = alone.flatMap(({ puzzle, page }) => (page ? [] : [puzzle]));
-  const waiting = alone.flatMap(({ page }) => (page ? [page] : []));
-  if (!format.book || !format.combine) return { pages: waiting, omitted };
+  const measured = puzzles.map((puzzle) => ({ puzzle, item: measure(puzzle, format) }));
+  const omitted = measured.flatMap(({ puzzle, item }) => (item ? [] : [puzzle]));
+  const waiting = measured.flatMap(({ item }) => (item ? [item] : []));
+  const frame = pageFrame(format);
+  if (!format.book || !format.combine) {
+    return { pages: waiting.map((item) => ({ frame, puzzles: [placePuzzle(item, format, frame.body)] })), omitted };
+  }
 
-  const upright = pageFrame(format, false);
-  const itemOf = (page: PuzzlePage): Item => {
-    const { puzzle } = page.puzzles[0]!;
-    const { width, height } = outlineSize(puzzle, format);
-    return { puzzle, width: Math.max(width, MIN_CELL_WIDTH_MM), height: height + HEADER_MM };
-  };
+  const withHeader = (item: Item): Item =>
+    ({ ...item, width: Math.max(item.width, MIN_CELL_WIDTH_MM), height: item.height + HEADER_MM });
   const pages: PuzzlePage[] = [];
   while (waiting.length > 0) {
-    const first = waiting.shift()!;
-    if (first.frame.turned) {
-      pages.push(first);
-      continue;
-    }
-    let rows: readonly (readonly Item[])[] = [[itemOf(first)]];
+    let rows: readonly (readonly Item[])[] = [[withHeader(waiting.shift()!)]];
     for (const next of waiting.slice(0, LOOKAHEAD)) {
-      const added = next.frame.turned ? null : addToRows(rows, itemOf(next), upright.body);
+      const added = addToRows(rows, withHeader(next), frame.body);
       if (!added) continue;
       rows = added;
       waiting.splice(waiting.indexOf(next), 1);
     }
-    pages.push({ frame: upright, puzzles: placeRows(rows, format, upright.body) });
+    pages.push({ frame, puzzles: placeRows(rows, format, frame.body) });
   }
   return { pages, omitted };
 }

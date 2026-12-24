@@ -134,16 +134,13 @@ export function PaperPrintPanel({
           <button type="button" aria-pressed={!book} onClick={() => setBook(false)}>{copy.single}</button>
           <button type="button" aria-pressed={book} onClick={() => setBook(true)}>{copy.book}</button>
         </div>
-        <div className="print-options" role="group" aria-label={copy.inkAria}>
-          {([true, false] as const).map((value) => (
-            <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
-              setColor(value);
-              savePaperColor(storage, value);
-            }}>
-              {value ? copy.color : copy.blackOnly}
-            </button>
-          ))}
-        </div>
+        <label className="paper-check">
+          <input type="checkbox" checked={color} onChange={(e) => {
+            setColor(e.target.checked);
+            savePaperColor(storage, e.target.checked);
+          }} />
+          {copy.color}
+        </label>
         {book ? (
           <label className="paper-check">
             <input type="checkbox" checked={!combine}
@@ -235,7 +232,6 @@ export function PaperPrintPanel({
             <PaperPageView page={page} label={format(copy.previewAria, { name: page.puzzles.map(name).join(', ') })} />
           </div>
         ) : omitted.length === 0 && <p className="paper-empty">{copy.emptyBook}</p>}
-        {page?.turned && <span className="stl-help-text">{copy.turned}</span>}
         <p className="paper-note"><strong>{copy.scaleHeading}</strong> {book ? copy.bookScaleNote : copy.scaleNote}</p>
         {book && <span className="stl-help-text">{copy.bindingNote}</span>}
         <button type="button" className="btn btn-primary stl-download-btn" disabled={!page || !sizeValid}

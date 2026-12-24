@@ -259,9 +259,7 @@ export interface TranslationCatalog {
     readonly onePerPage: string;
     readonly moreOptions: string;
     readonly choosePuzzles: string;
-    readonly inkAria: string;
     readonly color: string;
-    readonly blackOnly: string;
     readonly paperSize: string;
     readonly papers: Readonly<Record<PaperSize, string>>;
     readonly squareSizeHelp: string;
@@ -272,7 +270,6 @@ export interface TranslationCatalog {
     readonly puzzleTooLarge: string;
     readonly bookTooLarge: string;
     readonly emptyBook: string;
-    readonly turned: string;
     readonly scaleHeading: string;
     readonly scaleNote: string;
     readonly bookScaleNote: string;
@@ -290,6 +287,7 @@ export interface TranslationCatalog {
       readonly referenceSize: string;
       readonly squareSize: string;
       readonly difficulty: string;
+      readonly turned: string;
       readonly pageNumber: string;
     };
   };
