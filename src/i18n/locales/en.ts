@@ -266,7 +266,6 @@ export const en: TranslationCatalog = {
       referenceScale: 'Print at 100% (actual size), not “Fit to page”.',
       referenceSize: 'Check: this box is 100 mm long, the small square 10 mm.',
       squareSize: 'For a {size} mm tangram square',
-      difficulty: 'Difficulty {rating} / 5',
       turned: 'Printed sideways to fit',
       pageNumber: 'Page {page} / {total}',
     },

@@ -289,7 +289,6 @@ export interface TranslationCatalog {
       readonly referenceScale: string;
       readonly referenceSize: string;
       readonly squareSize: string;
-      readonly difficulty: string;
       readonly turned: string;
       readonly pageNumber: string;
     };

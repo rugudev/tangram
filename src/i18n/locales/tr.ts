@@ -266,7 +266,6 @@ export const tr: TranslationCatalog = {
       referenceScale: '%100 (gerçek boyut) yazdırın, “Sayfaya sığdır” kullanmayın.',
       referenceSize: 'Kontrol: Bu kutu 100 mm, küçük kare 10 mm olmalıdır.',
       squareSize: '{size} mm tangram karesi için',
-      difficulty: 'Zorluk {rating} / 5',
       turned: 'Sığması için yan basıldı',
       pageNumber: 'Sayfa {page} / {total}',
     },
