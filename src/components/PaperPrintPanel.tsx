@@ -1,26 +1,26 @@
 import { useMemo, useState } from 'react';
 import {
-  contourToSvgPath,
   DIFFICULTIES,
   filterPuzzles,
   formatDifficultyRating,
   generatePaperPdf,
   largestSquareSizeMm,
+  layoutPaperDocument,
   layoutPuzzlePage,
   PAPER_SIZES_MM,
   PUZZLE_CATALOG,
-  REFERENCE_BOX_MM,
   SQUARE_SIZE_RANGE_MM,
   type CompiledPuzzle,
   type Difficulty,
   type PaperFormat,
   type PaperSize,
-  type PuzzlePage,
 } from '../core';
+import { appInfo } from '../appInfo';
 import { getPaperLabels, useI18n } from '../i18n';
-import { loadPaperSize, savePaperSize } from '../storage/paperSize';
+import { loadPaperColor, loadPaperSize, savePaperColor, savePaperSize } from '../storage/paperSize';
 import { getBrowserLocalStorage } from '../storage/userDataStore';
 import { downloadFile } from './downloadFile';
+import { PaperPageView } from './PaperPageView';
 import { PuzzleThumb } from './PuzzleThumb';
 
 const PAPERS = Object.keys(PAPER_SIZES_MM) as PaperSize[];
@@ -39,23 +39,6 @@ interface PaperPrintPanelProps {
   readonly onChangeBook: (book: BookDraft) => void;
 }
 
-function PagePreview({ page: { frame, contour }, title }: { page: PuzzlePage; title: string }) {
-  const { t, format } = useI18n();
-  const { x, y, height } = frame.content;
-  return (
-    <svg className="paper-preview" viewBox={`0 0 ${frame.width} ${frame.height}`} role="img"
-      aria-label={format(t.paperPrint.previewAria, { name: title })}>
-      <rect width={frame.width} height={frame.height} fill="#fff" />
-      <g transform={`matrix(1 0 0 -1 0 ${frame.height})`} stroke="#000">
-        <path d={contourToSvgPath(contour)} fillRule="evenodd" fill="#ebebeb" strokeWidth="0.6" />
-        <path fill="none" strokeWidth="0.4"
-          d={`M${x} ${y}h${REFERENCE_BOX_MM.width}v${REFERENCE_BOX_MM.height}h-${REFERENCE_BOX_MM.width}zm${REFERENCE_BOX_MM.height} 0v${REFERENCE_BOX_MM.height}`} />
-      </g>
-      <text x={x} y={frame.height - y - height + 5} fontSize="5" fill="#000">{title}</text>
-    </svg>
-  );
-}
-
 export function PaperPrintPanel({
   puzzle, squareSizeMm, onChangeSquareSize, book: draft, onChangeBook,
 }: PaperPrintPanelProps) {
@@ -63,6 +46,7 @@ export function PaperPrintPanel({
   const copy = t.paperPrint;
   const storage = getBrowserLocalStorage();
   const [paper, setPaper] = useState(() => loadPaperSize(storage, navigator.language));
+  const [color, setColor] = useState(() => loadPaperColor(storage));
   const { active: book, puzzleIds: selected } = draft;
   const setBook = (active: boolean) => onChangeBook({ ...draft, active });
   const setSelected = (puzzleIds: ReadonlySet<string>) => onChangeBook({ ...draft, puzzleIds });
@@ -73,7 +57,7 @@ export function PaperPrintPanel({
 
   const typedSize = sizeText === null ? squareSizeMm : Number(sizeText);
   const sizeValid = typedSize >= SQUARE_SIZE_RANGE_MM.min && typedSize <= SQUARE_SIZE_RANGE_MM.max;
-  const pageFormat = useMemo<PaperFormat>(() => ({ paper, squareSizeMm, book }), [paper, squareSizeMm, book]);
+  const pageFormat = useMemo<PaperFormat>(() => ({ paper, squareSizeMm, book, color }), [paper, squareSizeMm, book, color]);
   const name = (p: CompiledPuzzle) => `${p.code} · ${puzzleText(p).name}`;
 
   const unfit = useMemo(
@@ -85,10 +69,20 @@ export function PaperPrintPanel({
     getLocalizedSearchText: (p) => puzzleText(p).name,
   }, {}), [difficulty, query, locale, puzzleText]);
 
-  const chosen = book ? PUZZLE_CATALOG.filter((p) => selected.has(p.id)) : [puzzle];
-  const omitted = chosen.filter((p) => unfit.has(p.id));
-  const first = chosen.find((p) => !unfit.has(p.id));
-  const page = first && layoutPuzzlePage(first, pageFormat);
+  const chosen = useMemo(
+    () => (book ? PUZZLE_CATALOG.filter((p) => selected.has(p.id)) : [puzzle]),
+    [book, selected, puzzle],
+  );
+  const labels = useMemo(
+    () => getPaperLabels(locale, pageFormat, appInfo(window.location.href)),
+    [locale, pageFormat],
+  );
+  const { pages, printed, omitted } = useMemo(
+    () => layoutPaperDocument(chosen, pageFormat, labels),
+    [chosen, pageFormat, labels],
+  );
+  const cover = book ? pages[0] : undefined;
+  const page = pages[book ? 1 : 0];
   const paperName = copy.papers[paper];
 
   const toggle = (puzzles: readonly CompiledPuzzle[], on: boolean) => {
@@ -101,7 +95,7 @@ export function PaperPrintPanel({
   };
 
   const handleDownload = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const { bytes, filename } = generatePaperPdf(chosen, pageFormat, getPaperLabels(locale, pageFormat));
+    const { bytes, filename } = generatePaperPdf(chosen, pageFormat, labels);
     downloadFile(event.currentTarget, bytes, 'application/pdf', filename);
   };
 
@@ -111,6 +105,17 @@ export function PaperPrintPanel({
         <div className="print-options" role="group" aria-label={copy.scopeAria}>
           <button type="button" aria-pressed={!book} onClick={() => setBook(false)}>{copy.single}</button>
           <button type="button" aria-pressed={book} onClick={() => setBook(true)}>{copy.book}</button>
+        </div>
+
+        <div className="print-options" role="group" aria-label={copy.inkAria}>
+          {([true, false] as const).map((value) => (
+            <button key={String(value)} type="button" aria-pressed={color === value} onClick={() => {
+              setColor(value);
+              savePaperColor(storage, value);
+            }}>
+              {value ? copy.color : copy.blackOnly}
+            </button>
+          ))}
         </div>
 
         <div className="paper-settings">
@@ -195,14 +200,18 @@ export function PaperPrintPanel({
                 })}
           </p>
         )}
-        {page ? <PagePreview page={page} title={name(first)} />
-          : omitted.length === 0 && <p className="paper-empty">{copy.emptyBook}</p>}
-        {page?.frame.turned && <span className="stl-help-text">{copy.turned}</span>}
+        {page ? (
+          <div className="paper-previews">
+            {cover && <PaperPageView page={cover} label={copy.coverPreviewAria} />}
+            <PaperPageView page={page} label={format(copy.previewAria, { name: name(printed[0]!) })} />
+          </div>
+        ) : omitted.length === 0 && <p className="paper-empty">{copy.emptyBook}</p>}
+        {page?.turned && <span className="stl-help-text">{copy.turned}</span>}
         <p className="paper-note"><strong>{copy.scaleHeading}</strong> {copy.scaleNote}</p>
         {book && <span className="stl-help-text">{copy.bindingNote}</span>}
         <button type="button" className="btn btn-primary stl-download-btn" disabled={!page || !sizeValid}
           onClick={handleDownload}>
-          {format(copy.download, { count: chosen.length - omitted.length })}
+          {format(copy.download, { count: pages.length })}
         </button>
       </div>
     </div>

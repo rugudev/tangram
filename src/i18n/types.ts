@@ -256,6 +256,9 @@ export interface TranslationCatalog {
     readonly scopeAria: string;
     readonly single: string;
     readonly book: string;
+    readonly inkAria: string;
+    readonly color: string;
+    readonly blackOnly: string;
     readonly paperSize: string;
     readonly papers: Readonly<Record<PaperSize, string>>;
     readonly squareSizeHelp: string;
@@ -271,10 +274,14 @@ export interface TranslationCatalog {
     readonly scaleNote: string;
     readonly bindingNote: string;
     readonly previewAria: string;
+    readonly coverPreviewAria: string;
     readonly download: string;
     /** Text printed in the PDF. */
     readonly page: {
       readonly bookTitle: string;
+      readonly onePuzzle: string;
+      readonly puzzleCount: string;
+      readonly version: string;
       readonly referenceScale: string;
       readonly referenceSize: string;
       readonly squareSize: string;

@@ -20,5 +20,6 @@ export * from './vision/matcher';
 export * from './stl/filament';
 export { BASE_PATTERNS, type BasePattern } from './stl/lattice';
 export * from './paper/paperLayout';
+export * from './paper/paperPages';
 export * from './paper/paperPdf';
-export { canEncodePdfText } from './paper/pdf';
+export { canEncodeHeading, canEncodePdfText } from './paper/pdf';

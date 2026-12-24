@@ -5,6 +5,7 @@ import {
   type PieceId,
   type TangramTheme,
 } from '../core';
+import type { AppInfo } from '../appInfo';
 import { en } from './locales/en';
 import { tr } from './locales/tr';
 import { TR_PUZZLES } from './puzzles/tr';
@@ -94,17 +95,28 @@ export function getLocalizedPuzzleText(
 }
 
 /** Localized text printed in paper exports. */
-export function getPaperLabels(locale: Locale, { squareSizeMm, book }: PaperFormat): PaperLabels {
+export function getPaperLabels(
+  locale: Locale, { squareSizeMm, book }: PaperFormat, { url, version }: AppInfo,
+): PaperLabels {
   const { app, paperPrint: { page: copy } } = getTranslations(locale);
+  const site = { url, text: url.replace(/^https?:\/\//, '').replace(/\/$/, '') };
+  const setSize = formatTemplate(copy.squareSize, { size: squareSizeMm });
   return {
     language: locale,
     documentTitle: book ? copy.bookTitle : app.brandTitle,
+    site,
+    cover: {
+      title: app.brandTitle,
+      count: (count) => (count === 1 ? copy.onePuzzle : formatTemplate(copy.puzzleCount, { count })),
+      setSize,
+      version: formatTemplate(copy.version, { version }),
+    },
     reference: [copy.referenceScale, copy.referenceSize],
-    puzzleTitle: (puzzle) => `${puzzle.code} · ${getLocalizedPuzzleText(locale, puzzle).name}`,
+    puzzleName: (puzzle) => getLocalizedPuzzleText(locale, puzzle).name,
     details: (puzzle, page, total) => [
-      formatTemplate(copy.squareSize, { size: squareSizeMm }),
+      setSize,
       formatTemplate(copy.difficulty, { rating: formatDifficultyRating(puzzle.difficultyRating) }),
-      ...(book ? [formatTemplate(copy.pageNumber, { page, total })] : []),
+      book ? formatTemplate(copy.pageNumber, { page, total }) : site.text,
     ],
   };
 }

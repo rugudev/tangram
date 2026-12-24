@@ -13,6 +13,8 @@ export interface PaperFormat {
   readonly squareSizeMm: number;
   /** Widens both side margins for binding or hole punching, so one- and two-sided printing both work. */
   readonly book: boolean;
+  /** Colored inks, or black ink only. */
+  readonly color: boolean;
 }
 
 /** Most printers can't print closer to the paper edge than about 6 mm. */
@@ -25,6 +27,8 @@ export const REFERENCE_BOX_MM = { width: 100, height: 10 } as const;
 
 const HEADER_MM = 9;
 const FOOTER_GAP_MM = 3;
+/** Row of small silhouettes in a book that shows where the page sits. */
+const STRIP_MM = 13;
 
 export interface Rect {
   readonly x: number;
@@ -45,6 +49,8 @@ export interface PageFrame {
   readonly content: Rect;
   /** Part of `content` left for the outline between the title and the reference box. */
   readonly drawing: Rect;
+  /** Room for the row of neighbouring puzzles, if the outline leaves any. */
+  readonly strip: Rect | null;
 }
 
 export interface PuzzlePage {
@@ -52,15 +58,17 @@ export interface PuzzlePage {
   readonly contour: SilhouetteContour;
 }
 
-export function pageFrame({ paper, book }: PaperFormat, turned: boolean): PageFrame {
+export function pageFrame({ paper, book }: PaperFormat, turned: boolean, withStrip = false): PageFrame {
   const sheet = PAPER_SIZES_MM[paper];
   const side = book ? BINDING_MARGIN_MM : EDGE_MARGIN_MM;
   const [width, height] = turned ? [sheet.height, sheet.width] : [sheet.width, sheet.height];
   const [marginX, marginY] = turned ? [EDGE_MARGIN_MM, side] : [side, EDGE_MARGIN_MM];
   const content = { x: marginX, y: marginY, width: width - 2 * marginX, height: height - 2 * marginY };
-  const footer = REFERENCE_BOX_MM.height + FOOTER_GAP_MM;
+  const reference = REFERENCE_BOX_MM.height + FOOTER_GAP_MM;
+  const footer = withStrip ? reference + STRIP_MM + FOOTER_GAP_MM : reference;
   return {
     turned, width, height, content,
+    strip: withStrip ? { x: content.x, y: content.y + reference, width: content.width, height: STRIP_MM } : null,
     drawing: { ...content, y: content.y + footer, height: content.height - footer - HEADER_MM },
   };
 }
@@ -80,12 +88,15 @@ export function largestSquareSizeMm(puzzle: CompiledPuzzle, format: PaperFormat)
 
 /**
  * Centres a puzzle's true-size outline on a page, turning the page if only landscape has room.
+ * A book page gives up its strip before it is turned, so the strip never costs a puzzle its place.
  * Returns null if neither way fits: the outline is never scaled down.
  */
 export function layoutPuzzlePage(puzzle: CompiledPuzzle, format: PaperFormat): PuzzlePage | null {
   const scale = format.squareSizeMm / 4;
   const { minX, minY, width, height } = puzzle.bounds;
-  const frame = [false, true].map((turned) => pageFrame(format, turned)).find(({ drawing }) =>
+  const frames = [false, true].flatMap((turned) =>
+    (format.book ? [true, false] : [false]).map((strip) => pageFrame(format, turned, strip)));
+  const frame = frames.find(({ drawing }) =>
     width * scale + OUTLINE_WIDTH_MM <= drawing.width + 1e-6 &&
     height * scale + OUTLINE_WIDTH_MM <= drawing.height + 1e-6);
   if (!frame) return null;
