@@ -1,4 +1,4 @@
-import type { BasePattern, Difficulty, PieceId } from '../core';
+import type { BasePattern, Difficulty, PaperSize, PieceId } from '../core';
 import type { PhotoGuidanceCode } from '../core/vision/types';
 
 export const SUPPORTED_LOCALES = ['en', 'tr'] as const;
@@ -248,6 +248,39 @@ export interface TranslationCatalog {
     readonly emptyPlanned: string;
     readonly emptyPrinted: string;
     readonly emptyUnprinted: string;
+  };
+  readonly paperPrint: {
+    readonly tab: string;
+    readonly title: string;
+    readonly subtitle: string;
+    readonly scopeAria: string;
+    readonly single: string;
+    readonly book: string;
+    readonly paperSize: string;
+    readonly papers: Readonly<Record<PaperSize, string>>;
+    readonly squareSizeHelp: string;
+    readonly sizeRange: string;
+    readonly selected: string;
+    readonly selectShown: string;
+    readonly tooLarge: string;
+    readonly puzzleTooLarge: string;
+    readonly bookTooLarge: string;
+    readonly emptyBook: string;
+    readonly turned: string;
+    readonly scaleHeading: string;
+    readonly scaleNote: string;
+    readonly bindingNote: string;
+    readonly previewAria: string;
+    readonly download: string;
+    /** Text printed in the PDF. */
+    readonly page: {
+      readonly bookTitle: string;
+      readonly referenceScale: string;
+      readonly referenceSize: string;
+      readonly squareSize: string;
+      readonly difficulty: string;
+      readonly pageNumber: string;
+    };
   };
   readonly physicalView: {
     readonly sectionAria: string;

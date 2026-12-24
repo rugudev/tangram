@@ -43,6 +43,9 @@ export const DEFAULT_STL_PARAMETERS: StlParameters = {
   clearanceMm: 0.35,
 };
 
+/** Supported physical side length of the assembled square, shared by STL and paper exports. */
+export const SQUARE_SIZE_RANGE_MM = { min: 40, max: 260 } as const;
+
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
@@ -81,7 +84,7 @@ export function clampStlParameters(params: StlParameters): StlParameters {
     outerShape: params.outerShape,
     contourWidthMm: clamp(params.contourWidthMm, 1, 10),
     style: params.style,
-    baseSquareSizeMm: clamp(params.baseSquareSizeMm, 40, 260),
+    baseSquareSizeMm: clamp(params.baseSquareSizeMm, SQUARE_SIZE_RANGE_MM.min, SQUARE_SIZE_RANGE_MM.max),
     pocketDepthMm: clamp(params.pocketDepthMm, 1.5, 20),
     baseThicknessMm: clamp(params.baseThicknessMm, 0.8, 12),
     wallWidthMm: clamp(params.wallWidthMm, 4, 30),

@@ -6,7 +6,11 @@ import {
 import { useI18n } from '../i18n';
 import { groupPrints, PRINT_STATUSES, recordDownload, updatePrintLog, type PrintEntry } from '../storage/printLog';
 import { getBrowserLocalStorage } from '../storage/userDataStore';
+import { PaperPrintPanel, type BookDraft } from './PaperPrintPanel';
+import { PuzzleThumb } from './PuzzleThumb';
 import { StlExportPanel } from './StlExportPanel';
+
+const TABS = ['print', 'paper', 'log'] as const;
 
 type View = keyof ReturnType<typeof groupPrints>;
 
@@ -21,15 +25,6 @@ function Profile({ parameters: p }: { parameters: StlParameters }) {
   if (p.style !== 'pieces') parts.push(stl[p.outerShape]);
   if (p.style === 'tray') parts.push(stl.patterns[p.basePattern]);
   return <span>{parts.join(' · ')}</span>;
-}
-
-function Thumb({ puzzle }: { puzzle: CompiledPuzzle }) {
-  const { minX, minY, width, height } = puzzle.bounds;
-  return (
-    <svg width="40" height="40" viewBox={`${minX} ${minY} ${width} ${height}`} aria-hidden="true">
-      <path fillRule="evenodd" d={puzzle.silhouettePath} className="puzzle-thumb-shape" />
-    </svg>
-  );
 }
 
 interface PrintDialogProps {
@@ -49,7 +44,8 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
   const [view, setView] = useState<View>(() => entries?.[0]?.download ? 'downloaded' : 'planned');
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<PrintEntry | null>(null);
-  const [tab, setTab] = useState<'print' | 'log'>('print');
+  const [tab, setTab] = useState<typeof TABS[number]>('print');
+  const [book, setBook] = useState<BookDraft>({ active: false, puzzleIds: new Set() });
   const [downloadFailed, setDownloadFailed] = useState(false);
   const [removing, setRemoving] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -105,7 +101,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
     const planned = groups.planned.find(e => e.puzzleId === item.id && e.parameters.style !== 'pieces');
     return (
       <button key={item.id} className="print-row" onClick={() => planned ? edit(planned) : add(item)}>
-        <Thumb puzzle={item} />
+        <PuzzleThumb puzzle={item} />
         <strong>{name(item)}</strong>
         <small>{planned ? copy.planned : copy.add}</small>
       </button>
@@ -121,7 +117,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
         <button className="print-row" onClick={() => edit(file
           ? { id: '', puzzleId: entry.puzzleId, parameters: entry.parameters, note: '', printedOn: null }
           : entry)}>
-          {!pieces && <Thumb puzzle={item} />}
+          {!pieces && <PuzzleThumb puzzle={item} />}
           <span>
             <strong>{label}</strong>
             <Profile parameters={entry.parameters} />
@@ -142,7 +138,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
   }).filter(Boolean);
 
   function back() {
-    if (draft && tab === 'print') setTab('log');
+    if (draft && tab !== 'log') setTab('log');
     else if (draft) edit(null);
     else onClose();
   }
@@ -158,27 +154,38 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
       }}>
       <header className="print-header">
         <div role="tablist" aria-label={copy.dialogTitle}>
-          {(['print', 'log'] as const).map(key => (
+          {TABS.map(key => (
             <button key={key} id={`print-tab-${key}`} role="tab" aria-selected={key === tab}
               aria-controls="print-panel" tabIndex={key === tab ? 0 : -1}
               onClick={() => setTab(key)}
               onKeyDown={event => {
                 if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                 event.preventDefault();
-                const next = key === 'print' ? 'log' : 'print';
+                const step = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
+                const next = TABS[(TABS.indexOf(key) + step) % TABS.length]!;
                 setTab(next);
                 document.getElementById(`print-tab-${next}`)?.focus();
               }}>
-              {key === 'print' ? t.app.printButtonLabel : copy.title}
+              {{ print: t.app.printButtonLabel, paper: t.paperPrint.tab, log: copy.title }[key]}
             </button>
           ))}
         </div>
         <button className="btn btn-secondary" onClick={back}>
-          {!draft ? stl.done : tab === 'print' ? copy.review : t.players.cancel}
+          {!draft ? stl.done : tab !== 'log' ? copy.review : t.players.cancel}
         </button>
       </header>
       <div id="print-panel" role="tabpanel" aria-labelledby={`print-tab-${tab}`}>
-        {tab === 'print' ? (
+        {tab === 'paper' ? (
+          <>
+            <div className="print-context">
+              <strong>{t.paperPrint.title}</strong>
+              <span>{t.paperPrint.subtitle}</span>
+            </div>
+            <PaperPrintPanel puzzle={puzzle} squareSizeMm={parameters.baseSquareSizeMm}
+              onChangeSquareSize={baseSquareSizeMm => onUpdateParameters({ baseSquareSizeMm })}
+              book={book} onChangeBook={setBook} />
+          </>
+        ) : tab === 'print' ? (
           <>
             <div className="print-context">
               <strong>{settings.style === 'pieces' ? stl.styles.pieces.label : name(target)}</strong>

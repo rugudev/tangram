@@ -1,4 +1,10 @@
-import type { PieceId, TangramTheme } from '../core';
+import {
+  formatDifficultyRating,
+  type PaperFormat,
+  type PaperLabels,
+  type PieceId,
+  type TangramTheme,
+} from '../core';
 import { en } from './locales/en';
 import { tr } from './locales/tr';
 import { TR_PUZZLES } from './puzzles/tr';
@@ -84,5 +90,21 @@ export function getLocalizedPuzzleText(
   return {
     name: puzzle.name,
     description: puzzle.description,
+  };
+}
+
+/** Localized text printed in paper exports. */
+export function getPaperLabels(locale: Locale, { squareSizeMm, book }: PaperFormat): PaperLabels {
+  const { app, paperPrint: { page: copy } } = getTranslations(locale);
+  return {
+    language: locale,
+    documentTitle: book ? copy.bookTitle : app.brandTitle,
+    reference: [copy.referenceScale, copy.referenceSize],
+    puzzleTitle: (puzzle) => `${puzzle.code} · ${getLocalizedPuzzleText(locale, puzzle).name}`,
+    details: (puzzle, page, total) => [
+      formatTemplate(copy.squareSize, { size: squareSizeMm }),
+      formatTemplate(copy.difficulty, { rating: formatDifficultyRating(puzzle.difficultyRating) }),
+      ...(book ? [formatTemplate(copy.pageNumber, { page, total })] : []),
+    ],
   };
 }

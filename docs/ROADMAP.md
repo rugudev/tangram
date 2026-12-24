@@ -25,6 +25,7 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 - Dedicated **Physical Mode** toggle (`Digital` | `Physical`, persisted locally): distraction-free reference silhouette with millimeter size readout, theme-colored progressive piece reveals (0–7), and physical completion tracking.
 - Client-side parametric binary STL generator (`src/core/stl/`) supporting **Recessed Puzzle Trays**, **Flat Stencil Frames**, and a printable **7-Piece Tangram Set**.
 - Configurable physical dimensions & tolerances (base square size, pocket/piece thickness, base floor thickness, border wall width, XY clearance tolerance) with a lazy-loaded interactive Three.js 3D preview and instant `.stl` download.
+- True-size paper outlines as a PDF for A4 and Letter, for one puzzle or a book, with a reference box to check the print scale.
 - Strict 2-manifold watertightness & volume tests across all 180 puzzles.
 
 ## Phase 5: Photo-Based Solution Verification *(Completed)*

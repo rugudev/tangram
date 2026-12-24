@@ -9,6 +9,7 @@ import {
   type StlParameters,
 } from '../core';
 import { useI18n } from '../i18n';
+import { downloadFile } from './downloadFile';
 
 function PreviewUnavailable() {
   const { t } = useI18n();
@@ -131,15 +132,7 @@ export function StlExportPanel({
   const widthKey = contour ? 'contourWidthMm' : 'wallWidthMm';
 
   const handleDownload = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const blob = new Blob([stlResult.buffer], { type: 'model/stl' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = stlResult.filename;
-    event.currentTarget.after(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(event.currentTarget, stlResult.buffer, 'model/stl', stlResult.filename);
     onDownload(stlResult.filename);
   };
 
