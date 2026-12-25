@@ -25,16 +25,21 @@ import {
   type GameState,
 } from './state/gameReducer';
 import { getBrowserLocalStorage, type UserDataRepository } from './storage/userDataStore';
-import { PRINT_LOG_KEY, readPrintLog } from './storage/printLog';
+import { readPrintLog } from './storage/printLog';
 import { parsePairing } from './sync/crypto';
-import { useSync } from './sync/useSync';
-import { createPlayerStore, type Players } from './storage/players';
+import { dropDeviceWideSync } from './sync/local';
+import { useSync, useSyncedGame, type Sync } from './sync/useSync';
+import { createPlayerStore, playerLabels, type Players } from './storage/players';
 
 const playerStore = createPlayerStore(getBrowserLocalStorage());
+playerStore.splitPrintLog();
+try {
+  dropDeviceWideSync(getBrowserLocalStorage()!);
+} catch { /* Storage is unavailable, so there is nothing to clean up. */ }
 
-function loadPrintEntries() {
+function loadPrintEntries(playerId: string) {
   try {
-    return readPrintLog(getBrowserLocalStorage());
+    return readPrintLog(getBrowserLocalStorage(), playerStore.printsKeyFor(playerId));
   } catch {
     return null;
   }
@@ -47,15 +52,17 @@ function detectCompactMobile(): boolean {
 
 export function App() {
   const [players, setPlayers] = useState(playerStore.load);
-  return <PlayerGame key={players.active} players={players} onChange={setPlayers} />;
+  const sync = useSync(playerStore, players, setPlayers);
+  return <PlayerGame key={players.active} players={players} onChange={setPlayers} sync={sync} />;
 }
 
 interface PlayerProps {
   readonly players: Players;
   readonly onChange: (players: Players) => void;
+  readonly sync: Sync;
 }
 
-function PlayerGame({ players, onChange }: PlayerProps) {
+function PlayerGame({ players, onChange, sync }: PlayerProps) {
   const userDataRepository = useMemo(() => playerStore.dataFor(players.active), [players.active]);
   const [state, dispatch] = useReducer(gameReducer, undefined, () =>
     createInitialGameState(
@@ -72,7 +79,7 @@ function PlayerGame({ players, onChange }: PlayerProps) {
   return (
     <I18nProvider locale={state.locale} onChangeLocale={handleLocaleChange}>
       <TangramAppShell state={state} dispatch={dispatch} players={players}
-        onChange={onChange} userDataRepository={userDataRepository} />
+        onChange={onChange} sync={sync} userDataRepository={userDataRepository} />
     </I18nProvider>
   );
 }
@@ -83,22 +90,25 @@ interface TangramAppShellProps extends PlayerProps {
   readonly dispatch: React.Dispatch<GameAction>;
 }
 
-function TangramAppShell({ state, dispatch, players, onChange, userDataRepository }: TangramAppShellProps) {
+function TangramAppShell({ state, dispatch, players, onChange, sync, userDataRepository }: TangramAppShellProps) {
   const { t, format, themeName, puzzleText } = useI18n();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectCompactMobile);
-  const [entries, setEntries] = useState(loadPrintEntries);
+  const [entries, setEntries] = useState(() => loadPrintEntries(players.active));
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
-      if (event.key === PRINT_LOG_KEY || event.key === null) setEntries(loadPrintEntries());
+      if (event.key === playerStore.printsKeyFor(players.active) || event.key === null) {
+        setEntries(loadPrintEntries(players.active));
+      }
     };
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
-  }, []);
+  }, [players.active]);
 
   const [showPlayers, setShowPlayers] = useState(false);
-  const playerName = players.list.find(p => p.id === players.active)?.name || t.players.first;
+  const names = useMemo(() => playerLabels(players.list, t.players.first), [players.list, t.players.first]);
+  const playerName = names.get(players.active)!;
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
   const [isStlModalOpen, setIsStlModalOpen] = useState(false);
@@ -203,10 +213,10 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
     };
   }, [userDataRepository]);
 
-  const sync = useSync({
-    store: playerStore, repository: userDataRepository, players, onPlayers: onChange, dispatch,
-    current: persistedDataRef, entries, onPrints: () => setEntries(loadPrintEntries()),
-  });
+  useSyncedGame(sync, {
+    id: players.active, repository: userDataRepository, dispatch, current: persistedDataRef,
+    onPrints: () => setEntries(loadPrintEntries(players.active)),
+  }, entries, playerName);
   const [isSyncOpen, setIsSyncOpen] = useState(() => parsePairing(window.location.hash) !== null);
   useEffect(() => {
     const openLink = () => { if (parsePairing(window.location.hash)) setIsSyncOpen(true); };
@@ -446,7 +456,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
             onOpenScan={() => setPhotoMode('scan')}
             onOpenStlModal={() => setIsStlModalOpen(true)}
             onOpenSync={() => setIsSyncOpen(true)}
-            syncState={sync.state}
+            syncState={sync.states[players.active] ?? null}
           />
         </div>
       </header>
@@ -461,7 +471,19 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
         />
       )}
 
-      {isSyncOpen && <SyncDialog sync={sync} onClose={() => setIsSyncOpen(false)} />}
+      {isSyncOpen && (
+        <SyncDialog
+          sync={sync}
+          players={players}
+          names={names}
+          onSwitch={(id) => {
+            const next = playerStore.change(players.active, persistedDataRef.current, { type: 'switch', id }, t.players.first);
+            if (typeof next === 'string') throw new Error(next);
+            onChange(next);
+          }}
+          onClose={() => setIsSyncOpen(false)}
+        />
+      )}
 
       {/* Mobile-only compact 1-row puzzle switcher bar (opens full Puzzle Drawer on tap) */}
       {isMobileViewport && (
@@ -674,6 +696,7 @@ function TangramAppShell({ state, dispatch, players, onChange, userDataRepositor
 
       {isStlModalOpen && (
         <PrintDialog
+          logKey={playerStore.printsKeyFor(players.active)}
           entries={entries}
           setEntries={setEntries}
           puzzle={activePuzzle}

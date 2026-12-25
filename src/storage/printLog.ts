@@ -11,7 +11,7 @@ export interface PrintEntry {
   readonly printedOn: string | null;
 }
 
-// Physical prints belong to the collection, independently of player progress.
+// The first player's log. Other players' keys add their ID (see createPlayerStore).
 export const PRINT_LOG_KEY = 'tangram-studio.print-log.v1';
 
 export function parsePrintEntry(raw: unknown): PrintEntry {
@@ -33,9 +33,9 @@ export function parsePrintEntry(raw: unknown): PrintEntry {
   };
 }
 
-export function readPrintLog(storage: KeyValueStorage | null): PrintEntry[] {
+export function readPrintLog(storage: KeyValueStorage | null, key: string): PrintEntry[] {
   if (!storage) throw new Error('Storage unavailable');
-  const raw: unknown = JSON.parse(storage.getItem(PRINT_LOG_KEY) ?? '[]');
+  const raw: unknown = JSON.parse(storage.getItem(key) ?? '[]');
   if (!Array.isArray(raw)) throw new Error('Invalid print log');
   const ids = new Set<string>();
   return raw.map(item => {
@@ -46,19 +46,19 @@ export function readPrintLog(storage: KeyValueStorage | null): PrintEntry[] {
   });
 }
 
-export function updatePrintLog(storage: KeyValueStorage | null, id: string, entry: PrintEntry | null) {
+export function updatePrintLog(storage: KeyValueStorage | null, key: string, id: string, entry: PrintEntry | null) {
   if (!storage) throw new Error('Storage unavailable');
-  const entries = readPrintLog(storage).filter(item => item.id !== id);
+  const entries = readPrintLog(storage, key).filter(item => item.id !== id);
   if (entry) entries.unshift(entry);
-  storage.setItem(PRINT_LOG_KEY, JSON.stringify(entries));
+  storage.setItem(key, JSON.stringify(entries));
   return entries;
 }
 
 export function recordDownload(
-  storage: KeyValueStorage | null, puzzleId: string, parameters: StlParameters, filename: string,
+  storage: KeyValueStorage | null, key: string, puzzleId: string, parameters: StlParameters, filename: string,
 ) {
   const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-  return updatePrintLog(storage, id, {
+  return updatePrintLog(storage, key, id, {
     id, puzzleId, parameters, printedOn: null, note: '',
     download: { filename, at: new Date().toISOString() },
   });

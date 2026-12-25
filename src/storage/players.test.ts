@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PUZZLE_CATALOG } from '../core';
-import { createPlayerStore } from './players';
+import { createPlayerStore, playerLabels } from './players';
+import { PRINT_LOG_KEY } from './printLog';
 import { createDefaultUserData, USER_DATA_STORAGE_KEY } from './userDataStore';
 
 function memory() {
@@ -68,5 +69,27 @@ describe('players on a shared device', () => {
     expect(store.change(before.active, createDefaultUserData(), { type: 'add', name: 'Ada' }, 'Player 1'))
       .toBe('storageError');
     expect(store.load()).toEqual(before);
+  });
+
+  it('gives existing players a copy of the shared print log once, and new players an empty one', () => {
+    const storage = memory();
+    const store = createPlayerStore(storage);
+    const ada = store.create('Ada', 'en');
+    storage.removeItem(store.printsKeyFor(ada)); // As saved before each player had a log.
+    storage.setItem(PRINT_LOG_KEY, '["shared"]');
+    store.splitPrintLog();
+    expect(storage.getItem(store.printsKeyFor(ada))).toBe('["shared"]');
+    const added = store.change('original', createDefaultUserData(), { type: 'add', name: 'Can' }, 'Player 1');
+    expect(added).toMatchObject({ list: [{ id: 'original' }, { id: ada }, { name: 'Can' }] });
+    storage.setItem(store.printsKeyFor(ada), '[]');
+    store.splitPrintLog();
+    expect(storage.getItem(store.printsKeyFor(ada))).toBe('[]');
+    expect(storage.getItem(store.printsKeyFor(store.load().active))).toBe('[]');
+    expect(storage.getItem(PRINT_LOG_KEY)).toBe('["shared"]');
+  });
+
+  it('tells players with the same name apart', () => {
+    const list = [{ id: 'a', name: '' }, { id: 'b', name: 'Deniz' }, { id: 'c', name: '' }, { id: 'd', name: 'deniz' }];
+    expect([...playerLabels(list, 'Player 1').values()]).toEqual(['Player 1', 'Deniz', 'Player 1 (2)', 'deniz (2)']);
   });
 });

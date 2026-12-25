@@ -71,7 +71,6 @@ export interface TranslationCatalog {
     readonly searching: string;
     readonly notFound: string;
     readonly retry: string;
-    readonly confirmTitle: string;
     readonly source: string;
     readonly adds: string;
     readonly nothing: string;
@@ -79,7 +78,6 @@ export interface TranslationCatalog {
     readonly boards: string;
     readonly prints: string;
     readonly themes: string;
-    readonly players: string;
     readonly removed: string;
     readonly keeps: string;
     readonly names: string;
@@ -94,6 +92,15 @@ export interface TranslationCatalog {
     readonly failed: string;
     readonly cameraError: string;
     readonly cameraHint: string;
+    readonly receive: string;
+    readonly receiveMore: string;
+    readonly alreadyHere: string;
+    readonly placeTitle: string;
+    readonly addPlayer: string;
+    readonly combineWith: string;
+    readonly taken: string;
+    readonly pickTitle: string;
+    readonly exportAll: string;
   };
   readonly players: {
     readonly first: string;

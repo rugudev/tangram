@@ -35,6 +35,7 @@ Development progresses in incremental, testable phases. Each phase produces a wo
 
 ## Phase 6: Device Sync & Backup *(Completed)*
 - Optional pairing by QR code or link, with no account and no server of our own. Encrypted copies travel through public Nostr relays.
+- Each player pairs separately, so people sharing a device can sync with different devices.
 - Paired devices list, preview before the first merge, and backup files that work without pairing.
 
 ---

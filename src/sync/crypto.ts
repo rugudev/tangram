@@ -90,11 +90,11 @@ const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /** The secret sits after #, which browsers never send to the web server. */
 export function pairingLink({ secret, relays }: Pairing, base: string): string {
-  return `${base.split('#')[0]}#sync=${secret}.${relays.map(r => r.replace('wss://', '')).join(',')}`;
+  return `${base.split('#')[0]}#pair=${secret}.${relays.map(r => r.replace('wss://', '')).join(',')}`;
 }
 
 export function parsePairing(text: string): Pairing | null {
-  const match = /#sync=([A-Za-z0-9_-]{43})\.([a-z0-9.,-]+)$/.exec(text.trim());
+  const match = /#pair=([A-Za-z0-9_-]{43})\.([a-z0-9.,-]+)$/.exec(text.trim());
   const hosts = match?.[2]!.split(',');
   if (!match || !hosts || hosts.length > 6 || !hosts.every(host => HOST.test(host))) return null;
   return { secret: match[1]!, relays: hosts.map(host => 'wss://' + host) };

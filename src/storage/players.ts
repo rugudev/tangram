@@ -1,3 +1,4 @@
+import { PRINT_LOG_KEY } from './printLog';
 import {
   createDefaultUserData, createLocalUserDataRepository, USER_DATA_STORAGE_KEY,
   type KeyValueStorage, type PersistedUserData,
@@ -28,6 +29,36 @@ export function createPlayerStore(storage: KeyValueStorage | null) {
 
   function dataFor(id: string) {
     return createLocalUserDataRepository(storage, keyFor(id));
+  }
+
+  function printsKeyFor(id: string) {
+    return id === FIRST ? PRINT_LOG_KEY : PRINT_LOG_KEY + '.' + id;
+  }
+
+  /** Players used to share one print log. Each one without a log of their own gets a copy. */
+  function splitPrintLog() {
+    try {
+      for (const { id } of read().list) {
+        if (storage?.getItem(printsKeyFor(id)) === null) {
+          storage.setItem(printsKeyFor(id), storage.getItem(PRINT_LOG_KEY) ?? '[]');
+        }
+      }
+    } catch {
+      // The first player's log is untouched, so this can run again next time.
+    }
+  }
+
+  function saveDirectory(directory: Players) {
+    storage!.setItem(DIRECTORY_KEY, JSON.stringify(directory));
+  }
+
+  /** Saves an empty player. They are not listed until the directory is saved. */
+  function prepare(locale: PersistedUserData['preferences']['locale']): string {
+    const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const fresh = createDefaultUserData();
+    if (!dataFor(id).save({ ...fresh, preferences: { ...fresh.preferences, locale } })) throw new Error('Storage unavailable');
+    storage!.setItem(printsKeyFor(id), '[]');
+    return id;
   }
 
   function read(): Players {
@@ -70,40 +101,65 @@ export function createPlayerStore(storage: KeyValueStorage | null) {
         if (duplicate) return 'duplicate';
         if (action.type === 'rename') {
           list = list.map(p => p.id === currentId ? { ...p, name } : p);
-        } else {
-          active = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-          list = [...list, { id: active, name }];
         }
       }
       // Flush any pending drag before switching. Stay on the current board on failure.
       if (!dataFor(currentId).save(current)) return 'storageError';
       if (action.type === 'add') {
-        const fresh = createDefaultUserData();
-        if (!dataFor(active).save({
-          ...fresh, preferences: { ...fresh.preferences, locale: current.preferences.locale },
-        })) return 'storageError';
+        active = prepare(current.preferences.locale);
+        list = [...list, { id: active, name: action.name.trim() }];
       }
       const next = { active, list };
-      storage.setItem(DIRECTORY_KEY, JSON.stringify(next));
+      saveDirectory(next);
       return next;
     } catch {
       return 'storageError';
     }
   }
 
-  /** Adopts the player list after a device sync, following players that were joined under another ID. */
-  function sync(next: readonly Player[], currentId: (id: string) => string) {
+  /** Adds a player whose data comes from another device or a backup. The current player stays active. */
+  function create(name: string, locale: PersistedUserData['preferences']['locale']): string {
     if (!storage) throw new Error('Storage unavailable');
-    const { active, list } = read();
-    const order = [FIRST, ...list.map(p => p.id)];
-    const rank = (id: string) => order.includes(id) ? order.indexOf(id) : order.length;
-    const sorted = [...next].sort((a, b) => rank(a.id) - rank(b.id) || (a.id < b.id ? -1 : 1));
-    const directory = { active: currentId(active), list: sorted };
-    if (sorted[0]?.id !== FIRST) throw new Error('Missing first player');
-    if (JSON.stringify(directory) !== JSON.stringify({ active, list })) {
-      storage.setItem(DIRECTORY_KEY, JSON.stringify(directory));
-    }
+    const directory = read();
+    const id = prepare(locale);
+    saveDirectory({ ...directory, list: [...directory.list, { id, name }] });
+    return id;
   }
 
-  return { load, read, change, dataFor, keyFor, sync, directoryKey: DIRECTORY_KEY };
+  /** Takes back a player that `create` just added, when their data could not be saved. */
+  function discard(id: string) {
+    if (!storage || id === FIRST) return;
+    const directory = read();
+    saveDirectory({
+      active: directory.active === id ? FIRST : directory.active, list: directory.list.filter(p => p.id !== id),
+    });
+    storage.removeItem(keyFor(id));
+    storage.removeItem(printsKeyFor(id));
+  }
+
+  /** Applies a name that was changed on another device. */
+  function rename(id: string, name: string) {
+    if (!storage) throw new Error('Storage unavailable');
+    const directory = read();
+    if (directory.list.find(p => p.id === id)?.name === name) return;
+    saveDirectory({ ...directory, list: directory.list.map(p => p.id === id ? { ...p, name } : p) });
+  }
+
+  return {
+    load, read, change, create, discard, rename, splitPrintLog, dataFor, keyFor, printsKeyFor, directoryKey: DIRECTORY_KEY,
+  };
+}
+
+/** Names to show. Players from different devices can share a name, so later ones get a number. */
+export function playerLabels(list: readonly Player[], defaultName: string): ReadonlyMap<string, string> {
+  const labels = new Map<string, string>();
+  const used = new Set<string>();
+  for (const { id, name } of list) {
+    const base = name || defaultName;
+    let label = base;
+    for (let n = 2; used.has(label.toLowerCase()); n++) label = `${base} (${n})`;
+    used.add(label.toLowerCase());
+    labels.set(id, label);
+  }
+  return labels;
 }

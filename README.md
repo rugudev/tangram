@@ -27,7 +27,7 @@ flowchart LR
 2. Each device posts an encrypted copy of its progress to public relays.
 3. The other device picks it up and merges it, now or the next time it opens.
 
-Set it up in **⋯ › Sync & backup**.
+Set it up in **⋯ › Sync & backup**. Each player on a device has their own code and syncs only with the devices they choose. When you scan a code, you can add that player or combine them with one you already have.
 
 ## Development
 

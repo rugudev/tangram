@@ -1,10 +1,7 @@
 import { createSecret, deriveKeys, seal, signEvent, unseal, type Pairing, type RelayEvent, type SyncKeys } from './crypto';
-import { capture, firstMerge, merge, parseDoc, summarize, type MergeSummary, type SyncDoc } from './doc';
+import { capture, join, merge, parseDoc, restore, summarize, type MergeSummary, type SyncDoc } from './doc';
 import type { DeviceStorage, SyncConfig } from './local';
-import { DEFAULT_RELAYS, openRelays, PRESENCE_KIND, STATE_KIND, type RelayOptions, type RelayPool, type RelayStatus } from './relay';
-
-/** Where copies travel. Relays are one implementation; tests use an in-memory one. */
-export type OpenTransport = (options: RelayOptions) => RelayPool;
+import { DEFAULT_RELAYS, PRESENCE_KIND, STATE_KIND, type OpenTransport, type RelayPool, type RelayStatus } from './relay';
 
 export interface SyncHost {
   /** Saves on-screen changes to storage. Returns false if storage is unavailable. */
@@ -23,12 +20,11 @@ export interface SyncState {
   readonly error: boolean;
 }
 
-/** A merge waiting for the player to confirm. */
-export interface PendingMerge {
-  readonly summary: MergeSummary;
+/** A player's data from another device or a backup, waiting to be added here. */
+export interface Incoming {
+  readonly doc: SyncDoc;
   readonly devices: readonly string[];
-  readonly names: readonly [mine: string, theirs: string] | null;
-  readonly theirs: SyncDoc;
+  /** Absent for a backup. */
   readonly pairing?: Pairing;
 }
 
@@ -56,9 +52,10 @@ function readPost(raw: unknown): Post | null {
 const labelOf = (event: RelayEvent) => event.kind === STATE_KIND
   ? event.tags.find(tag => tag[0] === 'd')?.[1] ?? '' : 'live';
 
+/** Syncs one player with the devices they are paired with. */
 export function createSyncEngine(
   device: DeviceStorage, host: SyncHost, onState: (state: SyncState) => void,
-  open: OpenTransport = openRelays, now: () => number = Date.now,
+  open: OpenTransport, now: () => number = Date.now,
 ) {
   let config = device.loadConfig();
   let pool: RelayPool | null = null;
@@ -105,9 +102,9 @@ export function createSyncEngine(
     }
   }
 
-  function apply(theirs: SyncDoc, first = false) {
+  function apply(theirs: SyncDoc) {
     const mine = captureNow();
-    const merged = first ? firstMerge(mine, theirs) : merge(mine, theirs);
+    const merged = merge(mine, theirs);
     if (merged !== mine) {
       device.write(merged);
       host.reload();
@@ -256,58 +253,15 @@ export function createSyncEngine(
     await post(true);
   }
 
-  /** Reads what other devices have stored, without changing anything here. */
-  async function fetchCopies(pairing: Pairing, timeout: number) {
-    const using = await deriveKeys(pairing.secret);
-    const docs: SyncDoc[] = [];
-    const devices = new Map<string, string>();
-    const work: Promise<void>[] = [];
-    await new Promise<void>(resolve => {
-      const timer = setTimeout(finish, timeout);
-      let settle: ReturnType<typeof setTimeout> | undefined;
-      const temporary = open({
-        relays: pairing.relays, address: using.address,
-        onEvent: event => {
-          if (event.kind !== STATE_KIND) return;
-          work.push(unseal(using, labelOf(event), event.content).then(raw => {
-            const body = readPost(raw);
-            if (!body?.doc || body.left || body.id === config.deviceId) return;
-            devices.set(body.id, body.name.slice(0, 32));
-            docs.push(parseDoc(body.doc));
-          }).catch(() => {}));
-        },
-        onChange: ({ loaded, total }) => {
-          if (loaded === total) finish();
-          // One slow relay should not hold up pairing once another has answered.
-          else if (loaded && !settle) settle = setTimeout(() => { if (work.length) finish(); }, 1500);
-        },
-      });
-      let finished = false;
-      function finish() {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        clearTimeout(settle);
-        // A transport may answer before `open` returns.
-        queueMicrotask(() => { temporary.close(); resolve(); });
-      }
-    });
-    await Promise.all(work);
-    return { docs, devices: [...devices.values()] };
-  }
-
-  function preview(theirs: SyncDoc, extra: Partial<PendingMerge> = {}): PendingMerge {
-    const fresh = device.loadDoc() === null;
-    const mine = captureNow();
-    const merged = fresh ? firstMerge(mine, theirs) : merge(mine, theirs);
-    // Leave no trace of a preview, so a cancelled first pairing still counts as the first.
-    if (fresh) device.clearDoc();
-    const nameIn = (doc: SyncDoc) => (doc['player/original']?.[1] as { name?: string } | null)?.name ?? '';
-    const names = [nameIn(mine), nameIn(theirs)] as const;
-    return {
-      summary: summarize(mine, merged), devices: [], theirs,
-      names: 'player/original' in theirs && names[0] !== names[1] ? names : null, ...extra,
-    };
+  /** What adding `incoming` would make of this player's data. Saves nothing. */
+  async function combine({ doc, pairing }: Incoming) {
+    const group = pairing && (await deriveKeys(pairing.secret)).address;
+    if (!host.flush()) throw new Error('Storage unavailable');
+    const { group: known } = device.loadConfig();
+    // Deletions only mean something within the group they were made in.
+    const mine = capture(group && group !== known ? null : device.loadDoc(), device.read(), now());
+    const merged = !group ? restore(mine, doc) : group === known ? merge(mine, doc) : join(mine, doc);
+    return { mine, merged, group };
   }
 
   return {
@@ -330,8 +284,13 @@ export function createSyncEngine(
       pool?.wake();
       void beat();
     },
+    /** Picks up a pairing or device name that another tab saved. */
+    refresh() {
+      if (!pool) config = device.loadConfig();
+      report();
+    },
     rename(name: string) {
-      setConfig({ name });
+      config = { ...config, name };
       report();
       schedulePost();
       void beat();
@@ -340,19 +299,23 @@ export function createSyncEngine(
     async create() {
       halt();
       captureNow();
-      setConfig({ secret: createSecret(), relays: DEFAULT_RELAYS, peers: {}, lastSync: 0 });
+      const secret = createSecret();
+      const group = (await deriveKeys(secret)).address;
+      setConfig({ secret, group, relays: DEFAULT_RELAYS, peers: {}, lastSync: 0 });
       await start();
     },
-    async inspect(pairing: Pairing, timeout = 9000): Promise<PendingMerge | null> {
-      const { docs, devices } = await fetchCopies(pairing, timeout);
-      return docs.length ? preview(docs.reduce(merge), { pairing, devices }) : null;
+    async preview(incoming: Incoming): Promise<MergeSummary> {
+      const { mine, merged } = await combine(incoming);
+      return summarize(mine, merged);
     },
-    inspectBackup: (theirs: SyncDoc) => preview(theirs),
-    async accept({ theirs, pairing }: PendingMerge) {
-      apply(theirs, device.loadDoc() === null);
-      if (pairing) {
+    async accept(incoming: Incoming) {
+      const { merged, group } = await combine(incoming);
+      device.write(merged);
+      host.reload();
+      if (incoming.pairing) {
+        const { secret, relays } = incoming.pairing;
         halt();
-        setConfig({ secret: pairing.secret, relays: pairing.relays, peers: {}, lastSync: now() });
+        setConfig({ secret, group, relays, peers: {}, lastSync: now() });
         await start();
       } else schedulePost();
       report();
@@ -378,3 +341,43 @@ export function createSyncEngine(
 }
 
 export type SyncEngine = ReturnType<typeof createSyncEngine>;
+
+/** Reads what a group's devices have stored, without changing anything here. */
+export async function fetchCopies(open: OpenTransport, pairing: Pairing, timeout = 9000): Promise<Incoming | null> {
+  const using = await deriveKeys(pairing.secret);
+  const docs: SyncDoc[] = [];
+  const devices = new Map<string, string>();
+  const work: Promise<void>[] = [];
+  await new Promise<void>(resolve => {
+    const timer = setTimeout(finish, timeout);
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const temporary = open({
+      relays: pairing.relays, address: using.address,
+      onEvent: event => {
+        if (event.kind !== STATE_KIND) return;
+        work.push(unseal(using, labelOf(event), event.content).then(raw => {
+          const body = readPost(raw);
+          if (!body?.doc || body.left) return;
+          devices.set(body.id, body.name.slice(0, 32));
+          docs.push(parseDoc(body.doc));
+        }).catch(() => {}));
+      },
+      onChange: ({ loaded, total }) => {
+        if (loaded === total) finish();
+        // One slow relay should not hold up pairing once another has answered.
+        else if (loaded && !settle) settle = setTimeout(() => { if (work.length) finish(); }, 1500);
+      },
+    });
+    let finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      clearTimeout(settle);
+      // A transport may answer before `open` returns.
+      queueMicrotask(() => { temporary.close(); resolve(); });
+    }
+  });
+  await Promise.all(work);
+  return docs.length ? { doc: docs.reduce(merge), devices: [...devices.values()], pairing } : null;
+}

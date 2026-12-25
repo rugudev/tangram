@@ -28,6 +28,8 @@ function Profile({ parameters: p }: { parameters: StlParameters }) {
 }
 
 interface PrintDialogProps {
+  /** Where this player's print log is stored. */
+  readonly logKey: string;
   readonly entries: readonly PrintEntry[] | null;
   readonly setEntries: (entries: PrintEntry[]) => void;
   readonly puzzle: CompiledPuzzle;
@@ -36,7 +38,7 @@ interface PrintDialogProps {
   readonly onClose: () => void;
 }
 
-export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateParameters, onClose }: PrintDialogProps) {
+export function PrintDialog({ logKey, entries, setEntries, puzzle, parameters, onUpdateParameters, onClose }: PrintDialogProps) {
   const { t, puzzleText, locale } = useI18n();
   const copy = t.printLog;
   const storage = getBrowserLocalStorage();
@@ -76,7 +78,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
   function save(entry: PrintEntry | null) {
     try {
       const id = entry?.id || draft?.id || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-      setEntries(updatePrintLog(storage, id, entry && { ...entry, id, note: entry.note.trim() }));
+      setEntries(updatePrintLog(storage, logKey, id, entry && { ...entry, id, note: entry.note.trim() }));
       if (entry) setView(entry.printedOn ? 'printed' : 'planned');
       setQuery('');
       setTab('log');
@@ -198,7 +200,7 @@ export function PrintDialog({ entries, setEntries, puzzle, parameters, onUpdateP
               }}
               onDownload={filename => {
                 try {
-                  setEntries(recordDownload(storage, target.id, settings, filename));
+                  setEntries(recordDownload(storage, logKey, target.id, settings, filename));
                   setView('downloaded');
                   setQuery('');
                   setDownloadFailed(false);

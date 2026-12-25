@@ -1,97 +1,16 @@
 import { schnorr } from '@noble/curves/secp256k1.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createInitialBoardPlacements, PUZZLE_CATALOG } from '../core';
-import { createPlayerStore } from '../storage/players';
-import { createDefaultUserData, type PersistedUserData } from '../storage/userDataStore';
-import { createSecret, deriveKeys, pairingLink, parsePairing, seal, signEvent, unseal, type RelayEvent } from './crypto';
-import { createSyncEngine, type OpenTransport, type SyncState } from './engine';
-import { createDeviceStorage, decodeBackup, encodeBackup } from './local';
-
-function memory() {
-  const data = new Map<string, string>();
-  return {
-    data,
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => { data.set(key, value); },
-    removeItem: (key: string) => { data.delete(key); },
-  };
-}
-
-/** One relay: stores the newest state post per label and forwards everything to open devices. */
-function fakeRelay() {
-  const stored = new Map<string, RelayEvent>();
-  const listeners = new Set<(event: RelayEvent) => void>();
-  const deliver = (event: RelayEvent) => { for (const listener of [...listeners]) queueMicrotask(() => listener(event)); };
-  const open: OpenTransport = ({ address, onEvent, onChange }) => {
-    const listen = (event: RelayEvent) => { if (event.pubkey === address) onEvent(event); };
-    const status = () => ({ connected: 1, loaded: 1, total: 1, stored: 1 });
-    listeners.add(listen);
-    queueMicrotask(() => { [...stored.values()].forEach(listen); onChange(status()); });
-    return {
-      status, wake() {},
-      store(events) {
-        for (const event of events) { stored.set(event.pubkey + event.tags[0]![1], event); deliver(event); }
-      },
-      broadcast(event) { if (event.tags.length) stored.set(event.pubkey + event.tags[0]![1], event); deliver(event); },
-      close() { listeners.delete(listen); },
-    };
-  };
-  return { open, stored, deliver };
-}
-
-const stops: (() => void)[] = [];
-afterEach(() => { stops.splice(0).forEach(stop => stop()); });
-
-function phone(relay: ReturnType<typeof fakeRelay>) {
-  const storage = memory();
-  const players = createPlayerStore(storage);
-  let data: PersistedUserData = createDefaultUserData();
-  let state: SyncState | null = null;
-  let dragging = false;
-  const device = createDeviceStorage(storage, players);
-  const engine = createSyncEngine(device, {
-    flush: () => players.dataFor(players.load().active).save(data),
-    reload: () => { data = players.dataFor(players.load().active).load(); },
-    busy: () => dragging,
-  }, next => { state = next; }, relay.open);
-  stops.push(engine.stop);
-  return {
-    engine, storage, players,
-    get state() { return state!; },
-    get solved() { return Object.keys(data.completions).sort(); },
-    get data() { return data; },
-    drag(value: boolean) { dragging = value; },
-    set(patch: Partial<PersistedUserData>) { data = { ...data, ...patch }; engine.touch(); },
-    solve(id: string) {
-      this.set({ completions: { ...data.completions, [id]: {
-        puzzleId: id, completedAt: '2026-12-01T10:00:00.000Z', solveCount: 1, digitalSolveCount: 1, physicalSolveCount: 0,
-      } } });
-    },
-  };
-}
-
-async function until(check: () => boolean) {
-  for (let i = 0; i < 100 && !check(); i++) await new Promise(resolve => setTimeout(resolve, 50));
-  expect(check()).toBe(true);
-}
-
-async function pair(a: ReturnType<typeof phone>, b: ReturnType<typeof phone>, relay: ReturnType<typeof fakeRelay>) {
-  await a.engine.create();
-  await until(() => relay.stored.size > 0);
-  const { secret, relays } = a.state.config;
-  const pending = await b.engine.inspect({ secret: secret!, relays }, 1000);
-  expect(pending).not.toBeNull();
-  await b.engine.accept(pending!);
-  return pending!;
-}
+import { createSecret, deriveKeys, pairingLink, parsePairing, seal, signEvent, unseal } from './crypto';
+import { fakeRelay, pair, pairingOf, phone, until } from './testDevices';
 
 describe('pairing and encryption', () => {
   it('round-trips a pairing link and rejects anything else', () => {
     const pairing = { secret: createSecret(), relays: ['wss://nos.lol', 'wss://relay.example.com'] };
     const link = pairingLink(pairing, 'https://example.com/tangram/#old');
-    expect(link).toMatch(/^https:\/\/example\.com\/tangram\/#sync=/);
+    expect(link).toMatch(/^https:\/\/example\.com\/tangram\/#pair=/);
     expect(parsePairing(link)).toEqual(pairing);
-    for (const bad of ['', 'https://example.com/', '#sync=short.nos.lol', link + '/path', link.replace('nos.lol', 'localhost')]) {
+    for (const bad of ['', 'https://example.com/', link.replace('#pair', '#sync'), '#pair=short.nos.lol', link + '/path', link.replace('nos.lol', 'localhost')]) {
       expect(parsePairing(bad)).toBeNull();
     }
   });
@@ -116,8 +35,8 @@ describe('device sync', () => {
     const b = phone(relay);
     a.solve('sitting-cat');
     b.solve('graceful-swan');
-    const pending = await pair(a, b, relay);
-    expect(pending.summary.solves).toBe(1);
+    const { summary } = await pair(a, b, relay);
+    expect(summary.solves).toBe(1);
     expect(b.solved).toEqual(['graceful-swan', 'sitting-cat']);
     await until(() => a.solved.length === 2);
     await until(() => a.state.online.size === 1 && b.state.online.size === 1);
@@ -132,13 +51,16 @@ describe('device sync', () => {
     const a = phone(relay);
     const b = phone(relay);
     a.solve('sitting-cat');
-    await a.engine.create();
+    await a.manager.create(a.id);
     await until(() => relay.stored.size > 0);
-    const { secret, relays } = a.state.config;
-    await b.engine.inspect({ secret: secret!, relays }, 1000);
+    const before = new Map(b.storage.data);
+    const incoming = (await b.manager.fetch(pairingOf(a), 1000))!;
+    expect(await b.manager.preview(incoming, b.id)).toMatchObject({ solves: 1 });
+    expect(b.manager.preview(incoming, null)).toMatchObject({ solves: 1 });
     expect(b.solved).toEqual([]);
-    expect(b.storage.data.has('tangram-studio.sync-doc.v1')).toBe(false);
-    expect(await b.engine.inspect({ secret: createSecret(), relays }, 100)).toBeNull();
+    expect(b.players.load().list).toHaveLength(1);
+    expect([...b.storage.data.keys()].filter(key => key.includes('sync'))).toEqual([...before.keys()].filter(key => key.includes('sync')));
+    expect(await b.manager.fetch({ ...pairingOf(a), secret: createSecret() }, 100)).toBeNull();
   });
 
   it('catches up on changes made while the other device was closed', async () => {
@@ -147,12 +69,12 @@ describe('device sync', () => {
     const b = phone(relay);
     await pair(a, b, relay);
     await until(() => Object.keys(a.state.config.peers).length === 1);
-    b.engine.stop();
+    b.manager.stop();
     a.solve('sitting-cat');
-    await a.engine.rest();
-    a.engine.stop();
+    await a.manager.rest();
+    a.manager.stop();
     expect(b.solved).toEqual([]);
-    await b.engine.start();
+    await b.manager.start();
     await until(() => b.solved.includes('sitting-cat'));
   });
 
@@ -191,7 +113,7 @@ describe('device sync', () => {
     relay.deliver({ id: 'x', pubkey: address, created_at: 1, kind: 30078, tags: [['d', 'x']], content: 'AAAA', sig: '' });
     b.solve('sitting-cat');
     await until(() => a.solved.includes('sitting-cat'));
-    await b.engine.leave();
+    await b.manager.leave(b.id);
     await until(() => Object.values(a.state.config.peers).every(peer => peer.left));
     expect(b.solved).toEqual(['sitting-cat']);
     expect(b.state.config.secret).toBeUndefined();
@@ -216,11 +138,60 @@ describe('device sync', () => {
     const b = phone(relay);
     a.solve('sitting-cat');
     b.solve('graceful-swan');
-    const pending = b.engine.inspectBackup(decodeBackup(encodeBackup(a.engine.backup())));
-    expect(pending.summary.solves).toBe(1);
-    await b.engine.accept(pending);
+    const [incoming] = b.manager.readBackup(a.manager.backup([a.id]));
+    expect(await b.manager.preview(incoming!, b.id)).toMatchObject({ solves: 1 });
+    await b.manager.accept(incoming!, b.id);
     expect(b.solved).toEqual(['graceful-swan', 'sitting-cat']);
     expect(relay.stored.size).toBe(0);
-    expect(() => decodeBackup('{"format":"other"}')).toThrow();
+    expect(() => b.manager.readBackup('{"format":"other"}')).toThrow();
+  });
+
+  it('restores deleted items from a backup, here and on paired devices, but keeps newer ones', async () => {
+    const relay = fakeRelay();
+    const a = phone(relay);
+    const b = phone(relay);
+    await pair(a, b, relay);
+    a.solve('sitting-cat');
+    await until(() => b.solved.length === 1);
+    const file = a.manager.backup([a.id]);
+    a.set({ completions: {} });
+    a.solve('running-fox');
+    await until(() => b.solved[0] === 'running-fox');
+    const [incoming] = a.manager.readBackup(file);
+    expect(await a.manager.preview(incoming!, a.id)).toMatchObject({ solves: 1, removed: 0 });
+    await a.manager.accept(incoming!, a.id);
+    expect(a.solved).toEqual(['running-fox', 'sitting-cat']);
+    await until(() => b.solved.length === 2);
+  });
+
+  it('does not carry deletions from an old group into another one', async () => {
+    const relay = fakeRelay();
+    const a = phone(relay);
+    const b = phone(relay);
+    b.solve('sitting-cat');
+    await b.manager.create(b.id);
+    b.set({ completions: {} });
+    await b.manager.rest();
+    await b.manager.leave(b.id);
+    a.solve('sitting-cat');
+    await pair(a, b, relay);
+    expect(b.solved).toEqual(['sitting-cat']);
+    b.solve('running-fox');
+    await until(() => a.solved.includes('running-fox'));
+    expect(a.solved).toEqual(['running-fox', 'sitting-cat']);
+  });
+
+  it('remembers deletions when a player returns to the same group', async () => {
+    const relay = fakeRelay();
+    const a = phone(relay);
+    const b = phone(relay);
+    a.solve('sitting-cat');
+    await pair(a, b, relay);
+    await b.manager.leave(b.id);
+    b.set({ completions: {} });
+    const incoming = (await b.manager.fetch(pairingOf(a), 1000))!;
+    await b.manager.accept(incoming, b.id);
+    expect(b.solved).toEqual([]);
+    await until(() => a.solved.length === 0);
   });
 });

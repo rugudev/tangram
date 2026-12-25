@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PUZZLE_CATALOG } from '../core';
 import { useI18n } from '../i18n';
-import type { createPlayerStore, PlayerChange, Players } from '../storage/players';
+import { playerLabels, type createPlayerStore, type PlayerChange, type Players } from '../storage/players';
 import type { PersistedUserData } from '../storage/userDataStore';
 
 interface Props {
@@ -18,14 +18,17 @@ export function PlayerDialog({ players, store, current, onChange, onClose }: Pro
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
-  const rows = useMemo(() => players.list.map(player => {
-    const active = player.id === players.active;
-    const data = active ? current : store.dataFor(player.id).load();
-    return {
-      ...player, active, name: player.name || labels.first,
-      count: Object.keys(data.completions).length,
-    };
-  }), [players, current, store, labels.first]);
+  const rows = useMemo(() => {
+    const names = playerLabels(players.list, labels.first);
+    return players.list.map(player => {
+      const active = player.id === players.active;
+      const data = active ? current : store.dataFor(player.id).load();
+      return {
+        ...player, active, name: names.get(player.id)!,
+        count: Object.keys(data.completions).length,
+      };
+    });
+  }, [players, current, store, labels.first]);
 
   useEffect(() => {
     const modal = dialog.current!;

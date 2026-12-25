@@ -24,35 +24,52 @@ export interface RelayStatus {
   readonly stored: number;
 }
 
+/** Where copies travel. Relays are one implementation; tests use an in-memory one. */
+export type OpenTransport = (options: RelayOptions) => RelayPool;
+
+export interface RelayPool {
+  status(): RelayStatus;
+  /** Replaces this device's stored posts, and re-sends them to relays that reconnect. */
+  store(events: readonly RelayEvent[]): void;
+  broadcast(event: RelayEvent): void;
+  /** Retries dropped relays now, such as when the app returns to the foreground. */
+  wake(): void;
+  close(): void;
+}
+
+interface Client {
+  readonly sub: string;
+  readonly address: string;
+  current: readonly RelayEvent[];
+  onEvent(event: RelayEvent): void;
+  report(): void;
+}
+
+/** What one client knows about one relay. */
+interface View { loaded: boolean; accepted: Set<string>; retry?: ReturnType<typeof setTimeout> }
+
 interface Link {
   readonly url: string;
+  readonly clients: Map<Client, View>;
   socket?: WebSocket;
-  loaded: boolean;
-  accepted: Set<string>;
   delay: number;
   timer?: ReturnType<typeof setTimeout>;
 }
 
-/** Minimal Nostr client: one subscription to our own address on every relay. */
-export function openRelays({ relays, address, onEvent, onChange }: RelayOptions) {
-  let stopped = false;
-  let current: readonly RelayEvent[] = [];
-  const seen = new Set<string>();
-  const links: Link[] = relays.map(url => ({ url, loaded: false, accepted: new Set(), delay: 1000 }));
-  const isOpen = (link: Link) => link.socket?.readyState === 1;
+/** Minimal Nostr client. Players paired with different devices share one connection per relay. */
+export function createRelayHub(): OpenTransport {
+  const links = new Map<string, Link>();
+  let opened = 0;
 
-  const status = (): RelayStatus => ({
-    connected: links.filter(isOpen).length,
-    loaded: links.filter(l => isOpen(l) && l.loaded).length,
-    total: links.length,
-    stored: current.length ? links.filter(l => current.every(e => l.accepted.has(e.id))).length : 0,
-  });
-  const report = () => { if (!stopped) onChange(status()); };
+  const isOpen = (link: Link) => link.socket?.readyState === 1;
   const send = (link: Link, message: unknown[]) => { if (isOpen(link)) link.socket!.send(JSON.stringify(message)); };
+
+  function subscribe(link: Link, client: Client) {
+    send(link, ['REQ', client.sub, { kinds: [STATE_KIND, PRESENCE_KIND], authors: [client.address] }]);
+  }
 
   function connect(link: Link) {
     clearTimeout(link.timer);
-    if (stopped) return;
     let socket: WebSocket;
     try {
       socket = new WebSocket(link.url);
@@ -60,73 +77,122 @@ export function openRelays({ relays, address, onEvent, onChange }: RelayOptions)
       return;
     }
     link.socket = socket;
-    link.loaded = false;
+    const reportAll = () => { for (const client of [...link.clients.keys()]) client.report(); };
     socket.onopen = () => {
-      send(link, ['REQ', 'tangram', { kinds: [STATE_KIND, PRESENCE_KIND], authors: [address] }]);
-      for (const event of current) if (!link.accepted.has(event.id)) send(link, ['EVENT', event]);
-      report();
+      if (link.socket !== socket) return;
+      for (const [client, view] of link.clients) {
+        subscribe(link, client);
+        for (const event of client.current) if (!view.accepted.has(event.id)) send(link, ['EVENT', event]);
+      }
+      reportAll();
     };
     socket.onmessage = ({ data }) => {
-      if (stopped || link.socket !== socket) return;
+      if (link.socket !== socket) return;
       let message: unknown;
       try { message = JSON.parse(String(data)); } catch { return; }
       if (!Array.isArray(message)) return;
       const [type, a, b] = message;
+      if (type === 'OK') {
+        if (b !== true) return;
+        for (const [client, view] of [...link.clients]) {
+          if (client.current.some(event => event.id === a)) { view.accepted.add(a); client.report(); }
+        }
+        return;
+      }
+      const [client, view] = [...link.clients].find(([{ sub }]) => sub === a) ?? [];
+      if (!client || !view) return;
       if (type === 'EVENT' && b && typeof b === 'object') {
-        if (b.pubkey !== address || typeof b.id !== 'string' || typeof b.content !== 'string' || seen.has(b.id)) return;
-        seen.add(b.id);
-        onEvent(b as RelayEvent);
+        if (b.pubkey === client.address && typeof b.id === 'string' && typeof b.content === 'string') client.onEvent(b);
       } else if (type === 'EOSE') {
-        link.loaded = true;
+        view.loaded = true;
         link.delay = 1000;
-        report();
-      } else if (type === 'OK' && b === true) {
-        link.accepted.add(a);
-        report();
+        client.report();
       } else if (type === 'CLOSED') {
-        // The relay refuses this subscription; back off instead of asking again at once.
-        link.delay = 60_000;
-        socket.close();
+        // The relay refuses this subscription; ask again later without disturbing the others.
+        view.loaded = false;
+        clearTimeout(view.retry);
+        view.retry = setTimeout(() => subscribe(link, client), 60_000);
+        client.report();
       }
     };
     socket.onclose = () => {
-      if (stopped || link.socket !== socket) return;
-      link.loaded = false;
+      if (link.socket !== socket) return;
+      for (const view of link.clients.values()) {
+        view.loaded = false;
+        clearTimeout(view.retry);
+      }
       link.timer = setTimeout(() => connect(link), link.delay);
       link.delay = Math.min(60_000, link.delay * 2);
-      report();
+      reportAll();
     };
   }
-  links.forEach(connect);
 
-  return {
-    status,
-    /** Replaces this device's stored posts, and re-sends them to relays that reconnect. */
-    store(events: readonly RelayEvent[]) {
-      current = events;
-      for (const event of events) seen.add(event.id);
-      for (const link of links) {
-        link.accepted.clear();
-        for (const event of events) send(link, ['EVENT', event]);
-      }
-      report();
-    },
-    broadcast(event: RelayEvent) {
-      seen.add(event.id);
-      for (const link of links) send(link, ['EVENT', event]);
-    },
-    /** Retries dropped relays now, such as when the app returns to the foreground. */
-    wake() {
-      for (const link of links) if (!link.socket || link.socket.readyState > 1) connect(link);
-    },
-    close() {
-      stopped = true;
-      for (const link of links) {
-        clearTimeout(link.timer);
-        link.socket?.close();
-      }
-    },
+  return ({ relays, address, onEvent, onChange }) => {
+    let stopped = false;
+    const seen = new Set<string>();
+    const mine: Link[] = [];
+    const viewOf = (link: Link) => link.clients.get(client)!;
+    const status = (): RelayStatus => ({
+      connected: mine.filter(isOpen).length,
+      loaded: mine.filter(l => isOpen(l) && viewOf(l).loaded).length,
+      total: mine.length,
+      stored: client.current.length
+        ? mine.filter(l => client.current.every(e => viewOf(l).accepted.has(e.id))).length : 0,
+    });
+    const client: Client = {
+      sub: `tangram-${++opened}`, address, current: [],
+      onEvent(event) {
+        if (stopped || seen.has(event.id)) return;
+        seen.add(event.id);
+        onEvent(event);
+      },
+      report() { if (!stopped) onChange(status()); },
+    };
+
+    for (const url of new Set(relays)) {
+      let link = links.get(url);
+      if (!link) links.set(url, link = { url, clients: new Map(), delay: 1000 });
+      link.clients.set(client, { loaded: false, accepted: new Set() });
+      mine.push(link);
+      if (!link.socket) connect(link);
+      else if (isOpen(link)) subscribe(link, client);
+    }
+    // Joining an open connection fires no event of its own.
+    queueMicrotask(client.report);
+
+    return {
+      status,
+      store(events) {
+        client.current = events;
+        for (const event of events) seen.add(event.id);
+        for (const link of mine) {
+          viewOf(link).accepted.clear();
+          for (const event of events) send(link, ['EVENT', event]);
+        }
+        client.report();
+      },
+      broadcast(event) {
+        seen.add(event.id);
+        for (const link of mine) send(link, ['EVENT', event]);
+      },
+      wake() {
+        for (const link of mine) if (!link.socket || link.socket.readyState > 1) connect(link);
+      },
+      close() {
+        if (stopped) return;
+        stopped = true;
+        for (const link of mine) {
+          clearTimeout(viewOf(link).retry);
+          link.clients.delete(client);
+          send(link, ['CLOSE', client.sub]);
+          if (link.clients.size) continue;
+          clearTimeout(link.timer);
+          links.delete(link.url);
+          const { socket } = link;
+          link.socket = undefined;
+          socket?.close();
+        }
+      },
+    };
   };
 }
-
-export type RelayPool = ReturnType<typeof openRelays>;
