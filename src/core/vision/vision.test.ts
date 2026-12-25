@@ -164,7 +164,8 @@ function warpImageIntoQuad(src: RgbaImage, quad: NormalizedQuad): RgbaImage {
   return { width, height, data: out };
 }
 
-describe('photo-based physical solution verification', () => {
+// Each scan compares a photo with the whole catalog, which can take over 5 s on GitHub's slower runners.
+describe('photo-based physical solution verification', { timeout: 20_000 }, () => {
   it('verifies a multicolored arbitrarily rotated photo under uneven lighting and rejects wrong puzzles', () => {
     const square = getPuzzleById('classic-square')!;
     const photo = renderSyntheticTangramPhoto(square.referenceSolution, {
